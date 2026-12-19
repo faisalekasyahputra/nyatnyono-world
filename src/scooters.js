@@ -1,0 +1,543 @@
+import {react} from './expression.js'
+import {remember} from './npc-memory.js'
+import {impactAt} from './impact.js'
+import {dent} from './dents.js'
+import {spill} from './fall.js'
+import {crashSound} from './crash-sound.js'
+import {touches,overlaps} from './contact.mjs'
+import {streetFleet,populate} from './street-fleet.js'
+import {makeCar,doorPoint,contains,alignCar,entry,driveStep,carCamera,fits} from './cars.js'
+import {fleetNames} from './bussid.js'
+import {T,scene,group,V,PI,sin,cos} from './kit.js'
+import {floor,inside} from './warga.js'
+import {data,elevation} from './geo.js'
+import {coversRoad} from './roadside.js'
+import {rideBike} from './ride-bike.js'
+import {rider} from './rider.js'
+import {el} from './registry-ui.js'
+const {clamp,smoothstep,lerp,damp}=T.MathUtils
+const angle=a=>Math.atan2(sin(a),cos(a))
+const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+const names={beat:'Honda BeAT',vespa:'Vespa'}
+const vehicleName=b=>b.truck?'Truk '+fleetNames[+b.kind.slice(5)]:b.bus?'Bus '+fleetNames[Number(b.kind.slice(3))||0]:b.car?'L300 Starwagon':names[b.kind]
+const step=1/90
+const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+const office={x:183.524,z:-132.13,yaw:-1.35515}
+const turn=-Math.atan2(48,67.8)
+const parking={x:202.9-12.25*cos(turn)+1.93*sin(turn),z:-249.6+12.25*sin(turn)+1.93*cos(turn),yaw:turn+1.11}
+function offset(p,x,z){
+ return {x:p.x+cos(p.yaw)*x+sin(p.yaw)*z,z:p.z-sin(p.yaw)*x+cos(p.yaw)*z}
+}
+function roadHeading(p,heading){
+ let r=7
+ for(const [,type,points] of data.ways){
+ if(!['residential','service','tertiary','unclassified'].includes(type))continue
+ for(let i=1;i<points.length;i++){
+ const [x,z]=points[i-1],dx=points[i][0]-x,dz=points[i][1]-z
+ const u=clamp(((p.x-x)*dx+(p.z-z)*dz)/(dx*dx+dz*dz||1),0,1)
+ const d=Math.hypot(p.x-x-dx*u,p.z-z-dz*u)
+ if(d>=r)continue
+ r=d;const a=Math.atan2(dx,dz)
+ heading=a+(cos(a-heading)<0?PI:0)
+ }
+ }
+ return heading
+}
+
+export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,shadow}){
+ const rig=rider(actor),cars=[],cache=new Map(),bikes=[],held=new Set()
+ let active=null,side=1,progress=0,phase='',pool=0,freeYaw=0,tilt=0,zoom=4.35,pov=false,follow=0
+ let walkingBlend=1,timeout,serial=0,camBlend=1,camFrom=V(),rotFrom=new T.Quaternion(),fovFrom=56
+ const sound=crashSound(worldCamera,el('crashSound'))
+ const fall=spill({actor,rig,hit,occupied,sound,reduce})
+ const pillion=el('pillion')
+ function choosePassenger(enabled){
+  pillion.setAttribute('aria-pressed',String(enabled))
+  pillion.textContent=enabled?'Motor · Bonceng sekali':'Motor · Sendiri'
+ }
+ pillion.onclick=()=>{choosePassenger(pillion.getAttribute('aria-pressed')!=='true');notice(pillion.textContent)}
+ const gas=el('gas'),brake=el('brake')
+ function notice(msg){
+ clearTimeout(timeout);el('rideNote').textContent=msg;el('rideNote').hidden=false
+ timeout=setTimeout(()=>el('rideNote').hidden=true,2550)
+ }
+ function capture(b){
+ const release=()=>{held.delete(b.id);b.classList.remove('held')}
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held.add(b.id);b.classList.add('held')}
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=release
+ b.oncontextmenu=e=>e.preventDefault()
+ }
+ capture(gas);capture(brake)
+ function stopInput(){
+ stopPedals()
+ if(active)active.speed=0
+ }
+ function occupied(p,except,margin=.56){
+ return fleet.some(except,v=>touches(p,v,margin))
+ }
+ occupied.vehicle=(b,p)=>fleet.some(b,v=>overlaps(b,v,.045,p))
+ function valid(p,b){
+ if(occupied.vehicle(b,p))return false
+ const q=inside(p.x,p.z)
+ if(Math.abs(q.x)<8.6&&Math.abs(q.z)<6)return false
+ const y=floor(p.x,p.z)
+ for(const z of [-b.length*.44,0,b.length*.44]){
+ for(const x of [-.2,.2]){
+ const pt=offset(p,x,z)
+ if(hit(pt.x,pt.z))return false
+ const rise=floor(pt.x,pt.z)-y
+ if(Math.abs(rise)>.41){
+ // Subtract road grade, retaining raised steps and off-road ledges.
+ const terrain=elevation(pt.x,pt.z)-elevation(p.x,p.z)
+ if(Math.abs(rise-terrain)>.41||!coversRoad(p.x,p.z,0))return false
+ }
+ }
+ }
+ return true
+ }
+ function sideFor(p,b,preferred){
+ for(const s of [preferred,-preferred]){
+ const q=offset(p,.84*s,0)
+ if(!hit(q.x,q.z)&&!occupied(q,b)&&Math.abs(floor(q.x,q.z)-floor(p.x,p.z))<.24)return s
+ }
+ return 0
+ }
+ function align(b){
+ if(b.car)return alignCar(b)
+ const back=b.kind==='vespa'?-.60512:-b.wheelbase*.5
+ const y=z=>{const p=offset(b,0,z);return floor(p.x,p.z)}
+ const rear=y(back),slope=(y(back+b.wheelbase)-rear)/b.wheelbase
+ b.grade=Math.atan(slope)
+ b.node.position.set(b.x,rear-back*slope+.023,b.z)
+ b.node.rotation.set(-b.grade,b.yaw,b.lean,'YXZ')
+ b.spin(b.roll,b.steer,b.speed)
+ }
+ const fleet=streetFleet({cars,bikes,align,position,notice,driving:()=>active,hit,
+  stepping:()=>phase==='exit'?(active.car?active.entry.ground:offset(active,.84*side,0)):null})
+ let handoff=0,elapsed=0,passengerView=false,impact=0,lastBump=-2
+ const ready=Promise.all(['beat','vespa'].map(async kind=>{
+ const bike=await rideBike(kind)
+ const node=group(scene);node.add(bike.model)
+ const b={...bike,kind,node,roll:0,steer:0,lean:0,speed:0,...(kind==='vespa'?parking:{x:190.25,z:-136.1,yaw:1.99647})}
+ populate(b)
+ if(!valid(b,b))Object.assign(b,kind==='beat'?{x:191.014,z:-137.976,yaw:1.99647}:parking)
+ bikes.push(b);align(b)
+ })).then(()=>true).catch(e=>{console.error('Motor',e);return false})
+ function loadCar(kind){
+ if(!cache.has(kind))cache.set(kind,makeCar(kind).then(b=>populate(b)).catch(e=>{console.error(kind,e);cache.delete(kind);return null}))
+ return cache.get(kind)
+ }
+ function park(b){
+ const old=cars.find(c=>!c.street&&(c.bus||c.truck)===(b.bus||b.truck))
+ if(old===b)return true
+ if(old){scene.remove(old.node);cars.splice(cars.indexOf(old),1)}
+ if(!fits(b,b,hit,occupied)){
+  if(old){cars.push(old);scene.add(old.node)}
+  return false
+ }
+ cars.push(b);scene.add(b.node)
+ return true
+ }
+ const parked=Promise.all(['l300','bus'].map(loadCar)).then(list=>{
+ for(const b of list)if(b)park(b)
+ })
+ function setPhase(value){
+ phase=value
+ if(value==='drive')lastBump=-2
+ if(value==='exit'||value==='take'||value==='mount')el('rideNote').hidden=true
+ impact=0
+ passengerView=false
+ el('speedDial').disabled=value!=='drive'
+ el('speedDial').setAttribute('aria-pressed','false')
+ document.body.dataset.ride=value
+ document.body.classList.toggle('riding',!!value)
+ el('dismount').disabled=value!=='drive'
+ el('rideCamera').disabled=value!=='drive'
+ el('rideChooser').hidden=!!value
+ pillion.hidden=!!value
+ document.body.classList.toggle('drivingCar',!!active?.car)
+ el('rideStatus').textContent=value==='take'?'Sopir turun':value==='mount'?(active.car?'Masuk kabin':'Naik motor'):value==='exit'?(active.car?'Keluar kabin':'Turun motor'):value==='stop'?'Mengerem':active?(active.bus?'Bus':active.truck?'Truk':vehicleName(active)):''
+ if(value==='fall')el('rideStatus').textContent='Terjatuh'
+ if(value==='drive')el('rideStatus').textContent+=(active.car?' · '+active.people.count+' org':active.pillion?' · +1':'')
+ }
+ function end(){
+ walkingBlend=1
+ document.body.classList.remove('ridePov')
+ serial++
+ if(!active)return
+ fall.cancel()
+ stopInput()
+ active.steer=active.lean=0;align(active)
+ if(active.car){active.door(0);active.cabin(false);active.mirror.show(false)}
+ if(phase==='take')fleet.handover(active,1)
+ for(const r of active.riders||[])r.onBoard=false
+ active.people.update(elapsed,active.car?1:0)
+ active=null;rig.reset()
+ actor.pivot.rotation.set(0,0,0,'YXZ')
+ actor.pivot.visible=true
+ setPhase('')
+ }
+ function nearby(){
+ if(active)return null
+ const near=cars.filter(b=>Math.abs(b.speed)<.15&&!contains(b,position,.05)&&
+  (gap(doorPoint(b),position)<1.95||b.staffed&&contains(b,position,2.1)))
+  .sort((a,b)=>gap(doorPoint(a),position)-gap(doorPoint(b),position))[0]
+ const bike=bikes.filter(b=>gap(b,position)<2.05).sort((a,b)=>gap(a,position)-gap(b,position))[0]
+ if(!near||bike&&gap(bike,position)<gap(doorPoint(near),position))return bike
+ return near
+ }
+ function blendFrom(camera){
+ camFrom.copy(camera.position);rotFrom.copy(camera.quaternion);fovFrom=camera.fov
+ camBlend=reduce.matches?1:0
+ }
+ async function mount(kind,heading,camera,here=false,start=false){
+ if(active)return
+ const id=++serial
+ const selected=here?nearby():null
+ if(here&&selected?.kind!==kind)return
+ if(kind==='l300'||kind.startsWith('bus')||kind.startsWith('truck')){
+ await parked
+ const b=selected||await loadCar(kind)
+ if(id!==serial||active)return
+ if(!b)return notice('Kendaraan belum bisa dimuat')
+ if(!selected&&!park(b))return notice('Tempat parkir kendaraan terhalang')
+ const landing=entry(b,hit,occupied)
+ if(!landing)return notice('Pintu sopir terhalang')
+ clear()
+ const staffed=b.staffed
+ if(staffed)fleet.take(b)
+ b.entry=landing;walkingBlend=1;active=b;follow=b.yaw
+ position.x=b.x;position.z=b.z
+ pool=progress=freeYaw=tilt=0;zoom=b.bus||b.truck?Math.max(8.2,b.length+1.8):7.1;pov=false
+ el('rideCamera').textContent='Kabin'
+ el('dismount').textContent='Keluar'
+ el('rideNote').hidden=true
+ handoff=0;setPhase(staffed?'take':'mount');blendFrom(camera)
+ if(!here)camBlend=1
+ return
+ }
+ const loaded=await ready
+ if(id!==serial||active)return
+ if(!loaded&&!selected){notice('Motor gagal dimuat');return}
+ const b=selected||bikes.find(v=>!v.street&&v.kind===kind)
+ if(!b)return
+ let place=null
+ const test=(p,s)=>{
+ if(!valid(p,b))return false
+ const chosen=sideFor(p,b,s)
+ if(!chosen)return false
+ side=chosen;place=p;return true
+ }
+ if(here){
+ const rel=(position.x-b.x)*cos(b.yaw)-(position.z-b.z)*sin(b.yaw)
+ test(b,rel>0?1:-1)
+ if(!place){
+  const a=roadHeading(b,b.yaw)
+  outer:for(const r of [1.6,2.7,4,6,8])for(let i=0;i<16;i++){
+   const t=i*PI/8,p={x:b.x+r*sin(t),z:b.z+r*cos(t),yaw:a}
+   if(test(p,1)){notice('Motor dituntun ke tempat lapang');break outer}
+  }
+ }
+ }else{
+ if(start)test(office,1)
+ const nearOffice=gap(position,office)<12
+ if(!place&&nearOffice)test(office,1)
+ if(!place){
+ const a=roadHeading(position,heading)
+ outer:for(const delta of [0,PI,PI/2,-PI/2])for(const d of [0,1.25,-1.25,2.5])for(const s of [1,-1]){
+ const yaw=a+delta
+ const p={...offset({...position,yaw},-.84*s,d),yaw}
+ if(test(p,s))break outer
+ }
+ }
+ }
+ if(!place){
+  const anchor=start?office:position
+  const a=roadHeading(anchor,heading)
+  outer:for(const r of [2.5,4,6,8,11,14])for(let i=0;i<20;i++){
+   const t=a+i*PI/10
+   if(test({x:anchor.x+r*sin(t),z:anchor.z+r*cos(t),yaw:a},1))break outer
+  }
+ }
+ if(!place){notice('Keluar ke jalan untuk naik motor');return}
+ clear()
+ walkingBlend=1
+ fall.hideGuest()
+ b.pillion=pillion.getAttribute('aria-pressed')==='true'
+ choosePassenger(false)
+ active=b;Object.assign(b,{x:place.x,z:place.z,yaw:place.yaw})
+ align(b);position.x=b.x;position.z=b.z
+ follow=b.yaw;pool=progress=freeYaw=tilt=0;zoom=4.35;pov=false
+ el('rideCamera').textContent='POV'
+ el('dismount').textContent='Turun'
+ el('rideNote').hidden=true
+ if(b.staffed){
+  b.side=side;b.entry={ground:offset(b,.84*side,0)}
+  fleet.take(b);handoff=0;setPhase('take')
+ }else setPhase('mount')
+ blendFrom(camera)
+ if(start||gap(camFrom,b.node.position)>13)camBlend=1
+ }
+ function dismount(camera){
+ if(phase!=='drive')return
+ stopPedals()
+ if(Math.abs(active.speed)>.1){setPhase('stop');return}
+ exit(camera)
+ }
+ function stopPedals(){held.clear();gas.classList.remove('held');brake.classList.remove('held')}
+ function exit(camera){
+ if(active.car){
+ active.speed=0
+ const landing=entry(active,hit,occupied)
+ if(!landing){setPhase('drive');notice('Pintu sopir terhalang. Geser kendaraan dulu.');return}
+ active.entry=landing
+ freeYaw=tilt=0;follow=active.yaw
+ if(pov){pov=false;document.body.classList.remove('ridePov');camBlend=1}
+ setPhase('exit');return
+ }
+ const s=sideFor(active,active,side)
+ active.speed=0
+ if(!s){setPhase('drive');notice('Geser motor ke tempat yang lebih lapang');return}
+ side=s;freeYaw=tilt=0;follow=active.yaw
+ if(pov){pov=false;document.body.classList.remove('ridePov');blendFrom(camera)}
+ setPhase('exit')
+ }
+ function lookInside(){
+ if(phase!=='drive')return
+ passengerView=!passengerView
+ el('speedDial').setAttribute('aria-pressed',String(passengerView))
+ el('rideCamera').textContent=passengerView?'Kembali':pov?'Ikuti':active.car?'Kabin':'POV'
+ freeYaw=tilt=0
+ }
+ el('speedDial').onclick=lookInside
+ function switchCamera(){
+ if(passengerView)return lookInside()
+ if(phase!=='drive')return
+ pov=!pov;document.body.classList.toggle('ridePov',pov);freeYaw=tilt=0;follow=active.yaw
+ el('rideCamera').textContent=pov?'Ikuti':active.car?'Kabin':'POV'
+ // A direct cut avoids travelling through the rider's head.
+ camBlend=1
+ }
+ let contact
+ function simulate(b,accel,steer,braking){
+ contact=null
+ const struck=(p,speed)=>{
+  contact=impactAt(b,p,speed,fleet,hit)
+  // Keep tangential motion on a scrape, never pushing through the obstacle.
+  if(Math.abs(contact.side)<.72)return
+  const {n}=contact,dx=p.x-b.x,dz=p.z-b.z,along=dx*n.x+dz*n.z
+  const q={x:p.x-n.x*along*1.06,z:p.z-n.z*along*1.06,yaw:b.yaw}
+  if(b.car?fits(b,q,hit,occupied):valid(q,b)){
+   Object.assign(b,q)
+   b.speed=speed*(.97-.15*(1-Math.abs(contact.side)))
+  }
+ }
+ if(b.car)return driveStep(b,step,accel,steer,braking,hit,occupied,struck)
+ const old=b.speed
+ const oppose=old*accel<0
+ const power=braking?10:oppose?7:Math.abs(accel)>.06?0:1.75+Math.abs(old)*.14
+ if(power)b.speed=Math.sign(old)*Math.max(0,Math.abs(old)-power*step)
+ else b.speed=clamp(old+step*(accel*(accel<0?2.2:4.65)-old*.18-2.7*sin(b.grade)),-2.1,b.kind==='vespa'?11.1:13.9)
+ const v=(old+b.speed)*.5
+ const target=steer*.58/(1+.033*v*v)
+ b.steer=damp(b.steer,target,10,step)
+ b.lean=damp(b.lean,clamp(-.67*Math.atan(v*v*Math.tan(b.steer)/(9.81*b.wheelbase)),-.33,.33),7,step)
+ const ds=v*step,da=ds*Math.tan(b.steer)/b.wheelbase
+ if(!ds)return
+ const mid=b.yaw+da*.5
+ // The bicycle model advances its rear axle. Return to the mesh centre for collisions.
+ const p={x:b.x+ds*sin(mid)+.5*b.wheelbase*(sin(b.yaw+da)-sin(b.yaw)),
+ z:b.z+ds*cos(mid)+.5*b.wheelbase*(cos(b.yaw+da)-cos(b.yaw)),yaw:b.yaw+da}
+ if(!valid(p,b)){b.speed=0;if(Math.abs(v)>.8)struck(p,v);return Math.abs(v)}
+ Object.assign(b,p);b.roll+=ds/b.radius
+ }
+
+ function cameraRig(b,camera,dt,dragging){
+ const speed=Math.abs(b.speed),mobile=camera.aspect<1
+ if(!dragging&&speed>1)freeYaw=damp(freeYaw,0,3.2,dt)
+ follow+=angle(b.yaw-follow)*(1-Math.exp(-dt*9))
+ let fov
+ if(passengerView){
+ const from=b.truck?V(b.seat[0]+.06,b.eyes[1],b.seat[2]+.21):
+ b.bus?V(0,b.sill+1.82,b.doorZ-.29):
+ b.car?V(0,1.61,1.47):V(1.6,1.42,1.5)
+ const to=b.truck?V(-b.seat[0],b.eyes[1]-.145,b.seat[2]):
+ b.bus?V(0,from.y-.3,-1.9):b.car?V(0,1.34,-.65):V(0,1.13,-.25)
+ camera.position.copy(from.applyQuaternion(b.node.quaternion).add(b.node.position))
+ camera.lookAt(to.applyQuaternion(b.node.quaternion).add(b.node.position))
+ camera.rotateY(freeYaw);camera.rotateX(-tilt)
+ fov=mobile?97:77
+ }else if(b.car)fov=carCamera(b,camera,{progress,pov,follow,freeYaw,tilt,zoom,hit,reduce:reduce.matches})
+ else if(pov){
+ const [,,seatZ]=b.seat
+ const eyes=V(0,b.seat[1]+.787,seatZ+.056)
+ if(!reduce.matches)eyes.y+=.004*Math.min(1,speed*.15)*sin(b.roll*1.8)
+ camera.position.copy(eyes.applyQuaternion(b.node.quaternion).add(b.node.position))
+ const pitch=(b.kind==='vespa'?.425:.37)+tilt-b.grade
+ camera.rotation.set(-pitch,b.yaw+PI+freeYaw,-b.lean*.38,'YXZ')
+ fov=(mobile?92:79)+speed*.42
+ }else{
+ const orbit=reduce.matches?0:side*1.03*(1-smoothstep(progress,.3,1))
+ const a=follow+PI+freeYaw-orbit
+ const d=zoom+(mobile?.55:0)-.84*(1-progress)
+ const elevation=clamp(.217+tilt-.65*b.grade,.055,.92)
+ const target=b.node.position.clone().add(V(0,1.02,0))
+ let radius=d
+ for(let t=.45;t<d;t+=.16){
+ const x=b.x+t*sin(a)*cos(elevation),z=b.z+t*cos(a)*cos(elevation)
+ if(hit(x,z)||floor(x,z)>target.y+t*sin(elevation)-.25){radius=Math.max(.65,t-.18);break}
+ }
+ camera.position.copy(target).addScaledVector(V(sin(a)*cos(elevation),sin(elevation),cos(a)*cos(elevation)),radius)
+ camera.position.y+=.37
+ camera.lookAt(target)
+ camera.rotateZ(-b.lean*.14)
+ fov=(mobile?70:55)+speed*.54
+ }
+ if(camBlend<1){
+ camBlend=Math.min(1,camBlend+dt*2.65)
+ const f=smoothstep(camBlend,0,1)
+ camera.position.lerp(camFrom,1-f);camera.quaternion.slerp(rotFrom,1-f);fov=lerp(fovFrom,fov,f)
+ }
+ if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix()}
+ }
+ function frame(dt,camera,keys,joyX,joyY,dragging){
+ const b=active
+ elapsed+=dt
+ if(phase==='take'){
+  handoff=Math.min(1,handoff+dt/(reduce.matches?.25:2.05))
+  fleet.handover(b,handoff)
+  actor.pivot.visible=false
+  shadow.visible=false
+  cameraRig(b,camera,dt,dragging)
+  if(handoff===1)setPhase('mount')
+  return
+ }
+ if(phase==='mount'||phase==='exit'){
+ const up=phase==='mount'
+ progress=clamp(progress+(up?1:-1)*dt/(reduce.matches?.22:b.car?(b.bus?2.95:2.65):1.38),0,1)
+ if(progress>=1&&up){
+  setPhase('drive')
+  if(b.car||b.pillion)for(const r of b.riders){r.onBoard=true;remember(r,'ride','Berangkat bersama pemain')}
+ }
+ else if(!up&&progress===0){
+ const landing=b.car?b.entry.ground:offset(b,.84*side,0)
+ Object.assign(position,landing)
+ const facing=exitFacing(b,landing)
+ end();blendFrom(camera);walkingBlend=camBlend
+ onFoot(facing);return
+ }
+ }
+ if(phase==='drive'||phase==='stop'){
+ const accel=clamp(Number(keys.has('KeyW')||held.has('gas'))-Number(keys.has('KeyS'))-joyY,-1,1)
+ const steering=clamp(keys.has('KeyA')-keys.has('KeyD')-joyX,-1,1)
+ pool+=dt
+ while(pool>=step){
+ const bump=simulate(b,Math.abs(accel)<.11?0:accel,Math.abs(steering)<.08?0:steering,phase==='stop'||keys.has('Space')||held.has('brake'))
+ if(bump>.8&&contact&&elapsed-lastBump>.45){
+  const event=contact
+  lastBump=elapsed;event.force*=.8
+  impact=Math.min(.65,event.force/10)
+  event.y=floor(event.x,event.z)+(b.car?.78:.52)
+  sound(b.car?'metal':'bike',event,event.force)
+  if(event.scrape>2)sound('slide',event,event.scrape*.7)
+  if(event.force>=2){
+   react(actor.pivot.life,3,1.3)
+   if(b.car||b.pillion)for(const r of b.riders)remember(r,'crash',!b.car&&event.force>=7?'Terjatuh dari motor':'Mengalami benturan saat berkendara')
+   const other=event.other
+   if(other?.staffed||other?.life)remember(other.driverLife||other.life,'crash','Kendaraan tersenggol pemain')
+   if(other?.car)for(const r of other.riders||[])remember(r,'crash','Kendaraan tersenggol pemain')
+  }
+  dent(b,event)
+  if(event.other?.car)dent(event.other,event,true)
+  if(!b.car&&event.force>=7){
+   b.speed=0;stopPedals();pool=0;pov=false;document.body.classList.remove('ridePov')
+   align(b);setPhase('fall');fall.start(b,event,camera)
+   el('kmh').textContent='00';el('driveGear').textContent='N'
+   notice('Terjatuh · Bangun sebentar lagi')
+   break
+  }
+  if(phase==='drive')notice(b.speed?'Terserempet · Jaga jarak':accel<0?'Terhalang di belakang · Maju perlahan':'Terhalang · Lepas gas dan mundur')
+ }
+ pool-=step
+ }
+ if(phase==='stop'&&Math.abs(b.speed)<.08)exit(camera)
+ }
+ if(phase==='fall'){
+  shadow.visible=false;actor.pivot.visible=true
+  const p=fall.frame(b,dt,camera)
+  if(p){
+   const landing=sideFor(b,b,side)
+   if(landing&&(occupied(p,null,.31)||hit(p.x,p.z)))Object.assign(p,offset(b,.84*landing,0))
+   Object.assign(position,p)
+   end();blendFrom(camera);walkingBlend=camBlend
+   onFoot(Math.atan2(b.x-p.x,b.z-p.z))
+   notice('Sudah bisa jalan · Tekan T untuk naik motor')
+  }
+  return
+ }
+ if(phase==='exit'){b.lean=damp(b.lean,0,9,dt);b.steer=damp(b.steer,0,10,dt)}
+ position.x=b.x;position.z=b.z;align(b)
+ shadow.visible=false;actor.pivot.visible=true
+ actor.pivot.position.copy(b.node.position)
+ actor.pivot.quaternion.copy(b.node.quaternion)
+ b.people.update(elapsed,progress)
+ if(b.car){rig.drive(b,progress,pov||passengerView);b.mirror.show(pov&&!passengerView)}
+ else rig.pose(b,progress,side,b.steer,b.lean,pov&&!passengerView,b.speed)
+ cameraRig(b,camera,dt,dragging)
+ if(!reduce.matches&&impact>.01){
+  impact*=Math.exp(-dt*10)
+  camera.translateZ(-.115*impact);camera.rotateX(-.028*impact)
+ }
+ const speed=Math.round(b.speed*3.6)
+ el('kmh').textContent=String(Math.abs(speed)).padStart(2,'0')
+ el('driveGear').textContent=speed<0?'R':speed?'D':'N'
+ el('rideHud').style.setProperty('--power',Math.min(100,Math.abs(speed)*(b.car?1.65:2))+'%')
+ }
+ // Place the follow camera in an open corridor after stepping out.
+ // This also gives a clear path to back away from a roadside door.
+ function exitFacing(b,p){
+  let best=0,facing=b.yaw+(b.car?1.06:0)
+  const initial=facing
+  for(const da of [0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5,PI]){
+   const a=initial+da
+   let d=0,y=floor(p.x,p.z)
+   for(;d<3.6;d+=.15){
+    const q={x:p.x-sin(a)*d,z:p.z-cos(a)*d}
+    const h=floor(q.x,q.z)
+    if(hit(q.x,q.z)||occupied(q,null,.31)||Math.abs(y-h)>.4)break
+    y=h
+   }
+   if(d>best){best=d;facing=a}
+   if(d>=3.6)break
+  }
+  return facing
+ }
+ function walkingCamera(camera,dt){
+ if(walkingBlend>=1)return
+ walkingBlend=Math.min(1,walkingBlend+dt*2.05)
+ const t=smoothstep(walkingBlend,0,1)
+ camera.position.lerp(camFrom,1-t)
+ camera.quaternion.slerp(rotFrom,1-t)
+ }
+ function drawMirror(renderer,t){
+ if(active?.car&&pov&&!passengerView)active.mirror.draw(renderer,t)
+ }
+ return {fleet,drawMirror,lookInside,walkingCamera,mount,nearby,end,frame,dismount,switchCamera,stopInput,notice,
+ quickMotor(camera,heading){
+  const bike=nearby()
+  return bike&&!bike.car?mount(bike.kind,heading,camera,true):mount('beat',heading,camera)
+ },
+ get active(){return !!active},get heading(){return active?.yaw+PI},get phase(){return phase},
+ get passengers(){return active?.people.count||0},
+ get pov(){return pov},get name(){return active&&vehicleName(active)},get progress(){return progress},
+ occupied:p=>occupied(p,null,.31),nameOf:vehicleName,
+ blocksView:p=>cars.some(b=>contains(b,p,.08)),
+ parked:()=>[...cars,...bikes].filter(b=>b!==active&&!b.traffic).map(b=>({
+  ...(b.car?doorPoint(b):offset(b,.84*(sideFor(b,b,1)||1),0)),title:vehicleName(b),
+  short:b.bus?'Bus':b.truck?'Truk':b.car?'L300':b.kind==='beat'?'BeAT':'Vespa',
+  group:3,symbol:b.car?'Bus':'Motor',parking:true
+ })),
+ orbit(dx,dy){freeYaw=clamp(freeYaw-dx*.0055,pov?-1.28:-PI,pov?1.28:PI);tilt=clamp(tilt+dy*.004,pov?-.68:-.24,.65)},
+ zoom(delta){zoom=active?.car?clamp(zoom+delta*.007,active.length*.64+1,active.length+8):clamp(zoom+delta*.004,2.15,7.4)}
+ }
+}

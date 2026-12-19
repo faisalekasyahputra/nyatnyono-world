@@ -1,0 +1,183 @@
+/* Shared game controls. Solid edges stay legible over light and dark scenery. */
+:root{--sun:#ffe02d;--shell:#081f19;--lit:#14aa68;--white:#fffef1;--dock:calc(32px + env(safe-area-inset-bottom))}
+.chev{display:inline-block;width:.58em;height:.58em;border:solid currentColor;border-width:.17em .17em 0 0;transform:rotate(45deg);margin:0 .17em;flex:none;vertical-align:.05em}
+.chev.down{transform:rotate(135deg);vertical-align:.18em}
+.chev.left{transform:rotate(-135deg)}
+.chev.up{transform:rotate(-45deg);vertical-align:-.12em}
+.cap{width:25px;height:25px;flex:none;display:grid;place-items:center;border:1px solid #040d0a;border-radius:50%;background:linear-gradient(#22473e,#091612);box-shadow:0 1px 0 #fff5,inset 0 2px 2px #fff3,0 1px 2px #000a;color:var(--sun)}
+.cap:before,.cap:after{content:"";grid-area:1/1}
+.cap.cross:before,.cap.cross:after{background:#fffef1;width:13px;height:2px;transform:rotate(45deg)}
+.cap.cross:after{transform:rotate(-45deg)}
+.cap.square:before,.cap.circle:before{width:8px;height:8px;border:2px solid currentColor}
+.cap.circle:before{border-radius:50%}
+.cap.triangle:before{width:14px;height:13px;background:#50ef9a;clip-path:polygon(50% 0,100% 100%,0 100%,50% 0,50% 33%,24% 85%,76% 85%,50% 33%)}
+body:has(#dock)>:is(nav,.right,#guide,#modes),body:has(#dock) header :is(.top,.links){display:none}
+body.arriving>:not(canvas,#welcome,#shortcuts,#load,#loading){visibility:hidden}
+body.walking:not(.indoors)>dialog#shortcuts[open]{display:block!important}
+body:has(#shortcuts[open]) #location{visibility:hidden}
+#dock,#walkActions,#journey,#location,#angles,#steps{background:linear-gradient(168deg,#163e33f7,#061c17f7);color:var(--white);border:2px solid #091712;border-radius:15px;box-shadow:inset 0 1px 0 #ffffff51,0 3px 0 #04120e,0 8px 20px #03120e54}
+#dock,#walkActions,.startRow{display:flex;gap:7px;align-items:center;justify-content:center;padding:7px}
+#dock{position:fixed;z-index:7;bottom:var(--dock);left:50%;transform:translateX(-50%)}
+#dock button,#welcome button,#shortcuts button,#shortcuts .toolGrid>a,#walkActions>*,#walkingTools button,#leave,#steps button,#angles button,#run,#panel button:not(.choice),#garage button,body #tour{
+ position:relative;inset:auto;transform:none;margin:0;min-width:0;height:42px;padding:0 16px;gap:9px;align-items:center;justify-content:center;font:600 13px Jakarta,sans-serif;line-height:1.25;cursor:pointer;text-decoration:none;
+ border-radius:8px;border:1px solid #030f0a;background:linear-gradient(#23634d,#103c30);color:var(--white);box-shadow:inset 0 1px 0 #ffffff4f,inset 0 -2px 0 #0002,0 2px 0 #020c08,0 3px 0 #ffffff23;text-shadow:0 1px 1px #0005;transition:filter .12s,translate .12s}
+#dock button{min-width:130px;display:flex;justify-content:flex-start;padding:0 17px 0 10px;height:44px;font-size:14px}
+#dock #jump,#welcome #begin,#shortcuts button[aria-pressed=true],#walkingTools #autoWalk,#walkGate,#enter,#goInside,#action,#run[aria-pressed=true],#panel .primary,#angles button[aria-pressed=true],#inside #angles button[aria-pressed=true],#garage button[aria-pressed=true]{
+ border-radius:8px;background:linear-gradient(#ffea55,#ffd719);border:1px solid #392f05;color:#0b2b20;text-shadow:none;box-shadow:inset 0 2px 0 #fff9,0 2px 0 #ad7910,0 3px 0 #040c09}
+#dock button:hover,#welcome button:hover,#shortcuts button:hover,#shortcuts a:hover,#walkActions>*:hover,#angles button:hover,#walkingTools button:hover,#enter:hover,#walkGate:hover,#goInside:hover{filter:brightness(1.16)}
+body :is(button,a):focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px #00a45e}
+#dock button:active,#welcome button:active,#shortcuts button:active,#walkActions>*:active,#walkingTools button:active{translate:0 2px;filter:brightness(.92)}
+body #location:not([hidden]){bottom:calc(var(--dock) + 72px);z-index:5;border-radius:12px}
+#location #compare,#location #area{color:#ffe763}
+#tip{bottom:calc(var(--dock) + 84px);z-index:6}
+#credit{font-size:9px}
+#shortcuts,#welcome{font-family:Jakarta,sans-serif;color:var(--white);padding:0;line-height:1.4}
+#welcome{margin:0;width:100%;height:100%;max-width:none;max-height:none;border:none;border-radius:0;box-shadow:none;background:linear-gradient(#0619123b,transparent 27%,transparent 58%,#04160f6b 72%,#02140ffa)}
+#welcome::backdrop{background:none;backdrop-filter:none}
+.splashBrand,.startPanel{position:absolute;left:0;right:0;text-align:center}
+.splashBrand{top:4vh}
+#brandArt img{width:min(34vw,37vh,380px);filter:drop-shadow(0 0 2px #fff) drop-shadow(0 3px 14px #fff9)}
+.region,.subhead{font:700 11px/1.3 Jakarta;letter-spacing:.19em}
+.region{display:flex;gap:15px;align-items:center;justify-content:center;color:#fff;text-shadow:0 1px 5px #001b16}
+.region:before,.region:after{content:"";width:55px;height:2px;background:linear-gradient(90deg,transparent,#ffe535)}
+.region:after{transform:rotate(180deg)}
+.startPanel{bottom:max(5vh,env(safe-area-inset-bottom))}
+.startPanel .region{font-size:13px;color:var(--sun)}
+.startRow{gap:12px;margin:12px auto}
+#welcome button{display:flex;height:54px;min-width:172px;font-size:16px;gap:12px;border-width:2px;border-radius:11px;padding:0 22px}
+#welcome #begin{min-width:201px}
+.keyHints{font:12px Jakarta;color:#f1fff0;letter-spacing:.02em}
+kbd{display:inline-block;font:11px Jakarta;padding:2px 6px;border-radius:4px;border:1px solid #ffffff6b;background:#ffffff14;margin:0 4px 0 10px}
+#shortcuts{width:min(570px,94vw);max-width:none;max-height:90dvh;border:2px solid #041812;box-shadow:0 0 0 1px #84d1a790,0 18px 82px #031410a8,inset 0 2px #fff3;background:linear-gradient(145deg,#124d3c,#0a2c23 45%,#061c17);border-radius:19px;padding:24px;overscroll-behavior:contain;scrollbar-color:#497e69 #0b2b20}
+#shortcuts::backdrop{background:#02130f8a;backdrop-filter:blur(5px)}
+.consoleHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.subhead{font-size:10px;color:#86d6a8}
+#category{font:32px/1.12 Fraunces,serif;letter-spacing:-.04em;margin:4px 0 0;color:var(--white)}
+#shortcuts #backMenu{height:36px;font-size:12px;padding:0 10px 0 6px}
+#shortcuts :is(button,a):not([hidden]){display:flex}
+#shortcuts :is([hidden],#tools:empty){display:none!important}
+#shortcuts svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#kinds{display:grid;gap:6px;grid-template-columns:repeat(3,1fr);margin-bottom:14px}
+#destList,.toolGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#shortcuts .choice,#shortcuts .toolGrid>:is(button,a){justify-content:flex-start;text-align:left;height:auto;min-height:50px;padding:9px 12px;white-space:normal;font-size:13px}
+#shortcuts .choice{background:linear-gradient(#ffffff13,#ffffff08);border-color:#ffffff14;box-shadow:0 2px 0 #041b15}
+#shortcuts .choice:is(:hover,:focus-visible){background:#126c4a}
+#shortcuts .choice svg{color:#73e9ac}
+.choice .chev{margin-left:auto;color:var(--sun);width:7px;height:7px;border-width:2px 2px 0 0}
+#placeNote{margin-top:17px;font-size:11px;color:#b9d6c7}
+#shortcuts #menu{grid-column:1/-1;position:static;padding:4px;display:flex;gap:4px;background:#071b16;border-radius:8px}
+#shortcuts #menu button{padding:0 6px;justify-content:center}
+#shortcuts #tour svg{fill:currentColor}
+#walkActions{margin-bottom:8px;pointer-events:auto;width:100%;padding:5px}
+#walkActions>*{height:34px;display:flex;flex:1 0 auto;white-space:nowrap;padding:0 6px;font-size:12px}
+#walkbar{bottom:calc(14px + env(safe-area-inset-bottom))}
+#walkingTools button{padding:0 9px;min-width:38px;height:36px}
+#walkingTools #reverse,#walkingTools #move,#steps button{font-size:19px}
+#stations button{border-radius:6px}
+#stations button:is([aria-pressed=true],:hover){color:var(--sun)}
+#steps{padding:4px}
+#views #angles,#angles{padding:6px;gap:5px}
+#inside #views{display:grid;justify-items:center;gap:7px}
+#inside #angles{margin-top:0}
+#inside #steps{display:flex;gap:6px;position:static}
+#inside #leave{font:13px Jakarta;padding:0 16px}
+#inside #roomTitle{max-width:90%}
+body #location:not([hidden]):is(:has(#area:not([hidden])),:has(#walkGate:not([hidden]))){bottom:calc(var(--dock) + 72px)}
+#shortcuts #time[aria-expanded=true]{grid-column:1/-1}
+#shortcuts .toolGrid #reset svg{width:24px;height:24px}
+#panel .danger:not(.choice){background:#933828}
+@media(max-height:510px){#inside #steps button,#inside #angles button{height:30px}#inside #roomHelp{display:none}#inside #views{bottom:10px}}
+#walkMap,#street,#roomTitle{pointer-events:none}
+body[data-world] #dock{top:var(--gap);right:var(--gap);bottom:auto;left:auto;transform:none}
+body[data-world] #cta[hidden]{display:none}
+body[data-world] #run{position:fixed;left:calc(var(--gap) + 134px);bottom:var(--gap)}
+#panel button:not(.choice){padding:0 12px}
+#panel #close{min-width:36px}
+#panel .primary{width:100%;margin-top:10px}
+#panel .choice,#prompt,#action,dialog:not(#shortcuts,#welcome) button{border-radius:9px}
+#panel .choice{color:#103c30}
+#panel .zooms button{padding:0}
+@media(max-width:1050px){
+
+}
+@media(max-width:800px){
+ #dock button{min-width:0;padding:0 10px 0 7px;font-size:12px;gap:6px;height:40px}
+ #dock{gap:5px;padding:6px}
+ body[data-world] #dock{top:12px;right:12px}
+ body[data-world] #run{left:var(--gap);bottom:138px;height:35px}
+ #angles button{font-size:12px;padding:0 10px;height:35px}
+ #walkActions>*{font-size:10px;gap:5px}
+ #walkingTools button{font-size:11px;min-width:32px;padding:0 7px}
+}
+@media(max-width:640px){
+ .splashBrand{top:6vh}
+ #brandArt img{width:min(66vw,34vh)}
+ .region{font-size:9px;gap:8px}
+ .region:before,.region:after{width:32px}
+ .startPanel{bottom:max(4vh,env(safe-area-inset-bottom))}
+ .startRow{display:grid;grid-template-columns:1fr 1fr;width:min(96%,385px);gap:9px;margin:8px auto}
+ #welcome button{min-width:0;padding:0 8px;height:46px;font-size:13px;gap:7px}
+ #welcome #begin{grid-column:1/-1;font-size:15px}
+ #shortcuts{padding:16px}
+ #shortcuts .choice,#shortcuts .toolGrid>:is(button,a){padding:9px 8px;gap:7px;font-size:12px}
+ #shortcuts .choice svg{width:17px}
+ #category{font-size:26px}
+ #shortcuts #kinds button{height:37px}
+ #destList{grid-template-columns:1fr;gap:6px}
+ #shortcuts .choice{min-height:41px}
+ #shortcuts .consoleHead{margin-bottom:12px}
+ #shortcuts #menu button{font-size:11px}
+ body[data-world] #dock{top:78px;right:auto;left:50%;transform:translateX(-50%)}
+ body[data-world] #run{left:50%;bottom:26px;transform:translateX(-50%)}
+}
+@media(max-width:360px){
+ #dock button{padding:0 6px;font-size:11px;gap:4px}
+ #walkActions{gap:3px}
+ #walkActions>*{padding:0 4px}
+ #angles button{padding:0 6px;font-size:11px}
+}
+@media(pointer:coarse),(max-height:590px){.keyHints{display:none}}
+@media(max-height:530px){
+ .startPanel{bottom:2vh}
+ .splashBrand{top:1vh}
+ #brandArt img{width:30vh}
+ .splashBrand .region,.startPanel .region,#walkhint{display:none}
+ #welcome button,#welcome #begin{min-width:0;font-size:12px;height:40px;padding:0 12px}
+ .startRow{display:flex;width:auto;margin:0;gap:6px}
+ #walkbar{bottom:6px}
+ #walkActions{margin-bottom:4px;padding:3px}
+ #walkActions>*{height:27px}
+ body[data-world] #dock{top:8px;right:8px;left:auto;transform:none}
+ body[data-world] #dock button{height:32px}
+ body[data-world] #run{bottom:110px;left:14px;transform:none}
+}
+
+#garage{width:min(920px,96vw);height:min(780px,94dvh);max-width:none;max-height:none;background:radial-gradient(ellipse at 50% 60%,#f8f7e4 0,#e4e9d6 38%,#9db8a5 100%);color:#103126;border:2px solid #102e24;box-shadow:inset 0 1px #fff9,0 12px 80px #02100dcc;padding:0;border-radius:20px;overflow:hidden}
+#garage::backdrop{background:#041710b8;backdrop-filter:blur(5px)}
+#garage[open]{display:flex;flex-direction:column}
+.garageHead,#vehicleBar{display:flex;align-items:center;gap:8px;justify-content:center}
+.garageHead{padding:16px 23px;justify-content:space-between;color:#fffdee;background:linear-gradient(135deg,#17533f,#0b3026)}
+#garage h2{font:clamp(18px,2.9vw,28px) Fraunces,serif;color:inherit;padding:0;margin:4px 0 0}
+#garage .subhead{font-size:10px}
+#modelView{position:static;display:block;flex:1;min-height:0;width:100%;height:0;cursor:grab;touch-action:none}
+#vehicleBar{padding:4px}
+#modelHint{text-align:center;font-size:12px;padding:10px 8px 17px}
+@media(max-width:510px),(max-height:510px){
+.garageHead{padding:10px 12px}
+#garage button{padding:0 8px;height:36px;font-size:11px;gap:4px}
+#vehicleBar{gap:4px}
+#modelHint{font-size:10px}
+}
+@media(max-height:450px){#modelHint,.garageHead .subhead{display:none}#vehicleBar{padding-bottom:10px}}
+
+
+#fleetBar:not([hidden]){display:flex;align-items:center;justify-content:center;gap:6px;padding:0 6px 7px}
+#garage #fleetBar button{padding:0 13px;height:34px}
+#fleetChoice{max-width:60vw;border:1px solid #305040;background:#f7f4de;color:#113627;box-shadow:0 2px 0 #102e24;border-radius:9px;padding:6px 9px;font:700 13px 'Plus Jakarta Sans',sans-serif}
+#fleetChoice:focus-visible{outline:3px solid #e99825}
+
+@media(max-width:540px){#garage #vehicleBar{flex-wrap:wrap}#garage #vehicleBar button{font-size:10.5px;padding:0 6px}#garage #vanView span{display:none}}
+
+#garage #takeRide{align-self:center;background:linear-gradient(#ffee72,#ffcf13);color:#142f25;min-width:152px;margin-top:7px;gap:8px;border:1px solid #7a5c13}
+#garage #takeRide[hidden]{display:none}
+@media(max-height:460px){#garage #takeRide{position:absolute;bottom:64px;right:14px;min-width:0;height:32px}}

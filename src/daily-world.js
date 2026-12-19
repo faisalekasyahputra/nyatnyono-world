@@ -1,0 +1,216 @@
+import {say,react} from './expression.js'
+import {T,scene,box,group} from './kit.js'
+import {pilgrim} from './ziarah.js'
+import {floor} from './warga.js'
+import {residents,remember} from './npc-memory.js'
+import {wib,clockText} from './routine.js'
+import {walkers} from './parking.js'
+
+const palette=[0x205947,0x904538,0xa97a3c,0x3c5287,0xf3e3bf,0x863966,0x427c81,0x504364]
+const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+export function dailyWorld({position,hit,rides,travel,clerk,player}){
+ const hud=document.getElementById('dayPreview'),[caption,next,exit]=hud.children
+ let preview=null,lastSocial=0,lastMessage=0
+ const pool=[],actors=new Map()
+ const button=document.getElementById('greetNpc')
+ let nearest,conversation
+ function greet(){
+  if(!nearest||rides.active||conversation)return
+  const r=nearest,now=performance.now()/1000
+  const question='Halo, '+r.data.name.split(' ')[0]+'!'
+  const reply=r.data.counts.greeting?'Ketemu lagi!':r.data.trait==='Ramah'?'Halo, mampir dulu!':'Monggo, Mas!'
+  conversation={r,reply,answer:now+1.12,end:now+3.35,place:{...r.now}}
+  if(!preview)remember(r,'greeting','Bertukar salam di jalan dengan pemain')
+  say(player.life,question,0,1);say(r,reply,1.12,1.88)
+  react(player.life,1,3.3);react(r,1,4)
+  rides.notice('Kamu · '+question)
+ }
+ button.onclick=greet
+ function stop(){preview=null;hud.hidden=true}
+ exit.onclick=stop
+ next.onclick=()=>{
+  const order=[1,2,5,6,7,8,9,10]
+  visit(preview.r,order[(order.indexOf(preview.index)+1)%order.length])
+ }
+ function visit(r,index){
+  stop()
+  const day=r.day,entry=day.entries[index]
+  if(index>0){
+   preview={r,index,start:performance.now(),at:entry.at+(index===10?-3:.05)}
+   hud.hidden=false
+  }
+  const p=day.state(preview?.at??(index===0?0:wib()))
+  let spot
+  for(const range of [3.6,2.8,2,1.2])for(let j=0;j<16&&!spot;j++){
+   const a=p.yaw+Math.PI*.36+j*Math.PI/8
+   const x=p.x+range*Math.sin(a),z=p.z+range*Math.cos(a)
+   if(!rides.occupied({x,z})&&[.25,.5,.75,1].every(k=>!hit(p.x+(x-p.x)*k,p.z+(z-p.z)*k)))spot={x,z,a}
+  }
+  if(!spot){spot={...day.home,a:0}}
+  if(p.key==='work'){
+   if(r.id==='mart')spot={x:1019.21,z:-1092.57,a:-1.64}
+   if(r.id==='hall')spot={x:185.06,z:-151.57,a:-.16}
+   if(r.id==='umi')spot={x:175.7,z:-130.6,a:Math.PI}
+  }
+  travel(spot)
+  if(!preview)rides.notice(r.data.name+' · '+(index===0?'Rumah #'+day.home.id:p.label))
+ }
+ function exchange(list,now){
+  const cells=new Map()
+  for(const r of list){
+   const p=r.now
+   if(r.data.lastChat&&now-r.data.lastChat<600)continue
+   if(!['shop','work','worship','shopping','out','return'].includes(p.key)||r.skip||r.until>now)continue
+   const x=Math.floor(p.x/2),z=Math.floor(p.z/2)
+   let peer
+   for(let i=x-1;i<=x+1;i++)for(let j=z-1;j<=z+1;j++){
+    const b=cells.get(i+','+j)
+    if(b&&!(b.until>now)&&!(b.lastPeer===r.id&&now-b.until<1200)&&near(b.now,p)<1.95)peer=b
+   }
+   if(!peer){cells.set(x+','+z,r);continue}
+   const pair=[r,peer]
+   say(r,p.key==='shop'?'Belanja apa?':'Monggo, mampir!',0,1.22)
+   say(peer,p.key==='shop'?'Beli '+peer.day.item+'.':'Matur nuwun!',1.32,1.36)
+   for(const a of pair){
+    const other=a===r?peer:r
+    a.data.lastChat=now
+    a.peer=other;a.until=now+110;a.lastPeer=other.id
+    const friends=a.data.friends??={}
+    const count=friends[other.id]=(friends[other.id]||0)+1
+    remember(a,'chat',(count===1?'Berkenalan dengan ':'Mengobrol lagi dengan ')+other.data.name)
+   }
+   if(near(p,position)<14&&now>lastMessage+5){
+    lastMessage=now
+    rides.notice(r.data.name+' · '+(p.key==='shop'?'Belanja apa?':'Monggo, mampir!')+'   /   '+peer.data.name+' · '+(p.key==='shop'?'Beli '+peer.day.item+'.':'Matur nuwun!'))
+   }
+  }
+ }
+ function frame(t){
+  const now=Date.now()/1000
+  const time=preview?Math.min(86399,preview.at+(performance.now()-preview.start)/1000):wib()
+  if(preview)caption.textContent=preview.r.data.name+' · '+clockText(time)+' · '+preview.r.day.state(time).label
+  const seconds=performance.now()/1000
+  if(conversation){
+   if(seconds>conversation.end)conversation=null
+   else if(seconds>conversation.answer&&!conversation.shown){
+    conversation.shown=true;rides.notice(conversation.r.data.name+' · '+conversation.reply)
+   }
+  }
+  nearest=null
+  let range=4.8
+  const list=[],visible=[]
+  for(const r of residents.values()){
+   if(!r.day)continue
+   const p=r.now=r.day.state(time)
+   if(conversation?.r===r&&p.leg!=null){
+    const remaining=conversation.end-seconds
+    const weight=Math.min(1,remaining/.65)
+    p.x+=(conversation.place.x-p.x)*weight
+    p.z+=(conversation.place.z-p.z)*weight
+   }
+   const gap=near(position,p)
+   if(!rides.active&&!r.onBoard&&(gap<range||preview?.r===r&&gap<4.8)&&!['pray','home'].includes(p.key)&&!(r.id.startsWith('route-')&&p.key==='work')){
+    range=preview?.r===r?0:gap;nearest=r
+   }
+   r.skip=r.onBoard||p.key==='home'||(p.key==='work'&&(r.day.service||r.id.startsWith('route-')&&preview?.r!==r))
+   if(!preview){
+    const previous=r.lastStage
+    if(previous&&previous!==p.key){
+     const log={work:'Tiba di '+r.day.job,shop:'Membeli '+r.day.item+' di '+r.day.shopName,pray:'Beribadah di Masjid Subulussalam',home:'Pulang ke rumah'}
+     if(log[p.key])remember(r,p.key,log[p.key])
+     if(p.key==='shop'){
+      const seller=residents.get(r.day.shopName==='SM Mart'?'mart':'umi')
+      if(seller&&seller!==r&&seller.day?.state(time).key==='work'){
+       remember(seller,'sale','Melayani '+r.data.name+' membeli '+r.day.item)
+       remember(r,'purchase','Dilayani '+seller.data.name+' di '+r.day.shopName)
+      }
+     }
+    }
+    r.lastStage=p.key
+   }
+   if(r.skip)continue
+   list.push(r)
+   if(near(position,p)<72)visible.push(r)
+  }
+  button.hidden=!nearest||!!conversation
+  if(!button.hidden){
+   const label='Sapa '+nearest.data.name.split(' ')[0]+' · G'
+   if(button.textContent!==label)button.textContent=label
+  }
+  if(!preview&&now-lastSocial>=1){lastSocial=now;exchange(list,now)}
+  for(const w of walkers)if(w.life?.day&&!w.daily)w.actor.visible=false
+  for(const r of residents.values())if(r.station&&r.now&&r.id!=='mart')r.station.visible=r.now.key==='work'
+  const cashier=residents.get('mart');if(cashier?.station&&cashier.now?.key!=='work')cashier.station.visible=false
+  clerk.pivot.visible=!residents.get('hall')?.now||residents.get('hall').now.key==='work'
+  visible.sort((a,b)=>a===preview?.r?-1:b===preview?.r?1:near(position,a.now)-near(position,b.now))
+  const active=new Set(visible.slice(0,42))
+  for(const [r,model] of actors)if(!active.has(r)){
+   model.actor.visible=false;pool.push(model);actors.delete(r)
+  }
+  const placed=[]
+  for(const r of active){
+   const p=r.now,n=r.day.n
+   let model=actors.get(r)
+   if(!model){
+    const style=r.id==='mart'?8:r.id==='umi'?9:n%8
+    const k=pool.findIndex(m=>m.style===style)
+    if(k<0){
+     model=pilgrim(scene,0,0,0,style===8?0xc72022:style===9?0x953e36:palette[style],style===8?0x24354c:palette[(style+3)%8],style>=8||style%2===0,true)
+     model.style=style
+     const bag=model.bag=group(model.hands[1],.018,-.215,.008)
+     box(bag,0xecc890,0,0,0,.23,.29,.16)
+     for(const side of [-1,1])box(bag,0xaf7e42,.045*side,.18,0,.014,.11,.014)
+     model.w={daily:true,actor:model.actor,space:.65,look:.86,patience:.4,wait:0,reaction:11,x:0,z:0}
+     walkers.push(model.w)
+    }else model=pool.splice(k,1)[0]
+    model.last=null;model.walk=0;model.run=0;model.gesture=0;model.distance=0
+    model.actor.life=r
+    Object.assign(model.w,{life:r,x:0,z:0,alert:false,wait:0,nextMemory:0})
+    actors.set(r,model)
+   }
+   const {actor,step,w}=model
+   w.preview=!!preview
+   w.space=Math.min(.92,.55+(r.data.counts.avoid||0)*.025)
+   w.look=Math.min(1.25,.72+(r.data.counts.avoid||0)*.04)
+   let x=p.x,z=p.z
+   const moving=p.leg!=null
+   const clear=(x,z)=>!hit(x,z)&&!rides.occupied({x,z})&&placed.every(q=>(q.x-x)**2+(q.z-z)**2>.54**2)
+   if(moving){
+    const side=Math.min(1.26,p.dist*.5,(r.day.legs[p.leg].length-p.dist)*.5)
+    const u=x+side*Math.cos(p.yaw),v=z-side*Math.sin(p.yaw)
+    if(clear(u,v)){x=u;z=v}
+   }
+   if(!clear(x,z)){
+    outer:for(let radius=.58;radius<4.6;radius+=.58)for(let i=0;i<12;i++){
+     const a=i*Math.PI/6,u=x+radius*Math.sin(a),v=z+radius*Math.cos(a)
+     if(clear(u,v)){x=u;z=v;break outer}
+    }
+   }
+   placed.push({x,z,r})
+   const dt=model.last==null?0:Math.min(.1,Math.max(0,t-model.last))
+   const delta=Math.hypot(actor.position.x-x,actor.position.z-z)
+   const reset=!dt||delta>2
+   model.last=t
+   const velocity=reset?(moving?1:0):Math.min(1,delta/dt/.81)
+   model.run=reset?0:T.MathUtils.damp(model.run??0,T.MathUtils.smoothstep(delta/dt,2.2,3.8),9,dt)
+   model.distance+=reset?0:Math.min(delta,dt*5)*1.34/(1.34+1.45*model.run)
+   model.walk=reset?velocity:T.MathUtils.damp(model.walk,velocity,12,dt)
+   actor.visible=true;actor.position.set(x,floor(x,z),z)
+   const chatting=!preview&&r.until>now+107&&r.peer?.now&&near(r.peer.now,p)<3
+   const facing=placed.find(v=>v.r===r.peer)||r.peer?.now
+   let heading=chatting?Math.atan2(facing.x-x,facing.z-z):p.yaw
+   model.bag.visible=['shop','worship','return'].includes(p.key)
+   if(conversation?.r===r)heading=Math.atan2(position.x-x,position.z-z)
+   const praying=p.key==='pray'
+   if(praying)actor.position.y=4.65
+   const bow=praying?T.MathUtils.smoothstep(Math.sin((time-p.at)*.66),.3,.91):0
+   const change=heading-actor.rotation.y
+   actor.rotation.y=reset?heading:actor.rotation.y+Math.atan2(Math.sin(change),Math.cos(change))*(1-Math.exp(-8*dt))
+   const gesture=chatting||conversation?.r===r?1:p.key==='shop'?.56:0
+   model.gesture=T.MathUtils.damp(model.gesture,gesture,7,dt)
+   actor.surface=praying?null:floor
+   step(model.distance,model.walk,t+n%12,model.gesture,bow,model.bag.visible,model.run)
+  }
+ }
+ return {frame,visit,stop,greet}
+}

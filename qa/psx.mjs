@@ -1,0 +1,57 @@
+import {build} from 'esbuild'
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+const js=await build({stdin:{resolveDir:process.cwd(),contents:`
+import {T} from './src/kit.js'
+import {person} from './src/warga.js'
+import {villager} from './src/villager.js'
+import {passengers} from './src/passengers.js'
+const scene=new T.Scene(),cam=new T.OrthographicCamera(-2.08,2.08,1.07,-1.07,.1,20)
+cam.position.set(0,1.14,6);cam.lookAt(0,.9,0)
+scene.background=new T.Color(0xb8d7ce)
+const light=new T.DirectionalLight(0xffedcf,2.05);light.position.set(4,7,5)
+scene.add(light,new T.HemisphereLight(0xfff5e5,0x9ba6c4,2.05))
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
+renderer.setSize(1440,740);document.body.append(renderer.domElement)
+const members=[]
+for(let i=0;i<5;i++){
+ const g=new T.Group();scene.add(g);g.position.x=(i-2)*.8
+ const model=i<2?person(g,i===1):villager(g,0,0,0,[0,0,0xb43225,0x33678a,0x4a7552][i],i===2?0x28344b:0x613643,i!==3,[0,0,2,5,6][i])
+ g.rotation.y=[.25,-.28,0,.45,-.53][i]
+ members.push(model)
+}
+let bones=0
+for(let i=0;i<80;i++){
+ members.forEach(m=>m.update?m.update(.016,i*.016,i<40?1.45:4.1):m.pose(i*.16,1))
+ scene.updateMatrixWorld()
+ scene.traverse(m=>{
+ if(m.isBone){if(!m.matrixWorld.elements.every(Number.isFinite))throw Error(m.name);if(!i)bones++}
+ })
+}
+members.forEach((m,i)=>m.update?m.update(.016,5,0):m.pose(i===3?1.3:0,i===3?1:0))
+renderer.render(scene,cam)
+window.stats={bones,calls:renderer.info.render.calls,tri:renderer.info.render.triangles}
+window.closeUp=()=>{cam.zoom=2.32;cam.position.set(-.9,1.5,6);cam.lookAt(-.9,1.45,0);cam.updateProjectionMatrix();renderer.render(scene,cam)}
+window.seated=()=>{
+ scene.remove(...scene.children.filter(c=>c.isGroup))
+ const node=new T.Group();scene.add(node)
+ const b={node,lifeKey:'test',x:0,z:0,length:4,seat:[-.397,1.001,1.037],car:true}
+ const crew=passengers(b,true);b.riders.forEach(r=>r.onBoard=true);crew.update(1)
+ cam.zoom=1.87;cam.position.set(2,1.8,5);cam.lookAt(0,1.32,1);cam.updateProjectionMatrix();renderer.render(scene,cam)
+}
+`},loader:{'.jpg':'dataurl','.glb':'binary','.bin':'binary'},define:{QA:'false'},bundle:true,write:false})
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+try{
+ const page=await browser.newPage({viewport:{width:1440,height:740}})
+ const errors=[]
+ page.on('pageerror',e=>{console.error(e);errors.push(e)})
+ await page.setContent('<body style="margin:0">')
+ await page.addScriptTag({content:js.outputFiles[0].text})
+ const stats=await page.evaluate(()=>window.stats)
+ console.log(stats);assert(stats.bones>=80)
+ for(const [name,fn] of [['psx',null],['psx-face','closeUp'],['psx-seat','seated']]){
+ if(fn)await page.evaluate(f=>window[f](),fn)
+ await page.screenshot({path:'qa/'+name+'.jpg',quality:95})
+ }
+ assert.deepEqual(errors,[])
+}finally{await browser.close()}

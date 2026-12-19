@@ -1,0 +1,35 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-19T00:48:42Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 10870179234,
+  "lat": -7.1502580,
+  "lon": 110.3840160,
+  "tags": {
+    "admin_level": "7",
+    "name": "Nyatnyono",
+    "place": "village",
+    "ref": "33.22.18.2005",
+    "wikidata": "Q12501092"
+  }
+},
+{
+  "type": "node",
+  "id": 10870307193,
+  "lat": -7.1534676,
+  "lon": 110.3674427,
+  "tags": {
+    "man_made": "lighthouse",
+    "name": "Gardu Pandang Nyatnyono"
+  }
+}
+
+  ]
+}

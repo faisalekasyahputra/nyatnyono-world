@@ -1,0 +1,39 @@
+#turns{width:min(468px,94vw);border-radius:18px;background:#0b2f26;color:#fffdf0;box-shadow:inset 0 1px #fff4,0 5px 0 #051912,0 16px 50px #00150b70;border:2px solid #021911;padding:20px}
+#turns #hideTurns{height:36px;min-width:36px;width:36px;border-radius:9px;padding:0;font-size:21px;border:1px solid #638172;background:#123d30}
+#turns p{color:#c2d6cd}
+#legs details{padding:0 10px 0;margin-top:8px;border-radius:10px;background:#144935;box-shadow:inset 0 1px #fff3,0 3px 0 #031d15}
+#legs details[open]{background:#fff9e7;color:#14362c}
+#legs summary{display:flex;gap:8px;align-items:center;font-size:13px;line-height:1.35;padding:10px 0;cursor:pointer;list-style:none}
+#legs summary::-webkit-details-marker{display:none}
+#legs summary span{margin-left:auto;font-size:11px;white-space:nowrap}
+#legs summary b{padding:4px 6px;border-radius:5px;font-size:11px;background:#ffdf27;color:#163a28;font-variant-numeric:tabular-nums}
+#legs details[open] summary{border-bottom:1px solid #163a2826;margin-bottom:4px}
+#legs details[open] .down{transform:rotate(-45deg)}
+#turns #legs button:not(#hideTurns){color:#103528;height:auto;min-height:33px}
+#legs a{display:inline-flex;gap:5px;align-items:center;margin:10px 0 13px 8px}
+#legs :is(button,summary):focus-visible{outline:2px solid #13b075;outline-offset:1px}
+#stations button{min-width:0}
+#stations button:hover{background:#193b2f}
+#legTitle{gap:9px}
+#distance{background:linear-gradient(to right,var(--sun) var(--at),#ffffff44 var(--at)) center/100% 4px no-repeat}
+#distance::-webkit-slider-thumb{background:var(--sun)}
+@media(max-width:510px){
+ #turns{padding:14px 11px}
+ #turns h2{font-size:22px}
+ #legs summary{font-size:11px;gap:6px}
+ #legs summary span,#legs summary b{font-size:10px}
+ #legs details{padding:0 7px}
+ #stations button{flex-direction:column;gap:2px;height:38px;flex:1;font-size:10px}
+ #stations button svg{display:block;width:16px;height:16px}
+ #legTitle{gap:5px;font-size:8px}
+ #walkingTools{gap:4px}
+ #remaining{font-size:10px}
+ #walkMap{top:var(--edge)}
+ #roadname{max-width:65vw}
+}
+@media(max-width:360px){
+ #legs summary{font-size:10px;gap:4px}
+ #remaining{font-size:9px}
+ #walkingTools button{padding:0 5px}
+ #walkingTools #autoWalk{min-width:58px}
+}

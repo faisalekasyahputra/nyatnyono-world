@@ -1,0 +1,147 @@
+#atlas svg,#dock svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+body[data-world] #dock{padding:6px;gap:5px}
+body[data-world] #dock button{min-width:0;padding:0 13px 0 8px;gap:7px;font-size:13px;height:41px}
+body[data-world] #dock :is(#mapKey,#camKey,#fullKey){width:42px;justify-content:center;padding:0}
+#dock #mapKey{margin-left:5px;color:#ffe96a}
+#radar{cursor:pointer;border:4px solid #102e27;box-shadow:0 0 0 2px #e8eed4,0 6px 24px #00181280}
+#guidance{position:fixed;left:var(--gap);top:calc(var(--gap) + clamp(78px,7.2vw,106px));border-radius:13px;background:#071f1bee;box-shadow:0 3px 12px #04191355;padding:8px 14px 8px 8px;height:auto;text-align:left;gap:11px;max-width:310px}
+#guidance[hidden],#atlas [hidden]{display:none}
+#guidance i{display:grid;place-items:center;background:#ffdc30;color:#0e3227;border-radius:50%;width:36px;height:36px;flex:none}
+#guidance b{width:14px;height:14px;border-width:4px 4px 0 0;margin-top:7px}
+#guidance small{color:#ffeb81;letter-spacing:.075em}
+#guidance strong{font-size:13px}
+#atlas{padding:0;width:min(1210px,94vw);max-width:none;height:min(830px,88dvh);max-height:none;border-radius:20px;color:#f9f7e8;background:#0a251f;box-shadow:0 18px 90px #031d17a6;overflow:hidden;border:2px solid #091c16}
+#atlas::backdrop{background:#051c18a6;backdrop-filter:blur(7px)}
+#atlas[open]{display:grid;grid-template-columns:clamp(270px,27vw,336px) 1fr;grid-template-rows:67px minmax(0,1fr) 76px}
+#atlas button{font-size:13px;padding:0 14px;gap:9px;border-radius:9px;background:linear-gradient(#235945,#134033);box-shadow:0 2px 0 #071d15;border:1px solid #468066}
+#atlas button[aria-pressed=true],#atlas #startRoute{background:linear-gradient(#ffea66,#ffd41a);color:#09291f;border-color:#ffed87;box-shadow:0 2px 0 #987020}
+#atlas button[aria-pressed=true] *{color:inherit}
+.atlasTop,.routeFoot{grid-column:1/-1;display:flex;gap:14px;align-items:center;padding:0 21px;background:linear-gradient(115deg,#174a39,#0e3028);border-bottom:1px solid #4d765c}
+#atlas .atlasTop>svg{width:28px;height:28px;color:#fee15a}
+#atlas h2{margin:0;font:24px Fraunces,serif;color:inherit;letter-spacing:-.03em}
+.atlasTop span{font-size:10px;font-weight:bold;letter-spacing:.2em;color:#86c5ac}
+#atlasClose{margin-left:auto}
+.routeShelf{display:flex;flex-direction:column;gap:12px;padding:16px 12px 0;min-height:0;min-width:0}
+#atlas .routeShelf label{display:flex;flex:none;align-items:center;gap:7px;border-radius:8px;border:1px solid #84bda775;background:#041a16;padding:0 10px;margin:0;color:#abd4bf}
+#atlas input{border:0;border-radius:0;outline:0;padding:12px 0;margin:0;background:transparent;color:white;font-size:13px;min-width:0}
+#atlas input::placeholder{color:#afd2c2}
+#atlas label:focus-within{border-color:#ffdf3b}
+#routeTabs{display:flex;gap:5px}
+#atlas #routeTabs button{flex:1;font-size:12px;height:34px;padding:0 4px}
+#routeList{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#468366 #0b261d;min-height:0;padding:0 4px 8px 0}
+#atlas #routeList button{width:100%;text-align:left;height:auto;min-height:52px;border:0;border-bottom:1px solid #ffffff1a;box-shadow:none;border-radius:6px;background:transparent;padding:10px 8px;font-size:12px}
+#atlas #routeList button:hover{background:#164338}
+#atlas #routeList button[aria-pressed=true]{background:#225443;color:#ffe056}
+#routeList svg{color:#76d8af}
+#routeList small{margin:0 0 0 auto;font-size:11px;text-transform:none;letter-spacing:0;color:#a9c6b4;white-space:nowrap}
+#mapField{position:relative;min-width:0;min-height:0;overflow:hidden;isolation:isolate}
+#villagePlan{width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+#mapField:after{content:'';pointer-events:none;position:absolute;inset:0;box-shadow:inset 0 0 55px #08292160}
+.atlasZoom{position:absolute;right:13px;top:13px;display:grid;gap:4px;background:#061e18de;border-radius:11px;padding:4px}
+#atlas .atlasZoom button{width:36px;height:36px;padding:0}
+#planScale,#atlasNorth,#atlasCredit{position:absolute;text-shadow:0 1px 4px #001a12;pointer-events:none;background:#0e302ac9}
+#planScale{left:15px;bottom:16px;text-align:center;border:solid #fff;border-width:0 2px 2px;font-size:11px;padding-bottom:3px}
+#atlasNorth{left:14px;top:14px;font-weight:bold;font-size:13px;padding:7px 10px;border-radius:50%;border:2px solid #f7f4d8}
+#atlasCredit{right:0;bottom:0;padding:3px 8px;font-size:10px}
+.routeFoot{border-top:1px solid #4d765c;border-bottom:0}
+.routeFoot div{margin-right:auto;display:grid;gap:4px}
+.routeFoot strong{font-size:15px}
+.routeFoot span{font-size:12px;color:#b5dcc9}
+.routeFoot button{flex:none}
+@media(max-width:960px){
+ body[data-world] #dock button{font-size:12px;padding:0 8px;height:37px;gap:5px}
+ body[data-world] #dock :is(#mapKey,#camKey,#fullKey){width:36px}
+ .title small{max-width:154px}
+ #keys{font-size:11px;max-width:49vw}
+}
+
+@media(max-width:610px) and (min-height:531px){
+ body.drivingCar.ridePov #travel{top:9px;bottom:auto;right:10px}
+ body.drivingCar.ridePov #radar{width:58px;height:58px}
+ body.drivingCar.ridePov .title small{max-width:145px}
+}
+@media(max-height:530px){#atlas #routeTabs button{font-size:10px;padding:0 1px}}
+@media(max-width:750px){
+ body[data-world] #dock{top:76px;right:auto;left:50%;transform:translateX(-50%);max-width:98vw;gap:4px}
+ body[data-world] #dock button{font-size:11px;padding:0 7px;gap:4px}
+ body[data-world] #dock :is(#mapKey,#camKey,#fullKey){width:34px;flex:none}
+ #dock #mapKey{margin-left:1px}
+ #dock .cap{width:20px;height:20px}
+ #guidance{top:139px;left:12px;padding:5px 10px 5px 6px;gap:8px}
+ #guidance i{width:30px;height:30px}
+ #guidance small{margin-top:2px;font-size:9px}
+ #guidance strong{font-size:12px}
+ #rideNote{top:31%;width:max-content;max-width:80vw;font-size:12px}
+ .title small{max-width:220px}
+ #atlas{width:98vw;height:95dvh;border-radius:14px}
+ .atlasTop,.routeFoot{padding:0 12px;gap:8px}
+ .atlasTop span{display:none}
+ #atlas h2{font-size:19px}
+ #atlas button{font-size:12px;padding:0 9px;height:36px}
+}
+@media(max-width:620px) and (min-height:511px){
+ #atlas[open]{grid-template-columns:100%;grid-template-rows:52px minmax(0,1fr) min(30dvh,240px) auto}
+ #mapField{grid-row:2}
+ .routeShelf{padding:9px 10px 0;gap:6px}
+ #atlas input{padding:8px 0;font-size:16px}
+ #atlas #routeList button{min-height:42px;padding:6px}
+ #atlas #routeTabs button{height:30px}
+ #atlas .routeFoot{padding:10px;flex-wrap:wrap;gap:7px}
+ .routeFoot div{width:100%;gap:2px}
+ .routeFoot strong{font-size:13px}
+ .routeFoot span{font-size:11px}
+ .routeFoot button{flex:1}
+ #atlas .atlasZoom button{width:32px;height:32px}
+}
+@media(max-width:395px){
+ body[data-world] #dock button{padding:0 5px;gap:3px}
+ #dock #options .cap{display:none}
+}
+@media(max-width:355px){#dock :is(#jump,#explore) .cap{display:none}}
+@media(max-height:530px){
+ body[data-world] #dock{top:8px;right:8px;left:auto;transform:none}
+ #dock :is(#jump,#explore,#options) .cap{display:none}
+ #guidance{top:66px}
+ .title img{max-width:85px}
+ #atlas{height:98dvh;width:98vw}
+ #atlas[open]{grid-template-columns:225px 1fr;grid-template-rows:44px minmax(0,1fr) 54px}
+ #atlas .atlasZoom button{width:29px;height:29px}
+ .routeShelf{padding:6px;gap:5px}
+ #atlas input{padding:6px 0}
+ #atlas .routeFoot strong{font-size:12px}
+ #atlas .routeFoot span{font-size:10px}
+ #atlas #atlasClose{height:32px}
+ #atlas .atlasTop span{display:none}
+ #atlas #routeList button{min-height:37px;padding:5px}
+}
+@media(max-height:530px) and (max-width:580px){.title div{display:none}}
+
+body[data-world] #strideKeys{position:fixed;bottom:var(--gap);left:calc(var(--gap) + 134px);display:grid;gap:7px}
+body[data-world] #strideKeys button{position:static;transform:none;height:36px;font-size:12px;padding:0 12px;border-radius:9px;background:linear-gradient(#24604a,#0c3428);border:1px solid #071c13;box-shadow:inset 0 1px 1px #fff5,0 2px #03120d}
+body[data-world] #strideKeys #quickMotor{background:var(--gold);color:#103328}
+body[data-world] #strideKeys #run[aria-pressed=true]{background:#ffda27}
+body[data-world]:is(.riding,.panorama,.arriving) #strideKeys{display:none}
+@media(max-width:960px){
+ body[data-world] #strideKeys{bottom:143px;left:var(--gap)}
+}
+@media(max-width:640px) and (min-height:531px){
+ body[data-world] #strideKeys{left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:5px}
+ body[data-world] #strideKeys button{padding:0 9px;font-size:11px}
+}
+@media(max-width:455px) and (min-height:531px){
+ body[data-world] #strideKeys{display:grid;bottom:13px;gap:4px}
+ body[data-world] #strideKeys button{height:32px}
+ body[data-world] #cta{bottom:133px}
+}
+@media(max-height:530px){
+ body[data-world] #strideKeys{left:12px;bottom:127px;gap:4px}
+ body[data-world] #strideKeys button{height:31px}
+ body[data-world] #guidance{top:66px;max-width:190px}
+}
+@media(max-height:370px){body[data-world] #strideKeys{left:120px;bottom:20px}}
+
+body[data-world][data-ride=fall] :is(#keys,#rideHud,#pedals,#stick,#radar){display:none!important}
+body.drivingCar.ridePov #keys,body.drivingCar:is([data-ride=mount],[data-ride=exit]) :is(#rideHud,#pedals,#stick,#keys){display:none!important}
+@media(min-width:841px) and (min-height:511px){
+ body.drivingCar:not(.ridePov) #rideHud{left:var(--gap);transform:none;bottom:calc(var(--gap) + 142px)}
+}

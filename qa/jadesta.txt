@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="id" translate="no">
+
+<head>
+	<base href="/" />
+	<title>Desa Wisata Religi Nyatnyono</title>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+	<meta http-equiv="content-type" content="text/html; charset=utf-8">
+	<meta http-equiv="X-UA-Compatible" content="ie=edge">
+
+	<link rel="apple-touch-icon" sizes="57x57" href="/imgs/apple-icon-57x57.png">
+	<link rel="apple-touch-icon" sizes="60x60" href="/imgs/apple-icon-60x60.png">
+	<link rel="apple-touch-icon" sizes="72x72" href="/imgs/apple-icon-72x72.png">
+	<link rel="apple-touch-icon" sizes="76x76" href="/imgs/apple-icon-76x76.png">
+	<link rel="apple-touch-icon" sizes="114x114" href="/imgs/apple-icon-114x114.png">
+	<link rel="apple-touch-icon" sizes="120x120" href="/imgs/apple-icon-120x120.png">
+	<link rel="apple-touch-icon" sizes="144x144" href="/imgs/apple-icon-144x144.png">
+	<link rel="apple-touch-icon" sizes="152x152" href="/imgs/apple-icon-152x152.png">
+	<link rel="apple-touch-icon" sizes="180x180" href="/imgs/apple-icon-180x180.png">
+	<link rel="icon" type="image/png" sizes="192x192" href="/imgs/android-icon-192x192.png">
+	<link rel="icon" type="image/png" sizes="32x32" href="/imgs/favicon-32x32.png">
+	<link rel="icon" type="image/png" sizes="96x96" href="/imgs/favicon-96x96.png">
+	<link rel="icon" type="image/png" sizes="16x16" href="/imgs/favicon-16x16.png">
+	<link rel="manifest" href="/imgs/manifest.json">
+	<meta name="msapplication-TileColor" content="#ffffff">
+	<meta name="msapplication-TileImage" content="/imgs/ms-icon-144x144.png">
+	<meta name="theme-color" content="#ffffff">
+
+	<meta content="Jejaring Desa Wisata" name="description">
+	<meta content="Kementerian Pariwisata Republik Indonesia" name="author">
+	<meta content="Jejaring Desa Wisata, Jadesta, Kemenparekraf" name="keywords">
+
+	<link rel="stylesheet" href="css/style.css">
+	<link rel="stylesheet" href="css/main-color.css" id="colors">
+	<link rel="stylesheet" href="assets/bootstrap/css/bootstrap.css">
+
+	<script async src="https://www.googletagmanager.com/gtag/js?id=UA-130935175-1"></script>
+	<script>
+		window.dataLayer = window.dataLayer || [];
+		function gtag() { dataLayer.push(arguments); }
+		gtag('js', new Date());
+
+		gtag('config', 'UA-130935175-1');
+	</script>
+	<style>
+		nav.sosmed {
+			display: none;
+			position: fixed;
+			width: 60px;
+			top: 0px;
+			left: 0px;
+			margin-top: 140px;
+			transition: all 0.3s linear;
+			box-shadow: 2px 2px 8px 0px rgba(0, 0, 0, .4);
+			z-index: 99999;
+		}
+
+		nav.sosmed ul {
+			margin-top: 0;
+			margin-bottom: 0rem
+		}
+
+		nav.sosmed li {
+			height: 45px;
+			position: relative
+		}
+
+		nav.sosmed li a {
+			color: #fff !important;
+			display: block;
+			height: 100%;
+			width: 100%;
+			line-height: 45px;
+			padding-left: 0%;
+			border-bottom: 1px solid rgba(0, 0, 0, .4);
+			transition: all .3s linear;
+			text-decoration: none !important
+		}
+
+		nav.sosmed li:nth-child(1) a {
+			background: #4267B2
+		}
+
+		nav.sosmed li:nth-child(2) a {
+			background: #E1306C
+		}
+
+		nav.sosmed li:nth-child(3) a {
+			background: #1DA1F2
+		}
+
+		nav.sosmed li:nth-child(4) a {
+			background: #ff0000
+		}
+
+		nav.sosmed li:nth-child(5) a {
+			background: #333
+		}
+
+		nav.sosmed li:nth-child(6) a {
+			background: #ff0000
+		}
+
+		nav.sosmed li a i {
+			position: absolute;
+			top: 0px;
+			left: 12px;
+			font-size: 27px
+		}
+
+		nav.sosmed ul li a span {
+			display: none;
+			font-weight: bold;
+			letter-spacing: 1px;
+			text-transform: uppercase
+		}
+
+		nav.sosmed a:hover {
+			z-index: 1;
+			width: 240px;
+			border-bottom: 1px solid rgba(0, 0, 0, .5);
+			box-shadow: 0 0 1px 1px rgba(0, 0, 0, .3)
+		}
+
+		nav.sosmed ul li:hover a span {
+			padding-left: 0%;
+			display: block;
+			font-size: 15px
+		}
+
+		nav.sosmed ul {
+			padding-left: 15px;
+			list-style-type: none;
+			padding-inline-start: 0px;
+			margin-block-start: 0px;
+		}
+
+		.R_title {
+			background: rgba(0, 0, 0, 0.3);
+			display: inline;
+			padding: 3px 10px;
+		}
+
+		.caption-text {
+			background: rgba(0, 0, 0, 0.3);
+			display: inline;
+			padding: 3px 10px;
+		}
+
+		.float {
+			position: fixed;
+			width: 60px;
+			height: 60px;
+			bottom: 20px;
+			right: 80px;
+			background-color: #25d366;
+			color: #FFF;
+			border-radius: 50px;
+			text-align: center;
+			font-size: 30px;
+			box-shadow: 2px 2px 3px #999;
+			z-index: 100;
+		}
+
+		.my-float {
+			margin-top: 16px;
+		}
+
+		.fileremover {
+			cursor: pointer;
+			font-weight: bold;
+			color: #cb100a;
+		}
+
+		.boxed-widget {
+			padding: 12px;
+		}
+
+		.boxed-widget h3 {
+			padding: 0 0 5px;
+			margin: 0 0 5px 0;
+		}
+	</style>
+
+	<!-- untuk survey -->
+	<style>
+		.form-container_survey {
+			background-color: #fff;
+			padding: 30px;
+			border-radius: 8px;
+			box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+			width: 100%;
+			max-width: 500px;
+		}
+
+		.form-group_survey {
+			margin-bottom: 15px;
+		}
+
+		.modal_survey {
+			display: none;
+			position: fixed;
+			z-index: 1000;
+			left: 0;
+			top: 0;
+			width: 100%;
+			height: 100%;
+			overflow: auto;
+			background-color: rgba(0, 0, 0, 0.4);
+		}
+
+		.modal-content_survey {
+			background-color: #fefefe;
+			margin: 15% auto;
+			padding: 20px;
+			border: 1px solid #888;
+			width: 80%;
+			max-width: 300px;
+			text-align: center;
+			border-radius: 8px;
+			box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+		}
+
+		.modal-content_survey.success {
+			border-left: 5px solid #28a745;
+		}
+
+		.modal-content_survey.error {
+			border-left: 5px solid #dc3545;
+		}
+
+		.close-btn_survey {
+			color: #aaa;
+			float: right;
+			font-size: 28px;
+			font-weight: bold;
+			line-height: 1;
+		}
+
+		.close-btn_survey:hover,
+		.close-btn_survey:focus {
+			color: #000;
+			text-decoration: none;
+			cursor: pointer;
+		}
+
+		.modal-content_survey {
+			height: 80%;
+			background-color: #fefefe;
+			margin: 2% auto;
+			padding: 20px;
+			border: 1px solid #888;
+			width: 90%;
+			max-width: 100%;
+			text-align: center;
+			border-radius: 8px;
+			box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+		}
+
+		.modal-content_survey .iframe-active_survey #modalMessage {
+			display: none;
+		}
+	</style>
+	<!-- untuk survey -->
+
+	    <link rel="stylesheet" href="/css/jquery.fancybox.min.css"/>
+<style type="text/css">
+
+
+</style>    <script type="text/javascript" src="/assets/widgets/charts/chart-js/chart-core.js"></script>
+    <script type="text/javascript" src="/assets/widgets/charts/chart-js/chart-radar.js"></script>
+
+<script type="text/javascript">
+var MYLAT = -7.148906;
+var MYLNG = 110.385812;
+var MYTITLE = 'Desa Wisata Religi Nyatnyono';
+
+</script>
+
+<style>
+.post-content {
+    padding: 15px;
+}
+.mfp-bottom-bar {
+    margin-top: 0px;
+    position: absolute;
+    top: 40px;
+    left: 0px;
+    width: 100%;
+    cursor: auto;
+    background-color: rgba(1,1,1,0.5);
+    padding: 10px;
+}
+.item {
+    position:relative;
+    margin: 5px;
+}
+.ytplaybtn {
+    position:absolute;
+    top:0;
+    left:0;
+    right:0;
+    bottom:0;
+    margin:auto;
+    width: 80px !important;
+    height:80px !important;
+    cursor:pointer;
+}
+.itemtext {
+    color: white;
+    background-color: rgba(1,1,1,0.5);
+    padding: 8px;
+    margin: 0px;
+    line-height: 18px;
+    font-size: 16px;
+    position: absolute;
+    top: 0px;
+}
+.tip:after {
+    display: none !important;
+}
+</style>
+	
+
+</head>
+
+<body class="">
+
+	<div id="wrapper">
+
+		<header id="header-container" class="fullwidth">
+			<div id="header">
+				<div class="container">
+					<div class="left-side">
+						<div id="logo">
+							<a href="/"><img src="img/kemenpar.png" alt=""></a>
+							<a href="/" style="margin-left: 8px;"><img src="img/pesonaindonesia.png" alt=""></a>
+							<a href="/" style="margin-left: 8px;"><img src="img/berakhlak.png" alt=""></a>
+						</div>
+						<div class="mmenu-trigger">
+							<button class="hamburger hamburger--collapse" type="button">
+								<span class="hamburger-box">
+									<span class="hamburger-inner"></span>
+								</span>
+							</button>
+						</div>
+						<nav id="navigation" class="style-1">
+							<ul id="responsive">
+								
+<li>
+<a href="home" class="">Home</a>
+</li>
+<li>
+<a href="/sebaran" class="">Peta Sebaran</a>
+</li>
+<li>
+<a href="#" class="current">Kategori <i class="la la-angle-down"></i></a>
+<ul class="dropdown-menu-item">
+    <li><a href="/desa/kategori/71">Rintisan</a></li><li><a href="/desa/kategori/72">Berkembang</a></li><li><a href="/desa/kategori/73">Maju</a></li><li><a href="/desa/kategori/74">Mandiri</a></li><li><a href="/desa">Semua Kategori</a></li>
+</ul>
+</li>
+<li>
+<a href="#" class="">Produk Wisata <i class="la la-angle-down"></i></a>
+<ul class="dropdown-menu-item">
+<li>
+    <a href="#">Atraksi <i class="la la-plus"></i></a>
+    <ul class="sub-menu">
+    <li><a href="atraksi/jenis/59">Wisata Alam (7,249)</a></li>
+    <li><a href="atraksi/jenis/60">Wisata Budaya (5,829)</a></li>
+    <li><a href="atraksi/jenis/61">Wisata Buatan (3,330)</a></li>
+    </ul>
+</li>
+<li><a href="/paket/jenis/105">Paket Wisata</a></li><li><a href="/paket/jenis/112">Suvenir</a></li>
+</ul>
+</li>
+<li>
+<a href="#" class="">Informasi <i class="la la-angle-down"></i></a>
+<ul class="dropdown-menu-item">
+    <li><a href="berita/event">Event </a></li>
+    <li>
+        <a href="#">Materi Bimtek <i class="la la-plus"></i></a>
+        <ul class="sub-menu">
+        <li><a href="https://drive.google.com/file/d/1no_QUzEaNs8FT38C3_rSBfcYGef8faih/view" target="_blank">Bimtek Jadesta</a></li>
+        <li><a href="https://drive.google.com/file/d/1cnGi0q3_w70p9OPhxqrXJuPD-X9tz5ih/view" target="_blank">Dewan Juri ADWI 2024</a></li>
+        <li><a href="https://drive.google.com/file/d/1oXZqN9jNzdBXxdFMFGaQmKN7-stegBC5/view" target="_blank">Tahapan Penilaian</a></li>
+        <li><a href="https://drive.google.com/file/d/1L4NkSMPK5bxdF0S9CPnN3EX18vmYXIwx/view" target="_blank">Kategori DTW dan Digital</a></li>
+        <li><a href="https://drive.google.com/file/d/1ArIo37RvQOgrs0qlldPcwVwabfL4oqCs/view" target="_blank">Kategori Amenitas</a></li>
+        <li><a href="https://drive.google.com/file/d/1gYpnKRmzJQ4dEb-xOGG0us0XKB2wUFXv/view" target="_blank">Kategori Kelembagaan dan Resiliensi</a></li>
+        </ul>
+    </li>
+    <li><a href="direktori">Direktori </a></li>
+    <li><a href="faq">Pertanyaan dan Jawaban </a></li>
+    <li><a href="video50adwi2021">Video 50 Besar ADWI 2021 </a></li>
+    <li><a href="video50adwi2022">Video 50 Besar ADWI 2022 </a></li>
+    <li><a href="video50adwi2023">Video 75 Besar ADWI 2023 </a></li>
+    <li><a href="video50adwi2024">Video 50 Besar ADWI 2024 </a></li>
+    </ul>
+</li>
+<li>
+    <a href="#" class="">Forum <i class="la la-angle-down"></i></a>
+    <ul class="dropdown-menu-item">
+    <li><a href="/jejaring/18">ADWI 2024</a></li><li><a href="/jejaring/17">ADWI 2023</a></li><li><a href="/jejaring/16">ADWI 2022</a></li><li><a href="/jejaring/15">ADWI 2021</a></li><li><a href="/jejaring/14">Forum Jadesta</a></li>
+    </ul>
+</li>
+
+
+							</ul>
+						</nav>
+						<div class="clearfix"></div>
+					</div>
+					<div class="right-side">
+						<div class="header-widget">
+							        <a href="/login" class="sign-in"><i class="sl sl-icon-login"></i> Login</a>
+						</div>
+					</div>
+				</div>
+			</div>
+		</header>
+		<div class="clearfix"></div>
+
+		
+		
+    
+
+    <div class="fullwidth-carousel-container padding-left-20 padding-right-20">
+        <div class="row sticky-wrapper">
+            <div class="col-lg-9 col-md-9 padding-right-30">
+
+                <div id="titlebar" class="listing-titlebar margin-top-20">
+                    <div class="listing-titlebar-title">
+                        <h2>Desa Wisata Desa Wisata Religi Nyatnyono </h2>
+                        <span><i class="fa fa-map-marker"></i> Nyatnyono, Ungaran Barat, Kabupaten Semarang, Jawa Tengah</span>
+                    </div>
+                </div>
+
+                <div id="listing-nav" class="listing-nav-container margin-top-20">
+                    <ul class="listing-nav">
+                        <li><a href="#listing-profile" class="active" class="active">Profil</a></li><li><a href="#listing-fasilitas" >Fasilitas</a></li><li><a href="#listing-video" >Video</a></li><li><a href="#listing-atraksi" >Atraksi</a></li><li><a href="#listing-homestay" >Homestay</a></li><li><a href="#listing-produk" >Paket Wisata</a></li><li><a href="#listing-suvenir" >Suvenir</a></li>
+                    </ul>
+                </div>
+
+                <div id="listing-profile" class="listing-section">
+                    <img class="post-img" src="/imgpost/161190.jpg" alt="">
+                    <div class="show-more margin-top-30">
+                        <p>Desa Wisata Nyatnyono, yang terletak di Kecamatan Ungaran Barat, Kabupaten Semarang, Jawa Tengah, terkenal sebagai destinasi wisata religi. Terletak di lereng Gunung Ungaran, desa ini menawarkan perpaduan antara wisata spiritual / religi dan keindahan alam dataran tinggi di lereng pegunungan.</p>
+                        
+                        
+                    </div>
+                    <a href="#" class="show-more-button" data-more-title="Tampilkan Semua" data-less-title="Tutup Sebagian"><i class="fa fa-angle-down"></i></a>
+                    <div class="clearfix"></div>
+                </div>
+                <!-- 7 aspek -->
+
+                
+
+
+                <div id="listing-fasilitas" class="listing-section">
+                    <h3 class="listing-desc-headline">Fasilitas</h3>
+                    <ul class="listing-features checkboxes margin-top-0">
+                        <li>Balai Pertemuan</li><li>Cafetaria</li><li>Jungle Tracking</li><li>Kamar Mandi Umum</li><li>Kios Souvenir</li><li>Kuliner</li><li>Musholla</li><li>Tempat makan</li>
+                    </ul>
+                </div>
+
+                <div id="listing-video" class="listing-section">
+                    <h3 class="listing-desc-headline margin-top-70">Video</h3>
+                    <div class="listing-slider-small mfp-gallery-container margin-bottom-0">
+                        <p>Belum ada gallery</p>
+                    </div>
+                </div>
+
+                <div id="listing-atraksi" class="listing-section">
+                    <h3 class="listing-desc-headline margin-top-60 margin-bottom-30">Atraksi Wisata</h3>
+                    <div class="simple-slick-carousel dots-nav">
+                        <p>Belum ada atraksi</p>
+                    </div>
+                </div>
+
+                <div id="listing-homestay" class="listing-section">
+                    <h3 class="listing-desc-headline margin-top-60 margin-bottom-30">Kamar Homestay</h3>
+                    <div class="simple-slick-carousel dots-nav">
+                        <p>Belum ada homestay</p>
+                    </div>
+                </div>
+
+                <div id="listing-produk" class="listing-section">
+                    <h3 class="listing-desc-headline margin-top-60 margin-bottom-30">Paket Wisata</h3>
+                    <div class="simple-slick-carousel dots-nav">
+                        Belum ada produk wisata
+                    </div>
+                </div>
+
+                <div id="listing-suvenir" class="listing-section">
+                    <h3 class="listing-desc-headline margin-top-60 margin-bottom-30">Suvenir</h3>
+                    <div class="simple-slick-carousel dots-nav">
+                        Belum ada produk wisata
+                    </div>
+                </div>
+
+                <div id="listing-transportasi" class="listing-section hide">
+                    <h3 class="listing-desc-headline margin-top-60 margin-bottom-30">Transportasi</h3>
+                    <div class="simple-slick-carousel dots-nav">
+                        
+                    </div>
+                </div>
+
+                <div id="listing-lembaga" class="listing-section hide">
+                    <h3 class="listing-desc-headline margin-top-60 margin-bottom-30">Kelembagaan/SDM</h3>
+                    <div class="simple-slick-carousel dots-nav">
+                        
+                        
+                    </div>
+                </div>
+
+                <div id="listing-capaian" class="listing-section hide">
+                    <h3 class="listing-desc-headline margin-top-60 margin-bottom-30">Pencapaian</h3>
+                    <div class="">
+                        
+                        
+                        
+                        
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="col-lg-3 col-md-3 margin-top-75 sticky">
+
+                <div class="verified-badge with-tip" data-tip-content="Desa Wisata ini telah diverifikasi oleh Dinas Pariwisata setempat">
+    <i class="sl sl-icon-check"></i> Terverifikasi
+</div>
+
+                <div class="boxed-widget">
+                    <h3>QRCode Desa Wisata</h3>
+                    <div class=" text-center">
+                    <img src="https://jadesta.kemenpar.go.id/qrcode?id=_religi_nyatnyono" />
+                    <br/>ID Desa Wisata: #161190
+                    </div>
+                </div>
+
+                <div class="boxed-widget " >
+                    <h3 class="" >Capaian Desa Wisata</h3>
+                    <table class='table '><tr><th>Capaian</th><th>Tahun</th></tr></table>
+                </div>
+
+                <div class="boxed-widget " >
+                    <h3 class="" >Kategori Desa Wisata</h3>
+                    <div class="text-center " ><span class="list-item-tag72 tip" style="font-size:18px; padding: 7px 34px !important;width: 200px;height: 35px;" data-tip-content="Status Desa Wisata hasil verifikasi Dinas Pariwisata setempat">Berkembang</span></div>
+                </div>
+
+                <div class="boxed-widget hide" >
+                    <h3 class="" >Jumlah Kunjungan Wisatawan</h3>
+                    <div id="div_visitor" style="width: 100%; height: 350px;"></div>
+                </div>
+
+                <div class="boxed-widget hide" >
+                    <h3 class="" >Jumlah UMKM</h3>
+                    <div id="div_umkm" style="width: 100%; height: 350px;"></div>
+                </div>
+
+                <div class="boxed-widget hide" >
+                    <h3 class="" >Jumlah Tenaga Kerja</h3>
+                    <div id="div_naker" style="width: 100%; height: 350px;"></div>
+                </div>
+
+                <div class="boxed-widget hide" >
+                    <h3 class="" >Jumlah Pendapatan</h3>
+                    <div id="div_revenue" style="width: 100%; height: 350px;"></div>
+                </div>
+
+                <div class="boxed-widget">
+                    <h3>Lokasi Desa Wisata</h3>
+                    Alamat: Jl. Hasan Munadi, Dusun Krajan, Desa Nyatnyono
+                    <div id="map-1" style="height: 300px"></div>
+                    <div class=" text-center">
+                    <a href="https://www.google.com/maps/search/?api=1&query=-7.148906,110.385812" class="button border margin-top-10" target="_blank">Buka di Google Maps</a>
+                    </div>
+                </div>
+
+                <div class="boxed-widget">
+                    <div class="hosted-by-title">
+                        <h4><span>Contact Person</span> Edie Tejosubekti</h4>
+                        <img src="/imguser/17237.jpg" alt="">
+                    </div>
+                    <ul class="listing-details-sidebar">
+                        <li><i class="sl sl-icon-phone"></i> 08158883172</li>
+                        <li><i class="fa fa-envelope-o"></i> <a href="mailto:deswitanyatnyono@gmail.com">deswitanyatnyono@gmail.com</a></li>
+                    </ul>
+                    <ul class="listing-details-sidebar social-profiles">
+                        
+                    </ul>
+                </div>
+<!-- analisis -->
+                <div class="listing-share margin-top-40 margin-bottom-40 no-border">
+                    <h3>Bagikan Desa Wisata</h3>
+                        <ul class="share-buttons margin-top-40 margin-bottom-0">
+                            <li><a class="fb-share" href="#"><i class="fa fa-facebook"></i> Share</a></li>
+                            <li><a class="twitter-share" href="#"><i class="fa fa-twitter"></i> Tweet</a></li>
+                        </ul>
+                        <div class="clearfix"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<div class="fullwidth-carousel-container padding-left-20 padding-right-20 margin-top-70">
+	<div class="row">
+		<div class="col-md-12">
+			<h3 class="headline centered margin-bottom-45">
+					<strong class="headline-with-separator">Desa Wisata di Sekitar</strong>
+			</h3>
+		</div>
+		<div class="col-md-12">
+			<div class="simple-slick-carousel dots-nav">
+                        <div class="carousel-item">
+            <a href="desa/branjang" class="listing-item-container">
+                <div class="listing-item">
+                    
+                    <img src="/imgpost/22351_medium.jpg" alt="">
+                    <div class="listing-item-content">
+                        <span class="list-item-tag71">Rintisan</span>
+                        <h3>Desa Wisata Branjang (4.70 km) <i class="verified-icon with-tip" data-tip-content="Desa Wisata ini telah diverifikasi oleh Dinas Pariwisata setempat"></i></h3>
+                        <span>Kabupaten Semarang</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="carousel-item">
+            <a href="desa/_keji_dwk_wono_sesaji" class="listing-item-container">
+                <div class="listing-item">
+                    
+                    <img src="/imgpost/161165_medium.jpg" alt="">
+                    <div class="listing-item-content">
+                        <span class="list-item-tag72">Berkembang</span>
+                        <h3>Desa Wisata Desa Wisata Keji (DWK) Wono Sesaji (2.57 km) <i class="verified-icon with-tip" data-tip-content="Desa Wisata ini telah diverifikasi oleh Dinas Pariwisata setempat"></i></h3>
+                        <span>Kabupaten Semarang</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="carousel-item">
+            <a href="desa/lerep" class="listing-item-container">
+                <div class="listing-item">
+                    <div class='listing-badge rank2'>300 Besar</div>
+                    <img src="/imgpost/17823_medium.jpg" alt="">
+                    <div class="listing-item-content">
+                        <span class="list-item-tag73">Maju</span>
+                        <h3>Desa Wisata Lerep (1.63 km) <i class="verified-icon with-tip" data-tip-content="Desa Wisata ini telah diverifikasi oleh Dinas Pariwisata setempat"></i></h3>
+                        <span>Kabupaten Semarang</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="carousel-item">
+            <a href="desa/pesona_munding" class="listing-item-container">
+                <div class="listing-item">
+                    
+                    <img src="/imgpost/2664_medium.jpg" alt="">
+                    <div class="listing-item-content">
+                        <span class="list-item-tag72">Berkembang</span>
+                        <h3>Desa Wisata Pesona Munding  (5.08 km) <i class="verified-icon with-tip" data-tip-content="Desa Wisata ini telah diverifikasi oleh Dinas Pariwisata setempat"></i></h3>
+                        <span>Kabupaten Semarang</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="carousel-item">
+            <a href="desa/kampung_jajar" class="listing-item-container">
+                <div class="listing-item">
+                    
+                    <img src="/imgpost/2664_medium.jpg" alt="">
+                    <div class="listing-item-content">
+                        <span class="list-item-tag71">Rintisan</span>
+                        <h3>Desa Wisata Kampung Jajar (8.12 km) <i class="verified-icon with-tip" data-tip-content="Desa Wisata ini telah diverifikasi oleh Dinas Pariwisata setempat"></i></h3>
+                        <span>Kabupaten Semarang</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="carousel-item">
+            <a href="desa/kreatif_perdamaian_srumbung_gunung" class="listing-item-container">
+                <div class="listing-item">
+                    
+                    <img src="/imgpost/19165_medium.jpg" alt="">
+                    <div class="listing-item-content">
+                        <span class="list-item-tag71">Rintisan</span>
+                        <h3>Desa Wisata Kreatif Perdamaian Srumbung Gunung (7.24 km) <i class="verified-icon with-tip" data-tip-content="Desa Wisata ini telah diverifikasi oleh Dinas Pariwisata setempat"></i></h3>
+                        <span>Kabupaten Semarang</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+		<div id="footer" class="dark">
+
+			<div class="container">
+				<div class="row">
+					<div class="col-md-3 col-sm-6">
+						<img class="footer-logo" src="/img/deswit_white.png" alt="" style="width:148px" /><br /><br />
+						<img class="footer-logo" src="/img/jadestawhite.png" alt="" style="width:148px" />
+						<div class="text-widget">
+							<span>Jejaring Desa Wisata</span> <br>
+						</div>
+						<br>
+						<a href="https://play.google.com/store/apps/details?id=com.kemenpar.newjadesta">
+							<img src="/images/google-play.png" alt="" style="width:148px" />
+						</a>
+					</div>
+
+					<div class="col-md-6 col-sm-6 ">
+						<h4>Klasifikasi Desa Wisata</h4>
+						<ul class="footer-links">
+							<li><a href="desa/kategori/71">Rintisan</a></li>
+							<li><a href="desa/kategori/72">Berkembang</a></li>
+							<li><a href="desa/kategori/73">Maju</a></li>
+							<li><a href="desa/kategori/74">Mandiri</a></li>
+							<li><a href="desa">Pencarian Desa Wisata</a></li>
+						</ul>
+
+						<ul class="footer-links">
+							<li><a href="atraksi/jenis/59">Wisata Alam</a></li>
+							<li><a href="atraksi/jenis/60">Wisata Budaya</a></li>
+							<li><a href="atraksi/jenis/61">Wisata Buatan</a></li>
+							<li><a href="atraksi">Pencarian Atraksi</a></li>
+						</ul>
+
+						<div class="clearfix"></div>
+					</div>
+
+					<div class="col-md-3 col-sm-12">
+						<div class="text-widget margin-bottom-20">
+							<img src="/images/itsaverified.png" alt="" style="width:108px" />
+						</div>
+						<h4>Hubungi Kami</h4>
+						<div class="text-widget">
+							<i class="fa fa-whatsapp"></i> <span><a
+									href="https://wa.me/6281210002190">0812-1000-2190</a> </span><br>
+							<i class="fa fa-envelope-o"></i> <span> <a href="#">info@jadesta.com</a> </span><br>
+						</div>
+
+						<ul class="social-icons margin-top-20">
+							<li><a class="facebook" href="https://www.facebook.com/jadestaindonesia/"><i
+										class="icon-facebook"></i></a></li>
+							<li><a class="twitter" href="https://twitter.com/jadestaofficial"><i
+										class="icon-twitter"></i></a></li>
+							<li><a class="instagram" href="https://www.instagram.com/info.jadesta"><i
+										class="icon-instagram"></i></a></li>
+							<li><a class="youtube" href="https://www.youtube.com/channel/UCZZiOB4JImoIzWfof3oOB3g"><i
+										class="icon-youtube"></i></a></li>
+						</ul>
+
+						<div class="clearfix"></div>
+						<div class="text-widget">
+							<div id="histats_counter"></div>
+						</div>
+
+					</div>
+				</div>
+				<div class="row">
+					<div class="col-md-12">
+						<div class="copyrights">
+							KEMENTERIAN PARIWISATA REPUBLIK INDONESIA<br />
+							&copy; 2026
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div id="backtotop"><a href="#"></a></div>
+	</div>
+
+	<a href="https://api.whatsapp.com/send?phone=6281210002190&text=Halo+Jadesta,+kami+dari+" class="float hidden"
+		target="_blank">
+		<i class="fa fa-whatsapp my-float"></i>
+	</a>
+
+	<nav class="sosmed" id="divsosmed">
+		<ul>
+			<li>
+				Close <span class="fileremover">X</span>
+				<a href="https://sertidewi.jadesta.kemenpar.go.id/"><img src="/images/sertifikasi.png"
+						width="240px" /></a>
+			</li>
+		</ul>
+	</nav>
+	<button id="surveyFloatingBtn" title="Isi Survey">
+		<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+			<path
+				d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z" />
+		</svg>
+		<span class="survey-tooltip">Isi Survey</span>
+	</button>
+	<div id="statusModal" class="row modal_survey">
+		<div class="modal-content_survey">
+			<span class="close-btn_survey">&times;</span>
+			<h3 id="modalTitle">Berikan Penilaian Terbaik Anda...</h3>
+			<p id="modalMessage"></p>
+			<iframe id="resultIframe" style="width: 100%; height: inherit; border: none; display: none;"></iframe>
+		</div>
+	</div>
+	<script type="text/javascript" src="scripts/jquery-3.6.0.min.js"></script>
+	<script type="text/javascript" src="scripts/jquery-migrate-3.3.2.min.js"></script>
+	<script type="text/javascript" src="scripts/mmenu.min.js"></script>
+	<script type="text/javascript" src="scripts/chosen.min.js"></script>
+	<script type="text/javascript" src="scripts/slick.min.js"></script>
+	<script type="text/javascript" src="scripts/rangeslider.min.js"></script>
+	<script type="text/javascript" src="scripts/magnific-popup.min.js"></script>
+	<script type="text/javascript" src="scripts/waypoints.min.js"></script>
+	<script type="text/javascript" src="scripts/counterup.min.js"></script>
+	<script type="text/javascript" src="scripts/jquery-ui.min.js"></script>
+	<script type="text/javascript" src="scripts/tooltips.min.js"></script>
+	<script type="text/javascript" src="scripts/custom.js"></script>
+	<script>
+		$(function () {
+			"use strict";
+			$(".fileremover").on("click", function (e) {
+				e.preventDefault();
+				$("#divsosmed").css('display', 'none');
+			});
+		});
+	</script>
+
+	    <script src="https://www.gstatic.com/firebasejs/8.3.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.3.0/firebase-analytics.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.3.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.3.0/firebase-firestore.js"></script>
+
+<script>
+var isauto = false;
+            // Your web app's Firebase configuration
+            var firebaseConfig = {
+                apiKey: "AIzaSyBG3y2u9K__Au5jYUMukVHZ8fI-MttCRxQ",
+                authDomain: "jadesta-181605.firebaseapp.com",
+                databaseURL: "https://jadesta-181605.firebaseio.com",
+                projectId: "jadesta-181605",
+                storageBucket: "jadesta-181605.appspot.com",
+                messagingSenderId: "728028849720",
+                appId: "1:728028849720:web:8a814378dfc15c390568cd"
+            };
+            // Initialize Firebase
+            firebase.initializeApp(firebaseConfig);
+            firebase.auth().languageCode = 'id';
+            firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION);
+
+        firebase.auth().onAuthStateChanged(function(user) {
+    if (user) {
+        isauto = true;
+        if(!user.emailVerified) {
+            if (user.email.endsWith('@juri.wia')||user.email.endsWith('@kemenpar.id'))
+            {
+                goLogin(user, user.uid);
+            }
+            else
+            if (confirm("Email belum terverifikasi, kirim ulang verifikasi?"))
+            {
+                user.sendEmailVerification().then(function() {
+                    alert('Verifikasi telah dikirim ke email ' + user.email + ", silakan periksa email Anda");
+                    location.href = '/home';
+                }).catch(function(error) {
+                    alert(error.message);
+                });
+            }
+        }else {
+            goLogin(user, user.uid);
+        }
+
+    } else {
+        // No user is signed in.
+    }
+});
+
+
+
+function checkDaftar()
+{
+    var email = $("#regemail").val();
+    var pass1 = $("#regpwd").val();
+    var pass2 = $("#regpwd2").val();
+    if (email=='')
+    {
+        alert('Invalid email'); return;
+    }
+    if (pass1=='')
+    {
+        alert('Invalid password'); return;
+    }
+    if (pass1!=pass2)
+    {
+        alert('Kedua password tidak sama'); return;
+    }
+
+    var jenis = $('input[name="jenis"]:checked').val();
+    var idprov = $('#idprov').val();
+    var idkota = $('#idkota').val();
+    var namadesa = $('#namadesa').val();
+    var namapopuler = $('#namapopuler').val();
+    var alamat = $('#alamat').val();
+    var pengelola = $('#pengelola').val();
+    var msisdn = $('#msisdn').val();
+
+    if (jenis==0)
+    {
+        if (idprov==''||idkota=='')
+        {
+            alert('Silakan pilih provinsi dan kabupaten/kota'); return;
+        }
+        if (namadesa==''||namapopuler==''||alamat==''||pengelola==''||msisdn=='')
+        {
+            alert('Silakan isi data dengan lengkap'); return;
+        }
+    }
+    else
+    {
+        if (idprov=='')
+        {
+            alert('Silakan pilih provinsi'); return;
+        }
+        if (jenis==1 && idkota=='')
+        {
+            alert('Silakan pilih kabupaten/kota'); return;
+        }
+    }
+    $("#btnsubmit").prop('disabled',true);
+
+firebase.auth().createUserWithEmailAndPassword(email, pass1)
+    .then((userCredential) => {
+        $("#btnsubmit").prop('disabled',false);
+        var user = userCredential.user;
+
+        user.sendEmailVerification().then(function() {
+            goSave(userCredential.user, userCredential.user.uid);
+        }).catch(function(error) {
+            alert(error.message);
+        });
+
+    })
+    .catch((error) => {
+        $("#btnsubmit").prop('disabled',false);
+        alert(error.message);
+    });
+}
+
+function checkLogin()
+{
+    var email = $("#logemail").val();
+    var pass = $("#logpwd").val();
+    if (email=='')
+    {
+        alert('Invalid email'); return;
+    }
+    if (pass=='')
+    {
+        alert('Invalid password'); return;
+    }
+    $("#btnsubmit").prop('disabled',true);
+
+firebase.auth().signInWithEmailAndPassword(email, pass)
+    .then((userCredential) => {
+        $("#btnsubmit").prop('disabled',false);
+        var user = userCredential.user;
+        if(!user.emailVerified) {
+            if (user.email.endsWith('@juri.wia')||user.email.endsWith('@kemenpar.id'))
+            {
+                goLogin(userCredential.user, userCredential.user.uid);
+            }
+            else
+            if (confirm("Email belum terverifikasi, kirim ulang verifikasi?"))
+            {
+                user.sendEmailVerification().then(function() {
+                    alert('Verifikasi telah dikirim ke email ' + user.email + ", silakan periksa email Anda");
+                    location.href = '/home';
+                }).catch(function(error) {
+                    alert(error.message);
+                });
+            }
+        }else {
+            goLogin(userCredential.user, userCredential.user.uid);
+        }
+    })
+    .catch((error) => {
+        $("#btnsubmit").prop('disabled',false);
+        alert(error.message);
+    });
+}
+
+function goSave(user, token)
+{
+    var jenis = $('input[name="jenis"]:checked').val();
+    var idprov = $('#idprov').val();
+    var idkota = $('#idkota').val();
+    var namadesa = $('#namadesa').val();
+    var namapopuler = $('#namapopuler').val();
+    var alamat = $('#alamat').val();
+    var pengelola = $('#pengelola').val();
+    var msisdn = $('#msisdn').val();
+    var rctoken = $('#token').val();
+    if (rctoken == '') return;
+
+    $.post('checkacc', {nama:user.displayName, email:user.email, foto:user.photoURL, rctoken:rctoken, token:token, jenis:jenis, idprov:idprov, idkota:idkota, namadesa:namadesa, namapopuler:namapopuler, alamat:alamat, pengelola:pengelola, msisdn:msisdn}, function(data){
+        if (data.ok=='1')
+        {
+            alert('Silakan periksa email Anda, verifikasi telah dikirim ke email ' + user.email);
+            firebase.auth().signOut().then(() => {
+                location.href='/';
+            }).catch((error) => {
+                // An error happened.
+            });
+        }
+        else
+        {
+                alert(data.errmsg);
+                firebase.auth().signOut().then(() => {
+
+                }).catch((error) => {
+                    // An error happened.
+                });
+        }
+
+    }, 'json');
+}
+
+function goLogin(user, token)
+{
+    var jenis = $('input[name="jenis"]:checked').val();
+    var idprov = $('#idprov').val();
+    var idkota = $('#idkota').val();
+    var rctoken = $('#token').val();
+    if (rctoken == '') return;
+    $.post('checkacc', {nama:user.displayName, email:user.email, rctoken:rctoken, verified:user.emailVerified?1:0, foto:user.photoURL, token:token, jenis:jenis, idprov:idprov, idkota:idkota}, function(data){
+        if (data.ok=='1')
+                location.href='dashboard';
+        else
+        {
+                alert(data.errmsg);
+                firebase.auth().signOut().then(() => {
+
+                }).catch((error) => {
+                    // An error happened.
+                });
+        }
+    }, 'json');
+}
+
+function doLoginFB()
+{
+        var provider = new firebase.auth.FacebookAuthProvider();
+        doLogin(provider);
+}
+
+function doLoginGoogle()
+{
+        var provider = new firebase.auth.GoogleAuthProvider();
+        doLogin(provider);
+}
+
+function doLoginTwitter()
+{
+        var provider = new firebase.auth.TwitterAuthProvider();
+        doLogin(provider);
+}
+
+function doForgot()
+{
+    var email = prompt('Masukkan email saat pendaftaran', '');
+    if (email != '')
+    {
+        var auth = firebase.auth();
+        auth.sendPasswordResetEmail(email).then(function() {
+            alert('Email reset password telah dikirim ke ' + email);
+        }).catch(function(error) {
+            alert(error.message);
+        });
+    }
+}
+
+function updatePassword()
+{
+    var newpass = prompt('Masukkan password baru', '');
+    if (newpass != '')
+    {
+        firebase.auth().currentUser.updatePassword(newpass).then(function(){
+                alert('Password berhasil diganti');
+        }).catch(function(err){
+                alert(err.message);
+        });
+    }
+    return false;
+}
+
+function doReset(email)
+{
+        var auth = firebase.auth();
+        auth.sendPasswordResetEmail(email).then(function() {
+            alert('Email reset password telah dikirim ke ' + email);
+        }).catch(function(error) {
+            alert(error.message);
+        });
+}
+
+function doLogin(provider)
+{
+
+firebase
+    .auth()
+    .signInWithPopup(provider)
+    .then((result) => {
+        goLogin(result.user, result.user.uid);
+    })
+    .catch((error) => {
+        alert(error.message);
+    });
+}
+
+        </script>
+
+<script type="text/javascript">
+        $(function() {
+                "use strict";
+
+$(".btnFB").click(function(e){
+        e.preventDefault();
+        doLoginFB();
+});
+$(".btnGoogle").click(function(e){
+        e.preventDefault();
+        doLoginGoogle();
+});
+$(".btnTwitter").click(function(e){
+        e.preventDefault();
+        doLoginTwitter();
+});
+$("#btnForgot").click(function(e){
+        e.preventDefault();
+        doForgot();
+});
+        });
+
+        </script>
+
+	<script>
+		// untuk survey ===================
+		function mulai_survey() {
+			const modal = document.getElementById('statusModal');
+			const modalContent = modal.querySelector('.modal-content_survey');
+			const modalTitle = document.getElementById('modalTitle');
+			const resultIframe = document.getElementById('resultIframe');
+			const respondentNameInput = document.getElementById('respondent_name');
+
+			resultIframe.style.display = 'none';
+			modalContent.className = 'modal-content_survey';
+			modal.style.display = "block";
+
+			modalTitle.textContent = "Berikan Penilaian Terbaik Anda...";
+
+			resultIframe.src = "https://surveidigital.spbe.go.id/embed/survey/eyJzdXJ2ZXlfaWQiOjIsInNlcnZpY2VfaWQiOjMyNCwiaG9zdCI6Imh0dHBzOi8vamFkZXN0YS5rZW1lbnBhci5nby5pZC8iLCJrZXkiOiJESHZxbzNGNCJ9/embed/view/?jenis_layanan=Layanan Informasi Desa Wisata";
+			resultIframe.style.display = 'block';
+			//respondentNameInput.value = '';
+
+			modalMessage.style.display = 'none';
+			modalContent.className = 'modal-content_survey success_survey iframe-active_survey';
+			modal.style.display = "block";
+		}
+
+		const modal = document.getElementById('statusModal');
+		const closeBtn = modal.querySelector('.close-btn_survey');
+
+		closeBtn.onclick = function () {
+			modal.style.display = "none";
+		}
+
+		window.onclick = function (event) {
+			if (event.target == modal) {
+				modal.style.display = "none";
+			}
+		}
+		// untuk survey ===================
+
+		// --- Logika Cookie Survey ---
+		function getCookie(name) {
+			const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+			return match ? decodeURIComponent(match[2]) : null;
+		}
+
+		function setCookie(name, value, days) {
+			const expires = new Date();
+			expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000);
+			document.cookie = name + '=' + encodeURIComponent(value) + '; expires=' + expires.toUTCString() + '; path=/';
+		}
+
+		(function initSurveyCookie() {
+			const surveyVal = getCookie('survey');
+			const surveyIcon = document.getElementById('surveyFloatingBtn');
+
+			if (surveyVal === null) {
+				// Kunjungan pertama: set cookie "survey" = "1", icon belum ditampilkan
+				setCookie('survey', '1', 30);
+				if (surveyIcon) surveyIcon.style.display = 'none';
+			} else if (surveyVal === '1') {
+				// Kunjungan berikutnya dengan cookie "1": tampilkan icon
+				if (surveyIcon) surveyIcon.style.display = 'flex';
+			} else {
+				// Cookie sudah "2" atau lebih: sembunyikan icon
+				if (surveyIcon) surveyIcon.style.display = 'flex';
+			}
+		})();
+
+		document.getElementById('surveyFloatingBtn').addEventListener('click', function () {
+			mulai_survey();
+			setCookie('survey', '2', 30);
+			this.style.display = 'none';
+		});
+		// --- Akhir Logika Cookie Survey ---
+	</script>
+
+	<!-- Floating Survey Button -->
+	<style>
+		#surveyFloatingBtn {
+			display: none;
+			position: fixed;
+			bottom: 15px;
+			left: 102px;
+			z-index: 9999;
+			width: 64px;
+			height: 64px;
+			border-radius: 50%;
+			background: linear-gradient(135deg, #1d6fa4 0%, #2196f3 100%);
+			box-shadow: 0 4px 18px rgba(33, 150, 243, 0.45);
+			align-items: center;
+			justify-content: center;
+			cursor: pointer;
+			border: none;
+			outline: none;
+			transition: transform 0.2s, box-shadow 0.2s;
+			animation: surveyPulse 2.5s infinite;
+		}
+
+		#surveyFloatingBtn:hover {
+			transform: scale(1.12);
+			box-shadow: 0 6px 24px rgba(33, 150, 243, 0.6);
+		}
+
+		#surveyFloatingBtn svg {
+			width: 28px;
+			height: 28px;
+			fill: #fff;
+		}
+
+		#surveyFloatingBtn .survey-tooltip {
+			position: absolute;
+			left: 68px;
+			bottom: 10px;
+			background: rgba(30, 30, 40, 0.88);
+			color: #fff;
+			padding: 6px 13px;
+			border-radius: 6px;
+			font-size: 12.5px;
+			white-space: nowrap;
+			opacity: 0;
+			pointer-events: none;
+			transition: opacity 0.2s;
+		}
+
+		#surveyFloatingBtn:hover .survey-tooltip {
+			opacity: 1;
+		}
+
+		@keyframes surveyPulse {
+			0% {
+				box-shadow: 0 4px 18px rgba(33, 150, 243, 0.45);
+			}
+
+			50% {
+				box-shadow: 0 4px 28px rgba(33, 150, 243, 0.75), 0 0 0 8px rgba(33, 150, 243, 0.12);
+			}
+
+			100% {
+				box-shadow: 0 4px 18px rgba(33, 150, 243, 0.45);
+			}
+		}
+	</style>
+	<!-- Akhir Floating Survey Button -->
+
+	
+    <script src="https://unpkg.com/leaflet@1.3.1/dist/leaflet.js" integrity="sha512-/Nsx9X4HebavoBvEBuyp3I7od5tA0UzAxs+j83KgC8PU0kgB4XiK4Lfe4y4cgBtaRJQEIFCW+oC506aPT2L1zw==" crossorigin=""></script>
+    <script src="/js/jquery.fancybox.min.js"></script>
+
+<script type="text/javascript">
+            $(function() { "use strict";
+
+            });
+</script>
+
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+<script type="text/javascript">
+	google.charts.load('current', {'packages':['corechart']});
+	google.charts.setOnLoadCallback(drawVisualization);
+
+	function drawVisualization() {
+        var datavisitor = google.visualization.arrayToDataTable([["Tahun","WNI","WNA"]]);
+        var datanaker = google.visualization.arrayToDataTable([["Tahun","Pria","Wanita"]]);
+        var dataumkm = google.visualization.arrayToDataTable([["Tahun","UMKM"]]);
+        var datarevenue = google.visualization.arrayToDataTable([["Tahun","Pendapatan"]]);
+
+        var view = new google.visualization.DataView(datavisitor);
+        view.setColumns([0,1,{"calc":"stringify","sourceColumn":1,"type":"string","role":"annotation"},
+                                 2,
+                                 { calc: "stringify",
+                                   sourceColumn: 2,
+                                   type: "string",
+                                   role: "annotation" }]);
+        var dataoption = {
+            title : 'Data Kunjungan Wisatawan',
+            vAxis: {title: 'Jumlah'},
+            hAxis: {title: 'Tahun'},
+            seriesType: 'line',
+            legend: 'bottom'
+            };
+        var datachart = new google.visualization.ComboChart(document.getElementById('div_visitor'));
+        datachart.draw(view, dataoption);
+        var view = new google.visualization.DataView(datanaker);
+        view.setColumns([0,1,{"calc":"stringify","sourceColumn":1,"type":"string","role":"annotation"},
+                     2,
+                     { calc: "stringify",
+                       sourceColumn: 2,
+                       type: "string",
+                       role: "annotation" }]);
+        var dataoption = {
+            title : 'Data Tenaga Kerja',
+            vAxis: {title: 'Jumlah'},
+            hAxis: {title: 'Tahun'},
+            seriesType: 'line',
+            legend: 'bottom',
+            };
+        var datachart = new google.visualization.ComboChart(document.getElementById('div_naker'));
+        datachart.draw(view, dataoption);      
+        
+        var view = new google.visualization.DataView(dataumkm);
+        view.setColumns([0,1,{"calc":"stringify","sourceColumn":1,"type":"string","role":"annotation"}]);
+        var dataoption = {
+            title : 'Data UMKM',
+            vAxis: {title: 'Jumlah'},
+            hAxis: {title: 'Tahun'},
+            seriesType: 'line',
+            legend: 'bottom'
+            };
+        var datachart = new google.visualization.ComboChart(document.getElementById('div_umkm'));
+        datachart.draw(view, dataoption);        
+        
+        var view = new google.visualization.DataView(datarevenue);
+        view.setColumns([0,1,{"calc":"stringify","sourceColumn":1,"type":"string","role":"annotation"}]);
+        var dataoption = {
+            title : 'Data Pendapatan',
+            vAxis: {title: 'Jumlah'},
+            hAxis: {title: 'Tahun'},
+            seriesType: 'line',
+            legend: 'bottom'
+            };
+        var datachart = new google.visualization.ComboChart(document.getElementById('div_revenue'));
+        datachart.draw(view, dataoption);                
+    }
+</script>
+
+<script type="text/javascript">
+$(document).ready(function() {
+    var icon = L.icon({
+        iconUrl: '/images/merah.png',
+        iconSize: [32,37],
+        iconAnchor: [16,37],
+        popupAnchor: [0, -37]
+    });
+
+    map = L.map('map-1').setView([-7.148906, 110.385812], 12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: 'Map data &copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors',
+                maxZoom: 18,
+            }).addTo(map);
+    marker = L.marker([-7.148906, 110.385812], {icon: icon, title: 'Desa Wisata Religi Nyatnyono'}).addTo(map);
+    marker.bindPopup('Desa Wisata Religi Nyatnyono');
+    map.removeControl(map.zoomControl);
+    var zoomOptions = {
+        zoomInText: '<i class="fa fa-plus" aria-hidden="true"></i>',
+        zoomOutText: '<i class="fa fa-minus" aria-hidden="true"></i>',
+    };
+    var zoom = L.control.zoom(zoomOptions);
+    zoom.addTo(map);
+
+    
+    $(".fb-share").on("click", function(e){
+        e.preventDefault();
+        window.open('http://facebook.com/sharer/sharer.php?u='+encodeURIComponent(window.location.href), '', 'left=0,top=0,width=650,height=420,personalbar=0,toolbar=0,scrollbars=0,resizable=0');
+    });
+
+    $(".twitter-share").on("click", function(e){
+        e.preventDefault();
+        var text = "Desa Wisata Desa Wisata Religi Nyatnyono";
+        window.open('http://twitter.com/share?url='+encodeURIComponent(window.location.href)+'&text='+encodeURIComponent(text), '', 'left=0,top=0,width=550,height=450,personalbar=0,toolbar=0,scrollbars=0,resizable=0');
+    });
+
+    var fancyVideo = $('[data-fancybox="video"]');
+    $(fancyVideo).fancybox({
+        buttons: [
+            "share",
+            "fullScreen",
+            "close"
+        ]
+    });
+});
+</script>
+	<script src="https://cdn.jsdelivr.net/npm/sienna-accessibility@latest/dist/sienna-accessibility.umd.js"
+		defer></script>
+</body>
+
+</html>

@@ -1,0 +1,234 @@
+import {say} from './expression.js'
+import {resident,remember} from './npc-memory.js'
+import {overlaps,touches,bodySize,brakingZone} from './contact.mjs'
+import {diameter,chooseLOD} from './vehicle-lod.mjs'
+import {fleet} from './bussid.js'
+import {omprengan} from './garasi.js'
+import {T,scene,animate,cos,sin} from './kit.js'
+import {makeCar,alignCar,fits} from './cars.js'
+import {rideBike} from './ride-bike.js'
+import {passengers} from './passengers.js'
+import {rider} from './rider.js'
+import {person,floor} from './warga.js'
+import {bays,walkers} from './parking.js'
+// Use the compact, uncut body at distance. The drivable model and any
+// passenger motion retain their local transforms while out of view.
+const thresholds=[154,54]
+function detail(b,camera,player){
+ if(!b.car)return
+ const bounds=b.bounds
+ bounds.center.copy(b.node.position)
+ bounds.center.y+=b.height*.5
+ const px=diameter(T,camera,bounds,innerHeight)
+ const level=b===player?0:chooseLOD(px/bounds.radius,thresholds,b.level,.15)
+ if(level===b.level)return
+ b.level=level
+ const distant=level===2&&!!b.exterior&&!b.dents?.length
+ if(b.exterior)b.exterior.visible=distant
+ b.model.visible=!distant
+ b.dash.root.visible=level===0
+ b.people.detail(level!==2)
+}
+export function populate(b,staffed=false){
+ Object.assign(b,bodySize(b))
+ b.staffed=staffed
+ b.lifeKey=b.traffic?.key||(b.street?'bay-'+b.kind+'-'+b.x.toFixed(2)+'-'+b.z.toFixed(2):'garage-'+b.kind)
+ if(staffed)b.driverLife=b.traffic?.life||resident(b.lifeKey,'Pengemudi','Parkiran '+b.kind,'Menunggu penumpang')
+ b.people=passengers(b,staffed)
+ b.people.update(0,b.car?1:0)
+ if(b.car){
+  b.bounds=new T.Sphere(new T.Vector3(),Math.hypot(b.length,b.height,b.width)*.53+.43)
+  const shell=b.bus||b.truck?fleet().then(models=>models[Number(b.kind.match(/\d+$/)?.[0]||0)].clone()):omprengan()
+  shell.then(exterior=>{
+   exterior.visible=false;b.node.add(exterior);b.exterior=exterior;b.level=undefined
+  }).catch(e=>console.warn('Model jauh',e))
+ }
+ return b
+}
+export function streetFleet({cars,bikes,align,position,notice,driving,hit,stepping}){
+ // Reserve the footprint as soon as traffic appears, even before the
+ // detailed model is ready. A truck has just one active collider.
+ const waiting=new Set()
+ function some(except,test){
+  for(const list of [cars,bikes,waiting])for(const v of list)if(v!==except&&test(v))return true
+  return false
+ }
+ function add(b,p){
+  Object.assign(b,p,{street:true})
+  scene.add(b.node)
+  populate(b,p.staffed)
+  align(b)
+  const pool=b.car?cars:bikes
+  pool.push(b)
+  return b
+ }
+ const ready=Promise.all(bays.map(async p=>{
+  if(p.kind!=='beat'&&p.kind!=='vespa')return add(await makeCar(p.kind),p)
+  const bike=await rideBike(p.kind),node=new T.Group()
+  node.add(bike.model)
+  return add({...bike,node,speed:0,steer:0,lean:0,roll:0},p)
+ })).catch(e=>console.error('Parkir',e))
+ animate.push((t,camera)=>{
+  camera.updateMatrixWorld()
+  const player=driving()
+  for(const b of [...cars,...bikes]){
+   const d=camera.position.distanceToSquared(b.node.position)
+   if(!b.traffic)b.node.visible=b===player||d<(b.car?240:95)**2
+   if(!b.node.visible)continue
+   detail(b,camera,player)
+   if(d<65**2&&b!==player&&!b.traffic&&b.level!==2)b.people.update(t,b.car?1:0)
+  }
+ })
+ // The same vehicle is promoted from AI to player control. Keep its slot
+ // retired after dismount so the traffic loop never respawns a duplicate.
+ function move(car,x,z,yaw,dt,t){
+  if(car.taken)return
+  const d=Math.hypot(position.x-x,position.z-z)
+  if(!car.body){
+   Object.assign(car,{x,z,yaw})
+   waiting.add(car)
+  }
+  if(d<58&&!car.ready){
+   car.ready=makeCar(car.kind).then(model=>{
+    waiting.delete(car)
+    car.body=add(model,{x:car.x,z:car.z,yaw:car.yaw,staffed:true,traffic:car})
+    car.body.speed=car.velocity
+   }).catch(error=>console.error(car.kind,error))
+  }
+  const b=car.body
+  if(!b)return
+  car.node.visible=false
+  b.node.visible=d<220
+  b.x=x;b.z=z;b.yaw=yaw
+  b.speed=car.velocity
+  if(b.node.visible){b.roll+=dt*b.speed/b.radius;alignCar(b);if(b.level!==2)b.people.update(t)}
+ }
+ function brake(car,x,z,yaw,hard=false){
+  const own=car.body||car
+  const v={x,z,yaw,width:own.width,length:own.length}
+  const d=car.velocity*car.velocity/15+car.velocity*.12+.72
+  const zone=hard?v:brakingZone(v,d)
+  const landing=stepping()
+  if(landing&&touches(landing,zone,.55))return true
+  if(!driving()){
+   const dx=position.x-x,dz=position.z-z
+   const ahead=dx*sin(yaw)+dz*cos(yaw),side=dx*cos(yaw)-dz*sin(yaw)
+   if(hard?touches(position,v,.4):Math.abs(side)<v.width*.5+.72&&ahead>-v.length*.5-1&&ahead<v.length*.5+d+1)return true
+  }
+  return some(own,other=>overlaps(zone,other,hard?.055:.17))
+ }
+ function take(b){
+  remember(b.driverLife,'handover','Menyerahkan kendaraan kepada pemain')
+  if(b.traffic){
+   b.traffic.taken=true;b.traffic.node.visible=false
+   b.traffic=null
+  }
+  b.staffed=false;b.people.driver(false)
+ }
+ // Re-use a second full rig for the handover instead of teleporting the driver.
+ let npc,rig,walking
+ function handover(b,t){
+  if(!npc){
+   npc=person(scene);rig=rider(npc);npc.shirt.color.set(0x395785)
+   animate.push(clock=>{
+    if(!walking)return
+    const p=walking,elapsed=clock-p.start
+    if(elapsed>12||driving()&&Math.hypot(p.x-position.x,p.z-position.z)>32){
+     npc.pivot.visible=false;walking=null;return
+    }
+    const d=Math.min(3,elapsed*1.35)
+    const x=p.x+sin(p.yaw)*d,z=p.z+cos(p.yaw)*d
+    if(!hit(x,z))npc.pivot.position.set(x,floor(x,z),z)
+    npc.update(Math.min(.1,clock-p.last),clock,elapsed<2.2?1.35:0,0,0)
+    p.last=clock
+   })
+  }
+  walking=null
+  npc.pivot.life=b.driverLife
+  npc.pivot.visible=true;npc.pivot.position.copy(b.node.position);npc.pivot.quaternion.copy(b.node.quaternion)
+  if(b.car)rig.drive(b,1-t,false)
+  else rig.pose(b,1-t,b.side,0,0,false,0)
+  if(t>=1){
+   rig.reset()
+   const {x,z}=b.entry.ground,yaw=b.yaw+(b.car?-2.38:2.38*b.side)
+   npc.pivot.position.set(x,floor(x,z),z);npc.pivot.rotation.set(0,yaw,0)
+   walking={x,z,yaw,start:time,last:time}
+  }
+ }
+ let time=0
+ animate.push(t=>time=t)
+ // Project walkers out of the swept path, then ease back to their route.
+ const point=new T.Vector3()
+ function avoid(dt){
+  for(const b of cars){
+   const spring=b.recoil
+   if(!spring)continue
+   const t=spring.time+=dt
+   const angle=t>.81?0:.053*spring.amplitude*Math.exp(-6*t)*Math.sin(19*t)
+   b.model.rotation.set(angle*spring.x,0,angle*spring.z)
+   // Keep wheel centres at road height as the chassis pitches and rolls.
+   for(const hub of b.model.children)if(hub.name.startsWith('Roda')){
+    hub.position.y=b.radius+angle*(spring.x*hub.position.z-spring.z*hub.position.x)
+   }
+   if(!angle&&t>.81)b.recoil=null
+  }
+  const nearby=[...cars,...bikes,...waiting].filter(b=>Math.hypot(b.x-position.x,b.z-position.z)<65)
+  for(const w of walkers){
+   const {actor,origin}=w
+   if(!actor.visible||!actor.parent.visible)continue
+   if(origin)actor.position.copy(origin)
+   actor.getWorldPosition(point)
+   if(Math.hypot(point.x-position.x,point.z-position.z)>48)continue
+   let dx=0,dz=0
+   for(const b of nearby){
+    const u=point.x-b.x,v=point.z-b.z
+    if(u*u+v*v>22*22)continue
+    const c=cos(b.yaw),s=sin(b.yaw)
+    const side=c*u-s*v,along=s*u+c*v
+    const gap=b.width*.5+w.space-Math.abs(side)
+    const ahead=along*Math.sign(b.speed||b.velocity||0)>0
+    const depth=b.length*.5+.5-Math.abs(along)
+    const look=ahead?Math.abs(b.speed??b.velocity??0)*w.look:0
+    if(gap<=0||depth+look<=0)continue
+    const shift=side<0?-gap:gap
+    const end=along<0?-depth:depth
+    const sideways=look>.15||gap<depth
+    const x=sideways?shift*c:end*s,z=sideways?-shift*s:end*c
+    if(!hit(point.x+x,point.z+z)&&Math.hypot(dx,dz)<Math.hypot(x,z)){dx=x;dz=z}
+   }
+   const danger=!!(dx||dz)
+   if(danger&&!w.alert){
+    w.alert=true
+    if(!w.preview&&time>(w.nextMemory||0)){remember(w.life,'avoid','Menepi untuk memberi jalan');w.nextMemory=time+12}
+   }
+   if(danger)w.wait=w.patience
+   else if((w.wait-=dt)>0){dx=w.x;dz=w.z}
+   else w.alert=false
+   const f=1-Math.exp(-(danger?w.reaction:4)*dt)
+   w.x+=(dx-w.x)*f;w.z+=(dz-w.z)*f
+   if(Math.abs(w.x)+Math.abs(w.z)<.005)continue
+   const y=floor(point.x,point.z)
+   point.x+=w.x;point.z+=w.z
+   point.y+=floor(point.x,point.z)-y
+   actor.position.copy(actor.parent.worldToLocal(point))
+  }
+ }
+ const dialogue=[]
+ let lastTalk=-10
+ function talk(car,msg,event){
+  if(event)remember(car.life,event,event==='pass'?'Berhasil melewati kendaraan berhenti':'Memberi giliran kepada sopir lain')
+  if(Math.hypot(car.x-position.x,car.z-position.z)<=60&&dialogue.length<3)dialogue.push({msg,car,until:time+9})
+ }
+ animate.push(()=>{
+  if(!dialogue.length||time-lastTalk<2.7||!document.getElementById('rideNote').hidden)return
+  const {car,msg,until}=dialogue.shift()
+  if(time>until||car.taken||Math.hypot(car.x-position.x,car.z-position.z)>70)return
+  say(car.life,msg.split(" · ").at(-1),0,2.3)
+  lastTalk=time;notice(msg)
+ })
+ function clearLane(car,p){
+  const own=car.body||car
+  return fits(own,p,hit,{vehicle:()=>some(own,v=>overlaps(own,v,.19,p))})
+ }
+ return {ready,move,brake,take,handover,some,avoid,talk,clearLane}
+}

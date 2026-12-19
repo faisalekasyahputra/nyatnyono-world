@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="icon" type="image/svg+xml" sizes="any" href="../favicon.svg"><title>Nyatnyono World · Balai Desa</title><style>/*STYLE*/</style></head>
+<body data-world>
+<div id="dayPreview" hidden><span></span><button>Berikutnya</button><button>Kembali WIB</button></div>
+<button id="greetNpc" hidden>Sapa · G</button>
+<canvas id="view" aria-label="Nyatnyono World"></canvas>
+<header><div class="title"><img src="nyatnyono-berseri.png" alt="Nyatnyono Berseri"><div>World<small id="area">Balai Desa</small></div></div>
+<div class="links"><button id="toko">Toko Umi</button><button id="directory">Kabar warga</button><button id="wardrobe">Avatar</button><button id="my">Rumah saya</button><button id="markHome">Tandai rumah di sini</button><a id="toMap" href="index.html#peta">Peta 3D <i class="chev"></i></a></div></header>
+<div id="beacon" hidden>Titik rumah</div><div id="travel"><button id="camera">Mata avatar</button><canvas role="button" tabindex="0" title="Peta dan rute (M)" id="radar" width="360" height="360" aria-label="Peta sekitar avatar"></canvas><a id="real" target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=-7.1490332,110.3857061&amp;heading=357&amp;pitch=4">Street View <i class="chev"></i></a></div>
+<div id="stick"><div></div></div>
+<button id="bag">Tas bekal</button><button id="survey">Survei jalan</button><button id="followCam">Kamera mengikuti arah jalan</button>
+<button id="pillion" aria-pressed="false">Motor · Sendiri</button><button id="crashSound">Suara benturan</button><button id="rideChooser">Pilih kendaraan</button>
+<div id="rideNote" role="status" hidden></div>
+<div id="rideHud">
+ <button id="speedDial" title="Lihat penumpang (C)" aria-label="Lihat penumpang"><div><span id="driveGear">N</span><strong id="kmh">00</strong><span>km/j</span></div>
+ <div id="rideStatus"></div></button>
+ <button id="rideCamera">POV</button><button id="dismount">Turun</button>
+</div>
+<div id="pedals"><button id="brake">Rem</button><button id="gas">Gas</button></div>
+<div id="angles"></div><div id="cta"><div id="prompt"></div><button id="action"></button></div>
+<div id="keys">WASD / panah · Shift lari · B naik motor · V kamera · Seret untuk menoleh</div>
+<div id="strideKeys"><button id="quickMotor" title="Naik motor terdekat atau panggil BeAT (T)">Motor</button><button id="run" aria-pressed="false">Lari</button><button id="leap">Lompat</button></div>
+<div id="credit"><span id="storage"></span> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
+<dialog id="panel"><div class="head"><h2 id="heading"></h2><button id="close" aria-label="Tutup">×</button></div>
+<div id="content"></div></dialog>
+<template id="form">
+<form id="request">
+<p>Selamat datang di layanan warga. Pilih letak rumah dan lengkapi alamatnya di Desa Nyatnyono.</p>
+<div class="picker"><canvas width="960" height="374" id="map" aria-label="Geser peta atau klik lokasi rumah"></canvas>
+<div class="zooms"><button type="button" id="plus">+</button><button type="button" id="minus">−</button></div>
+<button type="button" id="savedPoint">Titik avatar</button></div>
+<p class="micro">Geser peta atau ketuk rumah. Atap cokelat berasal dari OpenStreetMap. Utara di atas.</p>
+<div class="row"><label>Lintang<input name="lat" type="number" step="any" required></label><label>Bujur<input name="lon" type="number" step="any" required></label></div>
+<label>Alamat rumah<input name="alamat" maxlength="160" minlength="5" required placeholder="Jalan, gang dan nomor rumah"></label>
+<div class="row"><label class="grow">Dusun<input name="dusun" maxlength="50" minlength="2" required></label><label>RT<input name="rt" required inputmode="numeric" maxlength="3" pattern="[0-9]{1,3}"></label><label>RW<input name="rw" required inputmode="numeric" maxlength="3" pattern="[0-9]{1,3}"></label></div>
+<div class="row"><label>Warna dinding<select name="warna"><option>Krem</option><option>Sage</option><option>Biru</option><option>Terakota</option></select></label><label>Jumlah lantai<select name="lantai"><option>1</option><option>2</option><option>3</option></select></label></div>
+<label class="check"><input type="checkbox" name="consent" required>Saya berhak mengajukan rumah ini dan mengizinkan letak serta bentuknya tampil setelah disetujui.</label>
+<p class="micro" id="privacy"></p>
+<div id="error" role="alert"></div>
+<button class="primary" id="submit">Ajukan rumah</button>
+</form>
+</template>
+<div id="loading">Menyiapkan Nyatnyono World…</div>
+<script>/*SCRIPT*/</script></body></html>
