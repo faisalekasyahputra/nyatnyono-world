@@ -41,6 +41,17 @@ function place(car,road,H,camera,avatar,world,dt,t,negotiate){
  const {node,length,width,dir}=car
  node.visible=false
  const lane=s=>lanePose(road,s,dir)
+ if(world&&car.body?.tumble)return
+ if(world&&car.recoverYaw!=null){
+  const b=car.body,target=passingPose(car,car.s,lane).yaw
+  const diff=Math.atan2(Math.sin(target-b.yaw),Math.cos(target-b.yaw))
+  const yaw=b.yaw+T.MathUtils.clamp(diff,-dt,dt)
+  if(Math.abs(diff)>.01){
+   if(!world.brake(car,b.x,b.z,yaw,true))world.move(car,b.x,b.z,yaw,dt,t)
+   return
+  }
+  car.recoverYaw=null
+ }
  const hold=world&&negotiate(car,lane,dt)
  // Recover gradually from a physical shove. Never snap back onto the route.
  const shifted=s=>{

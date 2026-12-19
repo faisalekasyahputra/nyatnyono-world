@@ -1,9 +1,11 @@
+import {tumbleSystem} from './tumble.mjs'
 import {overlaps} from './contact.mjs'
 const {sin,cos,abs,min,max,hypot}=Math
 // Approximate loaded masses (kg). Motion is horizontal; align() owns suspension.
 const mass=v=>v.bus?10500:v.truck?4900:v.car?1650:185
 const gap=.045
-export function pushPhysics(fleet,clear,align){
+export function pushPhysics(fleet,clear,align,sound=()=>{}){
+ const tumble=tumbleSystem(fleet,clear,align,sound,overlaps)
  const sliding=new Map()
  function movable(v){
   return v.node&&!v.exitLocked&&!v.evacuating?.walk
@@ -66,6 +68,10 @@ export function pushPhysics(fleet,clear,align){
     b.roll+=speed*dt*fraction/b.radius
     b.speed=speed*(1-(1-fraction)*(1-event.side**2))
    }else{
+    if(v===other&&b.car){
+     tumble.launch(v,event,exit)
+     if(!v.car&&v.tumble?.angle&&v.staffed)fleet.unseat(v,event,exit)
+    }
     move(v,next)
     sliding.set(v,{x:n.x*exit,z:n.z*exit})
    }
@@ -80,7 +86,8 @@ export function pushPhysics(fleet,clear,align){
    const speed=hypot(u.x,u.z)
    const n={x:u.x/speed,z:u.z/speed}
    const lateral=abs(n.x*cos(v.yaw)-n.z*sin(v.yaw))
-   const next=max(0,speed-dt*(1.65+3.8*lateral))
+   const drag=v.tumble?.landed?(v.car?6.8:5.7):1.65+3.8*lateral
+   const next=max(0,speed-dt*drag)
    const d=(speed+next)*.5*dt
    const p={x:v.x+n.x*d,z:v.z+n.z*d,yaw:v.yaw}
    const poses=plan(v,p,n,d,active)
@@ -94,6 +101,7 @@ export function pushPhysics(fleet,clear,align){
     else sliding.delete(w)
    }
   }
+  tumble.tick(dt,sliding)
  }
  return {strike,tick}
 }

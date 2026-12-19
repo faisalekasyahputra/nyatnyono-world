@@ -14,35 +14,40 @@ assert(reverse.force>2&&panel(testBody,reverse).nz===-1)
 const hooks=`
  window.impactSetup=async(speed,kind,side)=>{
   await Promise.all([ready,parked,fleet.ready])
-  const a=active,b=cars.find(v=>v.kind===kind&&!v.traffic&&v!==a)
+  const a=active,b=(kind==="beat"?bikes:cars).find(v=>v.kind===kind&&!v.traffic&&v!==a&&(kind!=="beat"||v.staffed))
   Object.assign(a,office,{speed,grade:0,steer:0})
 
   // The old fixture could put the transverse bus inside a building.
   const free=(v,p)=> (v.car?fits(v,p,hit,terrainOnly):valid(p,v,true))&&
    !fleet.some(v,w=>w!==a&&w!==b&&overlaps(v,w,.12,p))
   let found=false
-  search:for(const origin of [office,{x:206.5,z:-237.4,yaw:.3835}])for(let radius=0;radius<32;radius+=2){
+  search:for(const origin of (b.car?[office]:[{x:206.5,z:-237.4,yaw:.3835}]))for(let radius=0;radius<32;radius+=2){
    for(let i=0;i<16;i++){
     Object.assign(a,{x:origin.x+radius*sin(i*.393),z:origin.z+radius*cos(i*.393),yaw:origin.yaw})
     Object.assign(b,offset(a,side,.52+a.length*.5+b.width*.5),{yaw:a.yaw+Math.PI*.5,speed:0})
-    if([0,.25,.5,.75,1].every(d=>free(a,{...offset(a,0,d),yaw:a.yaw})&&free(b,{...offset(b,-d,0),yaw:b.yaw}))){
+    if([0,.25,.5,.75,1].every(d=>free(a,{...offset(a,0,d),yaw:a.yaw})&&(b.car?free(b,{...offset(b,-d,0),yaw:b.yaw}):valid({...offset(b,-d,0),yaw:b.yaw},b,true)))){
      found=true;break search
     }
    }
   }
   if(!found)throw Error('No clear crash site')
   align(a);align(b)
-  const start={x:b.x,z:b.z}
+  const start={x:b.x,z:b.z,yaw:b.yaw}
   follow=a.yaw;freeYaw=tilt=0;camBlend=1;lastBump=-2
   window.outcome=()=>{
    const read=v=>{
     let changed=0,triangles=0
-    v.model.traverse(m=>{
+    ;(v.model||v.node).traverse(m=>{
      if(m.userData.originalPanel){changed++;triangles+=m.geometry.attributes.position.count/3}
     })
     return {kind:v.kind,marks:v.dents||[],changed,triangles}
    }
-   return {shift:Math.hypot(b.x-start.x,b.z-start.z),a:read(a),b:read(b),phase,speed:a.speed,roll:a.node.rotation.z,driver:actor.pivot.position.toArray(),voices:window.voices}
+   return {staffed:b.staffed,tilt:b.tumble?.roll||0,turn:b.yaw-start.yaw,shift:Math.hypot(b.x-start.x,b.z-start.z),a:read(a),b:read(b),phase,speed:a.speed,roll:a.node.rotation.z,driver:actor.pivot.position.toArray(),voices:window.voices}
+  }
+  window.watchHit=()=>{
+   const eye=offset({...a,x:b.x,z:b.z},b.car?-4.9:-.35,b.car?2.8:-.22)
+   worldCamera.position.set(eye.x,b.node.position.y+(b.car?3.5:4.6),eye.z)
+   worldCamera.lookAt(b.x,b.node.position.y+.4,b.z)
   }
   window.lookDent=()=>{
     const spot=a.dents.at(-1)
@@ -57,7 +62,7 @@ const hooks=`
 const result=await build({entryPoints:['src/world.js'],bundle:true,loader:{'.bin':'binary','.glb':'binary','.jpg':'dataurl'},format:'iife',minify:true,write:false,define:{QA:'true'},plugins:[{
  name:'impact',setup(api){
  api.onLoad({filter:/scooters\.js$/},({path})=>({contents:readFileSync(path,'utf8').replace('return {fleet,drawMirror',hooks+'return {fleet,drawMirror')}))
- api.onLoad({filter:/world\.js$/},({path})=>({contents:readFileSync(path,'utf8').replace(' rides.fleet.avoid(dt)',' rides.fleet.avoid(dt);if(window.inspectDent)window.lookDent()')}))
+ api.onLoad({filter:/world\.js$/},({path})=>({contents:readFileSync(path,'utf8').replace(' rides.fleet.avoid(dt)',' rides.fleet.avoid(dt);if(window.inspectDent)window.lookDent();else if(window.followHit)window.watchHit()')}))
  }
 }]})
 const html=readFileSync('World.html','utf8').replace(/<script>[\s\S]*<\/script>/,()=>'<script>'+result.outputFiles[0].text.replaceAll('</script','<\\/script')+'</script>')
@@ -78,10 +83,10 @@ try{
  })
  await page.route('http://localhost/crash*',r=>r.fulfill({body:html,contentType:'text/html'}))
  const snap=n=>page.screenshot({path:'qa/impact-'+n+'.jpg',quality:90})
- for(const name of process.argv.length>2?process.argv.slice(2):['beat','vespa','l300','bus']){
+ for(const name of process.argv.length>2?process.argv.slice(2):['beat','vespa','l300','bus','drag']){
   const moto=['beat','vespa'].includes(name)
   const other=name==='l300'?'bus':'l300'
-  await page.goto('http://localhost/crash?'+name+'#naik-'+name)
+  await page.goto('http://localhost/crash?'+name+'#naik-'+(name==='drag'?'l300':name))
   await page.waitForFunction(()=>window.worldRide?.phase==='drive')
   await page.keyboard.press('Shift')
   if(moto){
@@ -111,7 +116,24 @@ try{
    assert.equal(await page.evaluate(()=>outcome().voices.length),1)
    await page.keyboard.press('v')
   }
+  if(name==='drag'){
+   await page.evaluate(()=>impactSetup(9,'beat',.24))
+   await page.waitForFunction(()=>Math.abs(outcome().tilt)>1.23)
+   const first=await page.evaluate(()=>outcome().shift)
+   await page.evaluate(()=>window.followHit=true)
+   await page.waitForTimeout(250);await snap('drag');assert.equal(await page.evaluate(()=>outcome().staffed),false)
+   await page.waitForFunction(d=>outcome().shift>d+.1,first)
+   console.log('Bike down and sliding',first)
+   continue
+  }
   await page.evaluate(kind=>impactSetup(11.8,kind,.52),other)
+  if(name==='bus'){
+   await page.waitForFunction(()=>Math.abs(outcome().tilt)>2.9)
+   await page.evaluate(()=>window.followHit=true)
+   await page.waitForTimeout(210);await snap('overturn')
+   await page.evaluate(()=>window.followHit=false)
+   console.log('Rollover and yaw',await page.evaluate(()=>[outcome().tilt,outcome().turn]))
+  }
   await page.waitForFunction(()=>outcome().speed===0)
   await page.waitForTimeout(320)
   const data=await page.evaluate(()=>outcome())

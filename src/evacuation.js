@@ -76,7 +76,7 @@ export function evacuations(hit,some,position){
  }
  function update(b,dt,t){
   const e=b.evacuating
-  const stopped=b.speed===0
+  const stopped=b.speed===0&&!b.tumble
   e.still=stopped?e.still+dt:0
   if(!stopped){b.exitLocked=false;e.depart=false;e.open=0;b.exit.rotation.y=0;return}
   const ready=e.still>.72&&!e.depart&&b.riders.length&&clear(b)

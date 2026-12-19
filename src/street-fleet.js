@@ -46,7 +46,7 @@ export function populate(b,staffed=false){
  }
  return b
 }
-export function streetFleet({cars,bikes,align,position,notice,driving,hit,stepping,coast}){
+export function streetFleet({cars,bikes,align,position,notice,driving,hit,stepping,coast,fall}){
  // Reserve the footprint as soon as traffic appears, even before the
  // detailed model is ready. A truck has just one active collider.
  const waiting=new Set()
@@ -146,6 +146,20 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
   }
   return slot
  }
+ function unseat(b,event,dv){
+  const slot=acquire(),actor=slot.npc
+  b.staffed=false;b.people.driver(false)
+  actor.pivot.visible=true;actor.pivot.life=b.driverLife
+  actor.shirt.color.set(0x3b676b)
+  react(b.driverLife,3,5)
+  const pos=new T.Vector3(...b.seat).applyQuaternion(b.node.quaternion).add(b.node.position)
+  const {n}=event,side=Math.sign((event.x-b.x)*n.z-(event.z-b.z)*n.x)||1
+  const speed=Math.min(8,dv*.69)
+  const velocity=new T.Vector3(n.x*speed+side*n.z*3.8,1.38,n.z*speed-side*n.x*3.8)
+  actor.pivot.position.copy(pos)
+  slot.walk={last:time,yaw:Math.atan2(velocity.x,velocity.z),bike:b,
+   flight:{actor,side,pos,velocity,yaw:b.yaw,touch:false,age:0}}
+ }
  animate.push(clock=>{
   for(const slot of runners){
    const {npc,walk:p}=slot
@@ -153,6 +167,16 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
    const age=clock-p.start,dt=Math.max(0,Math.min(.1,clock-p.last))
    p.last=clock
    const pos=npc.pivot.position
+   if(p.flight){
+    for(let left=dt;left>0;left-=1/90)fall.advance(p.flight,Math.min(left,1/90),p.bike)
+    if(p.flight.age>=3.64){
+     slot.rig.reset()
+     pos.y=floor(pos.x,pos.z)
+     npc.pivot.rotation.set(0,p.yaw,0)
+     p.start=clock;p.flight=p.bike=null
+    }
+    continue
+   }
    if(age>16&&Math.hypot(pos.x-position.x,pos.z-position.z)>28){
     npc.pivot.visible=false;slot.walk=null;continue
    }
@@ -282,5 +306,5 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
   const own=car.body||car
   return fits(own,p,hit,{vehicle:()=>some(own,v=>overlaps(own,v,.19,p))})
  }
- return {ready,move,brake,take,handover,some,avoid,talk,clearLane}
+ return {ready,move,brake,take,unseat,handover,some,avoid,talk,clearLane}
 }

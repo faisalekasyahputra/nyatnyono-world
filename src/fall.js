@@ -109,7 +109,7 @@ export function spill({actor,rig,hit,occupied,sound,reduce}){
   state={riders,start,side,eye,focus,from:camera.position.clone(),time:0,tipped:false}
   b.people.update(0,0)
  }
- function advance(p,dt){
+ function advance(p,dt,bike=state.bike){
   const {pos,velocity:v}=p
   p.age+=dt
   const t=p.age
@@ -120,7 +120,7 @@ export function spill({actor,rig,hit,occupied,sound,reduce}){
    for(const k of ['x','z']){
     const old=pos[k]
     pos[k]+=v[k]*dt
-    if(hit(pos.x,pos.z)||occupied(pos,state.bike,.34)){
+    if(hit(pos.x,pos.z)||occupied(pos,bike,.34)){
      pos[k]=old;v[k]*=-.15
     }
    }
@@ -166,5 +166,5 @@ export function spill({actor,rig,hit,occupied,sound,reduce}){
   resetBody(actor);state=null
   return {x:driver.pos.x,z:driver.pos.z}
  }
- return {start,frame,cancel,hideGuest}
+ return {start,frame,cancel,hideGuest,advance}
 }

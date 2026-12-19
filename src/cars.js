@@ -1,3 +1,4 @@
+import {onEdge} from './tumble.mjs'
 import {T,V,PI,sin,cos} from './kit.js'
 import {floor,inside} from './warga.js'
 import {driveVan} from './drive-van.js'
@@ -78,6 +79,7 @@ export function alignCar(b){
  const roll=clamp(Math.atan((fl+rl-fr-rr)*.5/width),-.14,.14)
  b.node.position.set(b.x,back-b.rear*slope+.024,b.z)
  b.node.rotation.set(-b.grade,b.yaw,roll,'YXZ')
+ onEdge(b)
  b.spin(b.roll,b.steer,b.speed);b.dash.update(b.steer,b.speed)
 }
 export function fits(b,p,hit,occupied){

@@ -1,5 +1,6 @@
 import {react} from './expression.js'
 import {remember} from './npc-memory.js'
+import {onEdge} from './tumble.mjs'
 import {pushPhysics} from './push.mjs'
 import {impactAt} from './impact.js'
 import {dent} from './dents.js'
@@ -111,16 +112,17 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  b.grade=Math.atan(slope)
  b.node.position.set(b.x,rear-back*slope+.023,b.z)
  b.node.rotation.set(-b.grade,b.yaw,b.lean,'YXZ')
+ onEdge(b)
  b.spin(b.roll,b.steer,b.speed)
  }
- const fleet=streetFleet({cars,bikes,align,position,notice,driving:()=>active,hit,
+ const fleet=streetFleet({cars,bikes,align,position,notice,driving:()=>active,hit,fall,
   coast:dt=>{
    if(phase==='drive'||phase==='stop')return
    while(dt>0){pushes.tick(Math.min(step,dt),active);dt-=step}
   },
   stepping:()=>phase==='exit'?(active.car?active.entry.ground:offset(active,.84*side,0)):null})
  const terrainOnly={vehicle:()=>false}
- const pushes=pushPhysics(fleet,(v,q)=>v.car?fits(v,q,hit,terrainOnly):valid(q,v,true),align)
+ const pushes=pushPhysics(fleet,(v,q)=>v.car?fits(v,q,hit,terrainOnly):valid(q,v,true),align,(type,v,power)=>sound(type,v.node.position,power))
  let handoff=0,elapsed=0,passengerView=false,impact=0,lastBump=-2
  const ready=Promise.all(['beat','vespa'].map(async kind=>{
  const bike=await rideBike(kind)
@@ -186,10 +188,10 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  }
  function nearby(){
  if(active)return null
- const near=cars.filter(b=>Math.abs(b.speed)<.15&&!contains(b,position,.05)&&
+ const near=cars.filter(b=>!b.tumble&&Math.abs(b.speed)<.15&&!contains(b,position,.05)&&
   (gap(doorPoint(b),position)<1.95||b.staffed&&contains(b,position,2.1)))
   .sort((a,b)=>gap(doorPoint(a),position)-gap(doorPoint(b),position))[0]
- const bike=bikes.filter(b=>gap(b,position)<2.05).sort((a,b)=>gap(a,position)-gap(b,position))[0]
+ const bike=bikes.filter(b=>!b.tumble&&gap(b,position)<2.05).sort((a,b)=>gap(a,position)-gap(b,position))[0]
  if(!near||bike&&gap(bike,position)<gap(doorPoint(near),position))return bike
  return near
  }
@@ -207,6 +209,7 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  const b=selected||await loadCar(kind)
  if(id!==serial||active)return
  if(!b)return notice('Kendaraan belum bisa dimuat')
+ if(b.tumble)return notice('Tunggu kendaraan stabil')
  if(!selected&&!park(b))return notice('Tempat parkir kendaraan terhalang')
  const landing=entry(b,hit,occupied)
  if(!landing)return notice('Pintu sopir terhalang')
@@ -228,6 +231,7 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  if(!loaded&&!selected){notice('Motor gagal dimuat');return}
  const b=selected||bikes.find(v=>!v.street&&v.kind===kind)
  if(!b)return
+ if(b.tumble)return notice('Tunggu motor stabil')
  let place=null
  const test=(p,s)=>{
  if(!valid(p,b))return false
