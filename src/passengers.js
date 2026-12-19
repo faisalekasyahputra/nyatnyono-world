@@ -85,15 +85,17 @@ function seated(parts,b,[x,y,z],id,driver=false,life){
  const [shirt,cloth,pants,skin]=driver?[bike?0x3b676b:0x1d5464,0x172f40,0x252e39,0xb9744e]:colors[id%colors.length]
  const phase=id*2.49+(driver?.5:0)+Math.sin(b.x*3+b.z)*2
  const curiosity=.12+.09*(1+sin(phase))
- let alert=0,previous=0
+ let alert=0,previous=0,panic=0
  const lean=bike&&driver?.132:bike?.012:.023
  const shoulder=y+.385
  const neck=joint(x,y+.61,z+lean,(g,t)=>{
    const dt=Math.min(.2,Math.max(0,t-previous));previous=t
    const attentive=b.traffic?.waitingFor||b.traffic?.yieldTo||b.traffic?.pass||b.recoil
    alert+=((attentive?1:0)-alert)*(1-Math.exp(-dt*(attentive?4:1.3)))
+   const fear=!driver&&life?.reaction?.mood===3&&life.reaction.end>performance.now()/1000
+   panic+=((fear?1:0)-panic)*(1-Math.exp(-dt*(fear?8:2)))
    const look=driver?(b.steer||0)*.71-.35*alert:curiosity*(life?.rate||1)*sin(t*.75+phase)+.11*sin(phase)-alert*curiosity
-   g.rotation.set(.033*sin(t*1.61+phase)+(driver?0:.045),look,.018*cos(t*.91+phase))
+   g.rotation.set(.033*sin(t*1.61+phase)+(driver?0:.045),look-panic*(.66+.22*sin(6*t+phase)),.018*cos(t*.91+phase))
    g.position.y=y+.61+.004*sin(t*2.28+phase)
    g.express(g,driver?b.driverLife:life,b.recoil?3:attentive?2:undefined)
  })
@@ -178,7 +180,7 @@ function seated(parts,b,[x,y,z],id,driver=false,life){
      // Keep the hinge at the sleeve instead of rotating around the wrist.
      const hinge=joint(elbow.x,elbow.y,elbow.z,g=>{
        const a=previous*1.34+phase+s*.85
-       g.rotation.set(-.06-.05*sin(a)-.18*alert,.045*s*cos(a*.68),s*.036*sin(a*.91))
+       g.rotation.set(-.06-.05*sin(a)-.18*alert-panic*(1.57+.23*sin(a*4)),.045*s*cos(a*.68),s*.036*sin(a*.91))
      })
      const axis=hand.clone().sub(elbow)
      column(woman?shirt:skin,axis.x/2,axis.y/2,axis.z/2,.086,axis.length()+.012,.086,hinge)

@@ -4,6 +4,10 @@ import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const buildResult=await build({entryPoints:['src/world.js'],bundle:true,loader:{'.bin':'binary','.glb':'binary','.jpg':'dataurl'},format:'iife',minify:true,write:false,define:{QA:'true'},plugins:[{
  name:'parking',setup(api){
+ api.onLoad({filter:/street-fleet\.js$/},({path})=>({contents:readFileSync(path,'utf8')
+  .replace('current.walk={yaw',`const root=npc.pivot,start=root.position.clone()
+   window.escapeDistance=()=>root.position.distanceTo(start)
+   current.walk={yaw`)}))
  api.onLoad({filter:/scooters\.js$/},({path})=>({contents:readFileSync(path,'utf8').replace('return {fleet,drawMirror',`
  window.vehicles=()=>cars.map(b=>({kind:b.kind,x:b.x,z:b.z,speed:b.speed,ai:!!b.traffic,driver:b.staffed,
  count:b.people.count,entry:entry(b,hit,occupied)?.ground,fit:fits(b,b,hit,occupied)}))
@@ -42,6 +46,9 @@ try{
   await page.waitForFunction(()=>worldRide.phase==='take')
   await page.waitForTimeout(930);await snap(test+'-driver')
   await page.waitForFunction(()=>worldRide.phase==='drive')
+  const distance=await page.evaluate(()=>escapeDistance())
+  console.log(test,'escape (m)',distance)
+  assert(distance>.65,'Driver stuck near door: '+test)
   await page.keyboard.press('v')
   await page.waitForFunction(()=>worldRide.pov)
   await snap(test+'-cabin')

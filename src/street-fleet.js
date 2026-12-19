@@ -1,4 +1,4 @@
-import {say} from './expression.js'
+import {say,react} from './expression.js'
 import {resident,remember} from './npc-memory.js'
 import {overlaps,touches,bodySize,brakingZone} from './contact.mjs'
 import {diameter,chooseLOD} from './vehicle-lod.mjs'
@@ -118,41 +118,89 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
   return some(own,other=>overlaps(zone,other,hard?.055:.17))
  }
  function take(b){
-  remember(b.driverLife,'handover','Menyerahkan kendaraan kepada pemain')
+  remember(b.driverLife,'handover','Kendaraan direbut, lari mencari tempat aman')
+  react(b.driverLife,3,7)
+  say(b.driverLife,'Hei! Tolong!',.35,2.1)
+  if(b.car)for(const [i,r] of b.riders.entries()){
+   react(r,3,6+i%3)
+   if(i%3===0)say(r,'Awas!',.45+i*.07,1.6)
+  }
   if(b.traffic){
    b.traffic.taken=true;b.traffic.node.visible=false
    b.traffic=null
   }
   b.staffed=false;b.people.driver(false)
  }
- // Re-use a second full rig for the handover instead of teleporting the driver.
- let npc,rig,walking
- function handover(b,t){
-  if(!npc){
-   npc=person(scene);rig=rider(npc);npc.shirt.color.set(0x395785)
-   animate.push(clock=>{
-    if(!walking)return
-    const p=walking,elapsed=clock-p.start
-    if(elapsed>12||driving()&&Math.hypot(p.x-position.x,p.z-position.z)>32){
-     npc.pivot.visible=false;walking=null;return
-    }
-    const d=Math.min(3,elapsed*1.35)
-    const x=p.x+sin(p.yaw)*d,z=p.z+cos(p.yaw)*d
-    if(!hit(x,z))npc.pivot.position.set(x,floor(x,z),z)
-    npc.update(Math.min(.1,clock-p.last),clock,elapsed<2.2?1.35:0,0,0)
-    p.last=clock
-   })
+ // Keep each displaced driver alive independently of subsequent takeovers.
+ const runners=[],smooth=T.MathUtils.smoothstep
+ let current
+ function acquire(){
+  let slot=runners.find(r=>!r.walk)
+  if(!slot){
+   const npc=person(scene,false,false)
+   slot={npc,rig:rider(npc)}
+   runners.push(slot)
   }
-  walking=null
+  return slot
+ }
+ animate.push(clock=>{
+  for(const slot of runners){
+   const {npc,walk:p}=slot
+   if(!p)continue
+   const age=clock-p.start,dt=Math.max(0,Math.min(.1,clock-p.last))
+   p.last=clock
+   const pos=npc.pivot.position
+   if(age>16&&Math.hypot(pos.x-position.x,pos.z-position.z)>28){
+    npc.pivot.visible=false;slot.walk=null;continue
+   }
+   const speed=(1.4+3.1*smooth(age,0,.62))*(1-smooth(age,4.4,6))
+   let moved=0
+   if(speed>0&&dt>0)for(const turn of [0,.48,-.48,1,-1,1.54,-1.54,2.2,-2.2,Math.PI]){
+    const a=p.yaw+turn,x=pos.x+sin(a)*speed*dt,z=pos.z+cos(a)*speed*dt
+    if(hit(x,z)||some(null,v=>touches({x,z},v,.26)))continue
+    const y=floor(x,z)
+    if(Math.abs(y-pos.y)>.38)continue
+    pos.set(x,y,z);p.yaw=a;moved=speed;break
+   }
+   const rot=npc.pivot.rotation
+   rot.y+=Math.atan2(sin(p.yaw-rot.y),cos(p.yaw-rot.y))*(1-Math.exp(-dt*12))
+   npc.update(dt,clock,moved,0,0)
+   npc.rig.head.rotation.y+=.72*smooth(age,.8,1.1)*(1-smooth(age,1.25,1.7))
+  }
+ })
+ function handover(b,t,player){
+  current??=acquire()
+  const {npc,rig}=current
+  npc.shirt.color.set(b.car?0x1d5464:0x3b676b)
   npc.pivot.life=b.driverLife
   npc.pivot.visible=true;npc.pivot.position.copy(b.node.position);npc.pivot.quaternion.copy(b.node.quaternion)
-  if(b.car)rig.drive(b,1-t,false)
-  else rig.pose(b,1-t,b.side,0,0,false,0)
+  if(b.car&&current.clearance===undefined){
+   current.clearance=0
+   const {x,z}=b.entry.ground
+   for(const d of [.2,.4,.6,.78]){
+    const test={x:x-d*cos(b.yaw),z:z+d*sin(b.yaw)}
+    if(hit(test.x,test.z)||some(b,v=>touches(test,v,.26))||Math.abs(floor(test.x,test.z)-floor(x,z))>.35)break
+    current.clearance=d
+   }
+  }
+  const retreat=smooth(t,.59,.98)
+  if(b.car){
+   const open=smooth(t,.05,.28)*(b.entry.swing??1)
+   const pull=smooth(t,.29,.84),grip=smooth(t,.19,.36)*(1-smooth(t,.67,.83))
+   rig.drive(b,1-pull,false,{open,x:-current.clearance*retreat,z:0,grip,lean:.25*grip,
+    turn:-2.63*retreat,look:-.65*smooth(t,0,.23)*(1-retreat)})
+   player?.drive(b,.32*smooth(t,0,.28),false,{open,driver:npc.rig,grip,
+    x:.18*grip-.15*sin(Math.PI*pull),z:-.51*sin(Math.PI*t),
+    lean:.42*grip-.23*sin(Math.PI*pull),turn:-.45*grip})
+  }else rig.pose(b,1-t,b.side,0,0,false,0)
   if(t>=1){
    rig.reset()
-   const {x,z}=b.entry.ground,yaw=b.yaw+(b.car?-2.38:2.38*b.side)
-   npc.pivot.position.set(x,floor(x,z),z);npc.pivot.rotation.set(0,yaw,0)
-   walking={x,z,yaw,start:time,last:time}
+   const {x,z}=b.entry.ground,yaw=b.yaw+(b.car?-1.68:2.38*b.side)
+   const d=current.clearance??0,px=x-d*cos(b.yaw),pz=z+d*sin(b.yaw)
+   current.clearance=undefined
+   npc.pivot.position.set(px,floor(px,pz),pz);npc.pivot.rotation.set(0,yaw,0)
+   current.walk={yaw,start:time,last:time}
+   current=null
   }
  }
  let time=0

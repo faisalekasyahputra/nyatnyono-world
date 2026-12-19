@@ -132,20 +132,20 @@ export function rider(actor){
      arm.solve(body,target,pole.set(sign*.44,-.97,-.69),palm)
    }
  }
- function drive(b,t,pov){
+ function drive(b,t,pov,pull=null){
    const [sx,sy,sz]=b.seat
    const outside=b.doorX??-b.width/2,base=b.entry
    const board=smooth(t,.32,.66),slide=smooth(t,.51,.82),sit=smooth(t,.65,.86)
-   const opened=smooth(t,.1,.33)*(1-smooth(t,.77,.988))*(base.swing??1)
+   const opened=pull?pull.open:smooth(t,.1,.33)*(1-smooth(t,.77,.988))*(base.swing??1)
    b.door(opened);b.cabin(pov)
-   const pitch=.025+.235*sin(PI*board)+.091*sit
-   const turn=1.06*(1-smooth(t,.43,.79))
+   const pitch=(pull?.lean||0)+.025+.235*sin(PI*board)+.091*sit
+   const turn=(pull?.turn||0)+1.06*(1-smooth(t,.43,.79))
    const tx=base.x+(outside-.095-base.x)*board+(sx-outside+.095)*slide
    const ty=.886+base.y+(.45*b.sill-base.y)*board+(sy-.886-.45*b.sill)*sit-.066*sin(PI*board)
    const tz=base.z+(b.doorZ-base.z)*board+(sz-b.doorZ)*slide
    body.rotation.set(pitch,turn,0,'YXZ')
-   body.position.set(tx,ty,tz).sub(offset.copy(hip).applyQuaternion(body.quaternion))
-   head.rotation.set(-pitch*.85,-turn*.27,0)
+   body.position.set(tx+(pull?.x||0),ty,tz+(pull?.z||0)).sub(offset.copy(hip).applyQuaternion(body.quaternion))
+   head.rotation.set(-pitch*.85,-turn*.27+(pull?.look||0),0)
    head.express(head,actor.pivot.life,2)
    for(const part of torso)part.visible=!pov
    for(const {sign,arm,leg,digits} of limbs){
@@ -162,6 +162,10 @@ export function rider(actor){
     target.y+=.13*sin(PI*second)
     pole.set(1.06*(1-slide)+sign*.13,0,.42+.58*slide)
     palm.setFromEuler(footAngle.set(-.16*second,turn,0,'YXZ'))
+    if(pull){
+     target.x+=pull.x
+     target.z+=pull.z
+    }
     leg.solve(body,target,pole,palm)
     const hold=inside?smooth(t,.61,.81):smooth(t,.82,.995)
     const reach=inside?0:smooth(t,.01,.105)*(1-smooth(t,.26,.385))+
@@ -175,6 +179,15 @@ export function rider(actor){
     }
     target.lerp(b.dash.hands[inside?1:0],hold)
     target.y+=.095*sin(PI*hold)
+    if(pull?.driver){
+     const d=pull.driver
+     offset.copy(d.arms[inside?1:0][0].position)
+     offset.y-=inside?.07:.16
+     offset.applyQuaternion(d.body.quaternion).add(d.body.position)
+     target.lerp(offset,pull.grip)
+    }else if(pull){
+     target.lerp(offset.set(tx+sign*.27+pull.x,ty+.43,tz+.24+pull.z),pull.grip)
+    }
     // Limit reach as the door swings away, then grab the steering wheel.
     offset.copy(arms[inside?1:0][0].position).applyQuaternion(body.quaternion).add(body.position)
     target.sub(offset).clampLength(0,.571).add(offset)

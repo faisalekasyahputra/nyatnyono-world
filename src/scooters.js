@@ -156,7 +156,7 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  el('rideChooser').hidden=!!value
  pillion.hidden=!!value
  document.body.classList.toggle('drivingCar',!!active?.car)
- el('rideStatus').textContent=value==='take'?'Sopir turun':value==='mount'?(active.car?'Masuk kabin':'Naik motor'):value==='exit'?(active.car?'Keluar kabin':'Turun motor'):value==='stop'?'Mengerem':active?(active.bus?'Bus':active.truck?'Truk':vehicleName(active)):''
+ el('rideStatus').textContent=value==='take'?(active.car?'Tarik sopir':'Ambil alih'):value==='mount'?(active.car?'Masuk kabin':'Naik motor'):value==='exit'?(active.car?'Keluar kabin':'Turun motor'):value==='stop'?'Mengerem':active?(active.bus?'Bus':active.truck?'Truk':vehicleName(active)):''
  if(value==='fall')el('rideStatus').textContent='Terjatuh'
  if(value==='drive')el('rideStatus').textContent+=(active.car?' · '+active.people.count+' org':active.pillion?' · +1':'')
  }
@@ -404,12 +404,17 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  const b=active
  elapsed+=dt
  if(phase==='take'){
-  handoff=Math.min(1,handoff+dt/(reduce.matches?.25:2.05))
-  fleet.handover(b,handoff)
-  actor.pivot.visible=false
+  handoff=Math.min(1,handoff+dt/(reduce.matches?.25:b.car?2.65:2.05))
+  actor.pivot.visible=!!b.car
+  if(b.car){
+   actor.pivot.position.copy(b.node.position)
+   actor.pivot.quaternion.copy(b.node.quaternion)
+   b.people.update(elapsed,0)
+  }
+  fleet.handover(b,handoff,rig)
   shadow.visible=false
   cameraRig(b,camera,dt,dragging)
-  if(handoff===1)setPhase('mount')
+  if(handoff===1){progress=b.car?.33:0;setPhase('mount')}
   return
  }
  if(phase==='mount'||phase==='exit'){
