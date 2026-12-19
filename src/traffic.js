@@ -42,7 +42,22 @@ function place(car,road,H,camera,avatar,world,dt,t,negotiate){
  node.visible=false
  const lane=s=>lanePose(road,s,dir)
  const hold=world&&negotiate(car,lane,dt)
- let pose=passingPose(car,car.s,lane)
+ // Recover gradually from a physical shove. Never snap back onto the route.
+ const shifted=s=>{
+  const q=passingPose(car,s,lane)
+  q.x+=car.shiftX||0;q.z+=car.shiftZ||0
+  return q
+ }
+ let pose=shifted(car.s)
+ if(world&&(car.shiftX||car.shiftZ)){
+  const d=Math.hypot(car.shiftX,car.shiftZ)
+  const f=Math.min(1,dt*.72/d)
+  const x=pose.x-car.shiftX*f,z=pose.z-car.shiftZ*f
+  if(!world.brake(car,x,z,pose.yaw,true)){
+   car.shiftX*=1-f;car.shiftZ*=1-f
+   pose.x=x;pose.z=z
+  }
+ }
  const far=(pose.x-camera.x)**2+(pose.z-camera.z)**2>320**2
  if(world){
   // Brake early, then check every small advance. A dropped frame or a
@@ -52,7 +67,7 @@ function place(car,road,H,camera,avatar,world,dt,t,negotiate){
   const travel=car.velocity*dt,n=Math.ceil(travel/.16)
   for(let i=0;i<n;i++){
    const s=T.MathUtils.euclideanModulo(car.s+dir*travel/n,road.length)
-   const q=passingPose(car,s,lane)
+   const q=shifted(s)
    if(car.pass&&!world.clearLane(car,q)){car.velocity=0;break}
    if(world.brake(car,q.x,q.z,q.yaw,true)){car.velocity=0;break}
    car.s=s;pose=q

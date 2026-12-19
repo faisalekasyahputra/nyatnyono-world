@@ -17,9 +17,22 @@ const hooks=`
   const a=active,b=cars.find(v=>v.kind===kind&&!v.traffic&&v!==a)
   Object.assign(a,office,{speed,grade:0,steer:0})
 
-  const angle=a.yaw+Math.PI*.5
-  Object.assign(b,offset(a,side,.52+a.length*.5+b.width*.5),{yaw:angle,speed:0})
+  // The old fixture could put the transverse bus inside a building.
+  const free=(v,p)=> (v.car?fits(v,p,hit,terrainOnly):valid(p,v,true))&&
+   !fleet.some(v,w=>w!==a&&w!==b&&overlaps(v,w,.12,p))
+  let found=false
+  search:for(const origin of [office,{x:206.5,z:-237.4,yaw:.3835}])for(let radius=0;radius<32;radius+=2){
+   for(let i=0;i<16;i++){
+    Object.assign(a,{x:origin.x+radius*sin(i*.393),z:origin.z+radius*cos(i*.393),yaw:origin.yaw})
+    Object.assign(b,offset(a,side,.52+a.length*.5+b.width*.5),{yaw:a.yaw+Math.PI*.5,speed:0})
+    if([0,.25,.5,.75,1].every(d=>free(a,{...offset(a,0,d),yaw:a.yaw})&&free(b,{...offset(b,-d,0),yaw:b.yaw}))){
+     found=true;break search
+    }
+   }
+  }
+  if(!found)throw Error('No clear crash site')
   align(a);align(b)
+  const start={x:b.x,z:b.z}
   follow=a.yaw;freeYaw=tilt=0;camBlend=1;lastBump=-2
   window.outcome=()=>{
    const read=v=>{
@@ -29,7 +42,7 @@ const hooks=`
     })
     return {kind:v.kind,marks:v.dents||[],changed,triangles}
    }
-   return {a:read(a),b:read(b),phase,speed:a.speed,roll:a.node.rotation.z,driver:actor.pivot.position.toArray(),voices:window.voices}
+   return {shift:Math.hypot(b.x-start.x,b.z-start.z),a:read(a),b:read(b),phase,speed:a.speed,roll:a.node.rotation.z,driver:actor.pivot.position.toArray(),voices:window.voices}
   }
   window.lookDent=()=>{
     const spot=a.dents.at(-1)
@@ -104,6 +117,8 @@ try{
   const data=await page.evaluate(()=>outcome())
   console.log(name,data.phase,data.a.changed,data.b.changed,data.voices.length,'voices')
   assert(data.voices.some(v=>v.peak>.5&&v.state==='running'))
+  console.log('displacement (m)',data.shift)
+  assert(data.shift>.001,'Target vehicle did not move')
   assert(data.b.changed&&data.b.triangles>0)
   assert(Math.abs(data.b.marks.at(-1).z+.52)<.1,'Expected a side dent off centre')
   if(moto){

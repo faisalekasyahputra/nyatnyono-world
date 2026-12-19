@@ -121,7 +121,7 @@ export function driveStep(b,dt,gas,steer,brake,hit,occupied,onImpact){
  const yaw=b.yaw+delta,mid=yaw-delta*.5
  const p={x:b.x+ds*sin(mid)-b.rear*(sin(yaw)-sin(b.yaw)),
           z:b.z+ds*cos(mid)-b.rear*(cos(yaw)-cos(b.yaw)),yaw}
- if(!fits(b,p,hit,occupied)){b.speed=0;if(Math.abs(speed)>.8)onImpact?.(p,speed);return Math.abs(speed)}
+ if(!fits(b,p,hit,occupied)){b.speed=0;onImpact?.(p,speed);return Math.abs(speed)}
  Object.assign(b,p);b.roll+=ds/b.radius
 }
 export function carCamera(b,camera,{progress,pov,follow,freeYaw,tilt,zoom,hit,reduce}){

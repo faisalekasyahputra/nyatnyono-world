@@ -46,7 +46,7 @@ export function populate(b,staffed=false){
  }
  return b
 }
-export function streetFleet({cars,bikes,align,position,notice,driving,hit,stepping}){
+export function streetFleet({cars,bikes,align,position,notice,driving,hit,stepping,coast}){
  // Reserve the footprint as soon as traffic appears, even before the
  // detailed model is ready. A truck has just one active collider.
  const waiting=new Set()
@@ -211,6 +211,7 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
  // Project walkers out of the swept path, then ease back to their route.
  const point=new T.Vector3()
  function avoid(dt){
+  coast(dt)
   for(const b of cars){
    const spring=b.recoil
    if(!spring)continue

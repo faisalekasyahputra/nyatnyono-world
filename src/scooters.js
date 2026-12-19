@@ -1,5 +1,6 @@
 import {react} from './expression.js'
 import {remember} from './npc-memory.js'
+import {pushPhysics} from './push.mjs'
 import {impactAt} from './impact.js'
 import {dent} from './dents.js'
 import {spill} from './fall.js'
@@ -76,8 +77,8 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  return fleet.some(except,v=>touches(p,v,margin))
  }
  occupied.vehicle=(b,p)=>fleet.some(b,v=>overlaps(b,v,.045,p))
- function valid(p,b){
- if(occupied.vehicle(b,p))return false
+ function valid(p,b,terrainOnly=false){
+ if(!terrainOnly&&occupied.vehicle(b,p))return false
  const q=inside(p.x,p.z)
  if(Math.abs(q.x)<8.6&&Math.abs(q.z)<6)return false
  const y=floor(p.x,p.z)
@@ -113,7 +114,13 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  b.spin(b.roll,b.steer,b.speed)
  }
  const fleet=streetFleet({cars,bikes,align,position,notice,driving:()=>active,hit,
+  coast:dt=>{
+   if(phase==='drive'||phase==='stop')return
+   while(dt>0){pushes.tick(Math.min(step,dt),active);dt-=step}
+  },
   stepping:()=>phase==='exit'?(active.car?active.entry.ground:offset(active,.84*side,0)):null})
+ const terrainOnly={vehicle:()=>false}
+ const pushes=pushPhysics(fleet,(v,q)=>v.car?fits(v,q,hit,terrainOnly):valid(q,v,true),align)
  let handoff=0,elapsed=0,passengerView=false,impact=0,lastBump=-2
  const ready=Promise.all(['beat','vespa'].map(async kind=>{
  const bike=await rideBike(kind)
@@ -320,11 +327,15 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  }
  let contact
  function simulate(b,accel,steer,braking){
+ pushes.tick(step,b)
  if(b.evacuating&&Math.abs(accel)>.1)b.evacuating.depart=true
  if(b.exitLocked){b.speed=0;return 0}
  contact=null
  const struck=(p,speed)=>{
+  if(Math.abs(speed)<=.8&&!occupied.vehicle(b,p))return
   contact=impactAt(b,p,speed,fleet,hit)
+  if(pushes.strike(b,p,contact,step))return
+  if(Math.abs(speed)<=.8)return
   // Keep tangential motion on a scrape, never pushing through the obstacle.
   if(Math.abs(contact.side)<.72)return
   const {n}=contact,dx=p.x-b.x,dz=p.z-b.z,along=dx*n.x+dz*n.z
@@ -350,7 +361,7 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  // The bicycle model advances its rear axle. Return to the mesh centre for collisions.
  const p={x:b.x+ds*sin(mid)+.5*b.wheelbase*(sin(b.yaw+da)-sin(b.yaw)),
  z:b.z+ds*cos(mid)+.5*b.wheelbase*(cos(b.yaw+da)-cos(b.yaw)),yaw:b.yaw+da}
- if(!valid(p,b)){b.speed=0;if(Math.abs(v)>.8)struck(p,v);return Math.abs(v)}
+ if(!valid(p,b)){b.speed=0;struck(p,v);return Math.abs(v)}
  Object.assign(b,p);b.roll+=ds/b.radius
  }
 
@@ -468,7 +479,7 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
    notice('Terjatuh · Bangun sebentar lagi')
    break
   }
-  if(phase==='drive')notice(b.speed?'Terserempet · Jaga jarak':accel<0?'Terhalang di belakang · Maju perlahan':'Terhalang · Lepas gas dan mundur')
+  if(phase==='drive')notice(event.pushed?'Kendaraan terdorong':b.speed?'Terserempet · Jaga jarak':accel<0?'Terhalang di belakang · Maju perlahan':'Terhalang · Lepas gas dan mundur')
  }
  pool-=step
  }
