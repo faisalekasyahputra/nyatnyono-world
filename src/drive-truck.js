@@ -72,7 +72,7 @@ function surface(parent,material,name,offset=parent.position){
  return {write,finish}
 }
 
-function split(source,id,spec,model,door,wheels,pane){
+function split(source,id,spec,model,door,wheels,pane,exit){
  const {doorZ,doorWidth,glass,top,side,rake,sill,radius}=spec
  const large=id>=12
  const back=doorZ-doorWidth*.5,edge=doorZ+doorWidth*.5
@@ -86,14 +86,14 @@ function split(source,id,spec,model,door,wheels,pane){
  const screen=[v=>spec.windshield-Math.abs(v[0]),v=>v[1]-glass,v=>top-v[1],
   v=>v[2]-edge+rake*(v[1]-glass)+.065]
  const frame=[v=>.43-v[0],v=>.43+v[0],v=>v[1]-sill,v=>1.245-v[1],v=>v[2]-back,v=>edge+.09-v[2]]
- const fixed=surface(model,pane,'Kaca kabin'),moving=surface(door,pane,'Kaca pintu')
+ const exitGlass=surface(exit,pane,"Kaca penumpang"),fixed=surface(model,pane,'Kaca kabin'),moving=surface(door,pane,'Kaca pintu')
  source.traverse(m=>{
   if(!m.isMesh)return
   const mat=m.material.clone()
   mat.side=T.DoubleSide
-  const shell=surface(model,mat,'Karoseri'),panel=surface(door,mat,'Panel pintu')
+  const exitPanel=surface(exit,mat,"Panel penumpang"),shell=surface(model,mat,'Karoseri'),panel=surface(door,mat,'Panel pintu')
   const rubber=wheels.map(w=>surface(w,mat,'Ban dan pelek'))
-  const side=poly=>clip(poly,left,shell.write,fixed.write)
+  const side=poly=>clip(poly,[...sidePlanes(1,0),v=>v[1]-sill],shell.write,p=>clip(p,left,exitPanel.write,exitGlass.write))
   const wind=poly=>clip(poly,screen,side,fixed.write)
   const trim=poly=>clip(poly,right,panel.write,moving.write)
   const divide=poly=>clip(poly,entry,wind,trim)
@@ -117,9 +117,9 @@ function split(source,id,spec,model,door,wheels,pane){
    else if(!large)clip(tri,frame,divide,()=>{})
    else divide(tri)
   }
-  for(const item of [shell,panel,...rubber])item.finish()
+  for(const item of [shell,panel,exitPanel,...rubber])item.finish()
  })
- fixed.finish();moving.finish()
+ exitGlass.finish();fixed.finish();moving.finish()
 }
 
 function trim(parent){
@@ -138,10 +138,10 @@ function trim(parent){
  return {box,finish}
 }
 
-function interior(model,door,spec){
+function interior(model,door,spec,exit){
  const {seat:[x,y,z],side,sill,glass,top,doorZ,doorWidth,rearWall}=spec
  const large=side>1,edge=doorZ+doorWidth/2,post=doorZ-doorWidth/2
- const cabin=trim(model),leaf=trim(door),{box}=cabin
+ const cabin=trim(model),other=trim(exit),leaf=trim(door),{box}=cabin
  const black=0x1a2228,mat=0x3e464a,steel=0xabb0a8,lining=0xa69d85,seat=0x30485c
  const w=side*2-.145,end=z+(large?1.023:.946)
  // A recessed footwell ahead of the front axle, with a raised engine cover.
@@ -164,9 +164,9 @@ function interior(model,door,spec){
  box(0xc93026,-x-.268,y-.012,z-.041,.043,.011,.037)
  box(black,0,y-.08,z,.211,.106,.33)
  box(mat,0,y-.019,z,.17,.022,.306)
- // Door panels attach to the hinge. The passenger panel stays on the cab.
+ // Each panel follows its own hinge.
  for(const s of [-1,1]){
-  const add=s<0?leaf.box:box,dx=s*(side-.063)
+  const add=s<0?leaf.box:other.box,dx=s*(side-.063)
   const lower=y-.175,mid=(glass+lower)/2
   add(mat,dx,mid,doorZ,.053,glass-lower,doorWidth-.06)
   add(black,dx-s*.032,glass-.025,doorZ,.044,.049,doorWidth-.059)
@@ -185,7 +185,7 @@ function interior(model,door,spec){
    box(0xdba638,s*(side+.058),sill*.5,edge-.188,.024,.031,.373)
   }
  }
- cabin.finish();leaf.finish()
+ cabin.finish();leaf.finish();other.finish()
 }
 
 export async function driveTruck(id){
@@ -197,7 +197,9 @@ export async function driveTruck(id){
  model.name=source.name;model.userData={...source.userData}
  hinge.name='Pintu pengemudi'
  hinge.position.set(doorX,sill,doorZ+doorWidth*.5)
- model.add(hinge)
+ const exit=new T.Group()
+ exit.position.set(side,sill,doorZ+doorWidth*.5)
+ model.add(hinge,exit)
  const wheels=axles.flatMap((z,i)=>[-1,1].map(s=>{
   const hub=new T.Group()
   hub.position.set(s*track,radius,z)
@@ -207,12 +209,12 @@ export async function driveTruck(id){
  }))
  const pane=new T.MeshBasicMaterial({color:0x294654,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide})
  pane.forceSinglePass=true
- split(source,id,spec,model,hinge,wheels,pane)
- interior(model,hinge,spec)
+ split(source,id,spec,model,hinge,wheels,pane,exit)
+ interior(model,hinge,spec,exit)
  const {length,width,height}=source.userData
  const rear=axles.length===2?axles[1]:(axles.at(-1)+axles.at(-2))*.5
  return {model,length,width,height,cabWidth:2*side,front:axles[0],rear,
-  radius,doorX,doorZ,doorWidth,doorAngle,sill,seat,eyes:[seat[0],seat[1]+.636,seat[2]+.065],
+  radius,exit,doorX,doorZ,doorWidth,doorAngle,sill,seat,eyes:[seat[0],seat[1]+.636,seat[2]+.065],
   spin(roll,steer){wheels.forEach((w,i)=>w.rotation.set(roll,i<2?steer:0,0,'YXZ'))},
   door(t){hinge.rotation.y=T.MathUtils.clamp(t,0,1)*doorAngle},
   cabin(pov){pane.opacity=pov?.06:.32}

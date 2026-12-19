@@ -18,14 +18,15 @@ function classify(name,a,b,c){
    return (z>0?2:4)+(x>0?1:0)
  }
  if((name==='Tujuan'||name==='Kisi'&&y>1.7)&&z>1.4)return 6
- if(!rightDoor.has(name)||x>-.65)return 0
- if(name==='Kaca')return z>.6&&Math.max(a.z,b.z,c.z)<1.7?1:0
- if(name==='Lis krom')return x<-.831&&y>1.21&&y<1.51&&z>1.45?1:0
- if(name==='Karet')return x<-.76&&z>.57&&z<1.714&&y>1.05?1:0
+ if(!rightDoor.has(name)||Math.abs(x)<.65)return 0
+ const leaf=x>0?7:1
+ if(name==='Kaca')return z>.6&&Math.max(a.z,b.z,c.z)<1.7?leaf:0
+ if(name==='Lis krom')return Math.abs(x)>.831&&y>1.21&&y<1.51&&z>1.45?leaf:0
+ if(name==='Karet')return Math.abs(x)>.76&&z>.57&&z<1.714&&y>1.05?leaf:0
  // Follow the model's original seams on the sloping A and B pillars.
  const aPost=hingeZ-.46*Math.max(0,y-1.279)
  const bPost=pillarZ+.155*Math.max(0,y-1.21)
- return y>.44&&y<1.914&&z>=bPost&&z<=aPost?1:0
+ return y>.44&&y<1.914&&z>=bPost&&z<=aPost?leaf:0
 }
 
 function separate(source){
@@ -40,7 +41,7 @@ function separate(source){
   if(name==='Lereng Ungaran'){
    // The logo plane spans the entire side. Preserve the UV at the cut.
    const lo=-1.963,hi=1.725
-   for(const [side,start,end,part] of [[1,lo,hi,0],[-1,lo,pillarZ,0],[-1,pillarZ,hi,1]]){
+   for(const [side,start,end,part] of [[1,lo,pillarZ,0],[1,pillarZ,hi,7],[-1,lo,pillarZ,0],[-1,pillarZ,hi,1]]){
     const g=new T.PlaneGeometry(end-start,.394)
     g.rotateY(side*Math.PI/2).translate(side*.833,.944,(start+end)/2)
     for(let i=0;i<4;i++)g.attributes.uv.setX(i,(hi-g.attributes.position.getZ(i))/(hi-lo))
@@ -100,9 +101,9 @@ function trim(door){
    box(rubber,-.822,.805,1.718,.012,.675,.008)
   }
  }
- if(door)panel(-1,true)
+ if(door)panel(door===7?1:-1,door!==7)
  else{
-  panel(1,false)
+
   box(rubber,0,.449,-.048,1.536,.074,3.938)
   box(rubber,0,.798,1.865,1.513,.694,.075)
   box(pipe,0,1.125,1.86,1.51,.16,.114)
@@ -151,13 +152,13 @@ function trim(door){
    }
   }
  }
- return {part:door?1:0,geometry:mergeGeometries(pieces),material:new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})}
+ return {part:door===7?7:door?1:0,geometry:mergeGeometries(pieces),material:new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})}
 }
 
 let template
 export async function driveVan(){
  const source=await omprengan()
- template??=[...separate(source),trim(false),trim(true)]
+ template??=[...separate(source),trim(false),trim(true),trim(7)]
  const model=new T.Group(),doorPivot=new T.Group(),board=new T.Group()
  model.name='L300 Starwagon'
  model.userData={...source.children[0].userData}
@@ -169,8 +170,10 @@ export async function driveVan(){
   wheel.position.set(s*.67862-.005,radius,z)
   return wheel
  }))
- model.add(doorPivot,...wheels,board)
- const groups=[model,doorPivot,...wheels,board]
+ const exit=new T.Group()
+ exit.position.set(.833,.965,hingeZ)
+ model.add(doorPivot,...wheels,board,exit)
+ const groups=[model,doorPivot,...wheels,board,exit]
  let glass
  for(const {part,geometry,material} of template){
   const window=material.name==='Kaca'
@@ -196,5 +199,5 @@ export async function driveVan(){
  cabin(false)
  return {model,length:4.38,width:1.66,height:1.976,front,rear,radius,
   doorZ:1.15,doorWidth:1.19,sill:.45,seat:[-.407,1,1.015],eyes:[-.407,1.636,1.08],
-  spin,door,cabin}
+  spin,door,cabin,exit}
 }

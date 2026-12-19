@@ -164,7 +164,9 @@ export async function driveBus(index=0){
  const model=new T.Group(),hinge=new T.Group()
  model.name=source.name
  hinge.position.set(doorX,sill/2,doorZ+doorWidth/2);hinge.name='Pintu pengemudi'
- model.add(hinge)
+ const exit=new T.Group()
+ exit.position.set(side,sill/2,doorZ+doorWidth/2)
+ model.add(hinge,exit)
  const wheels=axles.flatMap((z,i)=>[-1,1].map(s=>{
    const hub=new T.Group()
    hub.position.set(s*track,radius,z)
@@ -175,7 +177,7 @@ export async function driveBus(index=0){
  }))
  const pane=new T.MeshBasicMaterial({color:0x24424d,transparent:true,opacity:.29,depthWrite:false,side:T.DoubleSide})
  pane.forceSinglePass=true
- const windows=parts(),doorPane=parts()
+ const windows=parts(),doorPane=parts(),glassExit=parts()
  const enter=[-2,-.89,.235,top,doorZ-.42,doorZ+.42]
  const driver=[-2,-.89,sill+.52,top-.065,doorZ-.366,doorZ+.366]
  const [low,high,nose]=frontGlass
@@ -190,7 +192,7 @@ export async function driveBus(index=0){
    const mat=m.material.clone()
    mat.side=T.DoubleSide
    const hd=mat.name.startsWith('HD_')
-   const shell=parts(hd),doorSkin=parts(hd),tyres=wheels.map(()=>parts())
+   const shell=parts(hd),doorSkin=parts(hd),exitSkin=parts(hd),tyres=wheels.map(()=>parts())
    const {position:P,normal:N,uv:U}=m.geometry.attributes
    const vertices=Array.from({length:P.count},(_,i)=>[P.getX(i),P.getY(i),P.getZ(i),N.getX(i),N.getY(i),N.getZ(i),U.getX(i),U.getY(i)])
    const idx=m.geometry.index.array
@@ -201,16 +203,19 @@ export async function driveBus(index=0){
      const wheel=wheels.findIndex(({hub:{position:p}})=>tri.every(([x,y,z])=>
        Math.abs(x-p.x)<.154&&Math.hypot(z-p.z,y-radius)<radius+.004))
      if(wheel>=0){tyres[wheel].write(tri);continue}
-     cut(tri,enter,clip,insert)
+     cut(tri,enter,p=>cut(p,[.89,2,0,top,doorZ-.42,doorZ+.42],clip,
+       q=>cut(q,panes[2],exitSkin.write,glassExit.write)),insert)
    }
    shell.attach(model,mat,'Karoseri')
+   exitSkin.attach(exit,mat,'Pintu penumpang',exit.position)
    doorSkin.attach(hinge,mat,'Panel pintu',hinge.position)
    tyres.forEach((part,i)=>part.attach(wheels[i].hub,mat,'Ban dan pelek',wheels[i].hub.position))
  })
  windows.attach(model,pane,'Kaca bus',null,false)
+ glassExit.attach(exit,pane,'Kaca penumpang',exit.position,false)
  doorPane.attach(hinge,pane,'Kaca pintu',hinge.position,false)
  const {length,width,height}=source.userData
- const bus={model,length,width,height,front:axles[0],rear:(axles[1]+axles.at(-1))*.5,radius,doorX,doorZ,doorWidth,doorAngle,sill,seat,eyes,
+ const bus={model,exit,length,width,height,front:axles[0],rear:(axles[1]+axles.at(-1))*.5,radius,doorX,doorZ,doorWidth,doorAngle,sill,seat,eyes,
    spin(roll,steer){
      for(const {hub,front} of wheels)hub.rotation.set(roll,front?steer:0,0,'YXZ')
    },

@@ -170,7 +170,7 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  active.steer=active.lean=0;align(active)
  if(active.car){active.door(0);active.cabin(false);active.mirror.show(false)}
  if(phase==='take')fleet.handover(active,1)
- for(const r of active.riders||[])r.onBoard=false
+ if(!active.evacuating)for(const r of active.riders||[])r.onBoard=false
  active.people.update(elapsed,active.car?1:0)
  active=null;rig.reset()
  actor.pivot.rotation.set(0,0,0,'YXZ')
@@ -320,6 +320,8 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  }
  let contact
  function simulate(b,accel,steer,braking){
+ if(b.evacuating&&Math.abs(accel)>.1)b.evacuating.depart=true
+ if(b.exitLocked){b.speed=0;return 0}
  contact=null
  const struck=(p,speed)=>{
   contact=impactAt(b,p,speed,fleet,hit)
@@ -431,6 +433,11 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  end();blendFrom(camera);walkingBlend=camBlend
  onFoot(facing);return
  }
+ }
+ if(phase==='drive'&&b.car){
+  const label=b.exitLocked?'Penumpang turun':b.bus?'Bus':b.truck?'Truk':vehicleName(b)
+  const status=label+' · '+b.people.count+' org'
+  if(el('rideStatus').textContent!==status)el('rideStatus').textContent=status
  }
  if(phase==='drive'||phase==='stop'){
  const accel=clamp(Number(keys.has('KeyW')||held.has('gas'))-Number(keys.has('KeyS'))-joyY,-1,1)

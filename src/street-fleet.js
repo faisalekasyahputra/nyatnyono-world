@@ -1,3 +1,4 @@
+import {evacuations} from './evacuation.js'
 import {say,react} from './expression.js'
 import {resident,remember} from './npc-memory.js'
 import {overlaps,touches,bodySize,brakingZone} from './contact.mjs'
@@ -117,7 +118,9 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
   }
   return some(own,other=>overlaps(zone,other,hard?.055:.17))
  }
+ const evacuate=evacuations(hit,some,position)
  function take(b){
+  if(b.car)evacuate(b)
   remember(b.driverLife,'handover','Kendaraan direbut, lari mencari tempat aman')
   react(b.driverLife,3,7)
   say(b.driverLife,'Hei! Tolong!',.35,2.1)

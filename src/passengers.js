@@ -21,6 +21,8 @@ const colors=[
 // One batch per primitive, independent of seat count. Static limbs need no
 // per-frame updates. Moving parts retain their local transform on a pivot.
 function batch(root){
+ let seat=-1
+ const hidden=new Set(),zero=new T.Matrix4().makeScale(0,0,0)
  const groups=new Map(),joints=[],moving=new Set()
  const joint=(x,y,z,move)=>{
    const pivot=new T.Bone()
@@ -35,7 +37,7 @@ function batch(root){
    if(!list)groups.set(shape,list=[])
    const ob=new T.Object3D()
    ob.position.set(x,y,z);ob.scale.set(w,h,d);ob.rotation.set(pitch,0,roll)
-   const part={ob,color,index:list.length}
+   const part={seat,ob,color,index:list.length}
    list.push(part)
    if(parent)parent.children.push(part)
    return ob
@@ -69,14 +71,22 @@ function batch(root){
    for(const {pivot,move,children} of joints){
      move(pivot,t)
      pivot.updateMatrix()
-     for(const {ob,index,mesh} of children){
+     for(const {ob,index,mesh,seat} of children){
+       if(hidden.has(seat))continue
        mesh.setMatrixAt(index,world.multiplyMatrices(pivot.matrix,ob.matrix))
        moving.add(mesh)
      }
    }
    for(const mesh of moving)mesh.instanceMatrix.needsUpdate=true
  }
- return {box,ball,column,limb,joint,build,update,put}
+ function hide(i){
+   hidden.add(i)
+   for(const parts of groups.values())for(const part of parts)if(part.seat===i){
+    part.mesh.setMatrixAt(part.index,zero)
+    part.mesh.instanceMatrix.needsUpdate=true
+   }
+ }
+ return {box,ball,column,limb,joint,build,update,put,hide,select:i=>seat=i}
 }
 
 function seated(parts,b,[x,y,z],id,driver=false,life){
@@ -239,7 +249,12 @@ export function passengers(b,driver=false){
    }
  }
  b.riders=positions.map((p,i)=>resident(b.lifeKey+'-seat-'+i,b.truck?'Kernet':null,b.grips?'Pembonceng '+b.kind:b.bus?'Penumpang bus':b.truck?'Truk':'Omprengan'))
- positions.forEach((p,i)=>seated(group,b,p,b.truck||b.cabWidth?1:i,false,b.riders[i]))
+ const queue=positions.map((p,i)=>{
+   group.select(i)
+   const id=b.truck||b.cabWidth?1:i
+   seated(group,b,p,id,false,b.riders[i])
+   return {p,i,life:b.riders[i],colors:colors[id%colors.length],woman:id%2===0}
+ }).sort((a,c)=>c.p[2]-a.p[2]||Math.abs(a.p[0])-Math.abs(c.p[0]))
  group.build()
  let driverParts
  function showDriver(visible){
@@ -254,11 +269,12 @@ export function passengers(b,driver=false){
  showDriver(driver)
  let last=-Infinity
  return {
-   get count(){return b.grips&&!b.pillion?0:positions.length},
+   get count(){return b.grips&&!b.pillion?0:b.riders.length},
+   queue,hide:group.hide,
    driver:showDriver,
    detail(near){people.visible=near&&!b.grips;pilot.visible=near&&!!b.staffed},
    update(time,progress=1){
-     people.visible=b.grips?!!b.pillion&&progress>.9:!!b.traffic||b.riders.some(r=>r.onBoard||!r.day)
+     people.visible=b.grips?!!b.pillion&&progress>.9:!!b.evacuating||!!b.traffic||b.riders.some(r=>r.onBoard||!r.day)
      if(people.visible&&Math.abs(time-last)>=.05){group.update(time);last=time}
      if(pilot.visible)driverParts.update(time)
    }
