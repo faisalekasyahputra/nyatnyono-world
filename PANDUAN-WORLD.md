@@ -38,7 +38,7 @@ Di luar cakupan peta permainan terdapat hutan selebar 100 m dan laut. Coba [Huta
 
 ## Rute ziarah dan terminal
 
-Untuk mengikuti jalur terpandu, buka **Jelajah**, pilih **Peta 3D**, lalu di menu **Jelajah** pada peta pilih [Rute lengkap](http://127.0.0.1:4318/index.html#rute). Lima ruas sepanjang sekitar 4,26 km melewati gapura utama, Kantor Desa, masjid, makam, sendang, Kantor Desa lagi dan terminal bus. Pilih titik keberangkatan, lalu tahan W untuk berjalan atau pilih **Otomatis**. Lihat [rincian rute dan jarak](README.md#rute-dan-jarak).
+Untuk mengikuti jalur terpandu, buka **Jelajah**, pilih **Peta 3D**, lalu di menu **Jelajah** pada peta pilih [Rute lengkap](http://127.0.0.1:4318/index.html#rute). Lima ruas sepanjang sekitar 4,26 km melewati gapura utama, Kantor Desa, masjid, makam, sendang, Kantor Desa lagi dan terminal bus. Pilih titik keberangkatan, lalu tahan W untuk berjalan atau pilih **Otomatis**. Lihat [rincian rute dan jarak](PANDUAN-PETA.md#rute-dan-jarak).
 
 Peta juga menyediakan tampilan isometrik, tur ziarah dan interior masjid, makam serta sendang. Pilih **Peta** untuk keluar dari rute, lalu **Jelajah** dan **Nyatnyono World** untuk kembali ke avatar di kantor. Pengajuan rumah hanya tampil di World.
 
