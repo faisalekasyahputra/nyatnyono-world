@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {loadModel} from './load-model.js'
 import vespaFile from '../Scooter-Vespa.glb'
 import vanFile from '../L300-Starwagon.glb'
 import {fleet,fleetNames} from './bussid.js'
@@ -9,7 +9,7 @@ import {el,icon} from './controls.js'
 
 let scooter
 export function vespa(){
- scooter??=new GLTFLoader().parseAsync(vespaFile.slice().buffer,'').then(({scene})=>{
+ scooter??=loadModel(vespaFile).then(({scene})=>{
  scene.traverse(m=>{
  if(!m.isMesh)return
  m.castShadow=m.receiveShadow=true
@@ -24,7 +24,7 @@ export function vespa(){
 
 let van
 export function omprengan(){
- van??=new GLTFLoader().parseAsync(vanFile.slice().buffer,'').then(gltf=>gltf.scene)
+ van??=loadModel(vanFile).then(gltf=>gltf.scene)
  return van.then(m=>m.clone())
 }
 

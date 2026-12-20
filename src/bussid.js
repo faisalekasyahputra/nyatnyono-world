@@ -1,12 +1,12 @@
 import * as T from 'three'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {loadModel} from './load-model.js'
 import file from '../BUSSID-Nyatnyono.glb'
 
 // Offline assembly and credit information live in qa/import-bussid.mjs and LICENSES.txt.
 export const fleetNames=['Semangat Laju','Maju Terus','Cahaya Malam','Pulang Pergi','Doa Mertua','Bintang Raya','TransJakarta','Tangki cokelat','Bak merah','Tangki biru','Bak biru','Bak hitam','Tronton','Kontainer']
 let ready
 export function fleet(){
- ready??=new GLTFLoader().parseAsync(file.slice().buffer,'').then(({scene})=>{
+ ready??=loadModel(file).then(({scene})=>{
  if(scene.children.length!==fleetNames.length)throw Error('Koleksi kendaraan tidak lengkap')
  const materials=new Map()
  return scene.children.map((unit,i)=>{
