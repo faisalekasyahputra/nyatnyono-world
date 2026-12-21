@@ -33,7 +33,9 @@ try{
  await page.setViewportSize({width:390,height:844})
  await seek(161)
  await page.click('#speed');await page.click('#autoWalk')
- await page.waitForFunction(()=>document.querySelector('#remaining').textContent==='Tiba di makam')
+ // The automatic walk pauses by itself at the grave.
+ await page.waitForFunction(()=>document.querySelector('#autoWalk').getAttribute('aria-pressed')==='false')
+ assert.equal(await page.textContent('#roadname'),'Makam Syekh Hasan Munadi')
  await snap('jalan-ponsel')
  await page.click('#autoWalk');await page.waitForTimeout(1400);await page.click('#autoWalk')
  assert(+await page.inputValue('#distance')>166)

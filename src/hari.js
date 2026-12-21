@@ -40,26 +40,32 @@ export function cycle(scene,sun,sky,dome){
  }
 }
 
-// Adapt in small steps only after a sustained change in frame time.
-export function quality(renderer){
- let mode='Otomatis',factor=1,count=0,total=0
+// Adapt in small steps only after a sustained change in frame time. A slow device
+// first redraws its shadows every second or third frame, which nobody notices, and
+// only then gives up sharpness.
+export function quality(renderer,shadows=()=>{}){
+ let mode='Otomatis',factor=1,count=0,total=0,pace=1,beat=0
+ renderer.shadowMap.autoUpdate=false
  function resize(){
   const ratio=Math.min(devicePixelRatio,1.55,Math.sqrt(2150000/(innerWidth*innerHeight)))
   renderer.setPixelRatio(ratio*factor)
   renderer.setSize(innerWidth,innerHeight,false)
  }
  function set(next){
-  mode=next;count=total=0
+  mode=next;count=total=0;pace=1
   factor=mode==='Hemat'?.69:1
-  renderer.shadowMap.enabled=mode!=='Hemat'
+  shadows(mode!=='Hemat')
   resize()
  }
  function sample(dt){
+  if(beat++%pace===0)renderer.shadowMap.needsUpdate=true
   if(mode!=='Otomatis')return
   count++;total+=dt
   if(total<2.5)return
   const fps=count/total
-  const next=T.MathUtils.clamp(factor+(fps<32?-.1:fps>54?.05:0),.65,1)
+  const next=T.MathUtils.clamp(factor+(fps<32&&pace===3?-.1:fps>54?.05:0),.65,1)
+  if(fps<50)pace=Math.min(3,pace+1)
+  else if(fps>75)pace=Math.max(1,pace-1)
   if(Math.abs(next-factor)>.01){factor=next;resize()}
   count=total=0
  }

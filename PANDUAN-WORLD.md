@@ -25,7 +25,8 @@ Tekan **V** atau ketuk ikon kamera untuk beralih antara tampilan belakang, mata 
 | Menu | Penggunaan |
 | --- | --- |
 | **Peta** atau M | Buka peta tanpa memindahkan avatar. Bisa juga mengetuk peta kecil. |
-| **Tujuan** | Pilih **Situs** untuk ke kantor, terminal, gapura, Toko Umi atau tempat ziarah. Buka **Dusun** untuk 13 dusun desa dan **Sekitar** untuk empat permukiman lain. Gunakan menu ini jika tersangkut di gang sempit. Batas bangunan dan elevasi bersifat perkiraan. |
+| **Tujuan** | Pilih **Situs** untuk ke kantor, terminal, gapura, Toko Umi atau tempat ziarah. Buka **Dusun** untuk 13 dusun desa dan **Sekitar** untuk empat permukiman lain. Batas bangunan dan elevasi bersifat perkiraan. |
+| **Pengaturan** atau Esc | Jeda permainan, lalu atur grafis, suara, kontrol dan kepadatan lalu lintas. Tab **Tombol** memuat semua tombol. Pilih **Kembali ke jalan terdekat** jika avatar atau kendaraan tersangkut. |
 | **Jelajah** | Pilih **Kamera** untuk beralih sudut pandang. Gunakan **Arah kamera** untuk berganti antara mengikuti gerak avatar dan kamera bebas. Menu ini juga memuat **Toko Umi**, **Peta 3D**, **Garasi 3D** dan **Layar pembuka**. Di sekitar kantor dan toko tersedia **Street View** untuk membandingkan dengan panorama Google secara daring. |
 | **Warga** | Pilih **Avatar** untuk berganti warna pakaian, **Rumah saya** untuk melihat pengajuan atau **Tandai rumah di sini** saat berada di luar area kantor. |
 
@@ -107,10 +108,11 @@ Gunakan profil browser dan alamat permainan yang sama. Database IndexedDB `nyatn
 
 - **Motor**. Benturan langsung sekitar 32 km/jam terhadap penghalang diam bisa menjatuhkan pengendara dan pembonceng. Serempetan pada kecepatan yang sama bisa lebih ringan. Kamera berpindah ke luar dan kontrol berkendara berhenti selama sekitar empat detik. Setelah bangun, tekan **T** atau ketuk **Motor** untuk naik lagi.
 - **L300, bus dan truk**. Panel berubah bentuk di sekitar titik benturan. Besar penyok mengikuti kekuatan benturan. Putar kamera untuk melihat kerusakan. Kendaraan menyimpan sampai tujuh penyok selama sesi bermain. Muat ulang halaman untuk kembali ke kondisi awal. Batas tabrakan tetap mengikuti ukuran asli kendaraan.
+- **Bersenggolan**. Kendaraan yang bersentuhan selalu bisa menjauh atau menyusuri kendaraan lain. Jika terjepit dari depan dan belakang, tunggu lalu lintas bergerak atau pilih **Kembali ke jalan terdekat** di menu jeda.
 - **Suara**. Pilih **Jelajah**, lalu **Suara benturan** untuk mengaktifkan atau mematikan efek. Pilihan tersimpan di browser. Suara baru bisa diputar setelah kamu mengetuk layar atau menekan tombol.
 - [Contoh BeAT menabrak L300](Tabrakan-BeAT.mp4) direkam dari simulasi dengan posisi awal yang disiapkan untuk pengujian.
 
-Untuk langsung naik di Jl. Hasan Munadi dekat Toko Umi, buka [Vespa](World.html#naik-vespa) atau [Honda BeAT](World.html#naik-beat). Di lokasi lain, tekan **B** atau buka **Jelajah**, pilih **Pilih kendaraan**, pilih motor di garasi lalu **Kendarai**. Di area Balai Desa motor disiapkan di jalan depan kantor. Jika tempatnya terlalu sempit, berjalanlah ke area terbuka.
+Untuk langsung naik di Jl. Hasan Munadi dekat Toko Umi, buka [Vespa](World.html#naik-vespa) atau [Honda BeAT](World.html#naik-beat). Di lokasi lain, tekan **B** atau buka **Jelajah**, pilih **Pilih kendaraan**, pilih motor di garasi lalu **Kendarai**. Di area Balai Desa motor menunggu di tepi jalan depan pangkalan ojek, L300 di samping kantor, dan bus di pelataran terminal. Semuanya menghadap jalan yang kosong. Jika tempatnya terlalu sempit, berjalanlah ke area terbuka.
 
 | Aksi | Keyboard | Layar sentuh |
 | --- | --- | --- |

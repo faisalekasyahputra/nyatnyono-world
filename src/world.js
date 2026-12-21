@@ -17,9 +17,16 @@ import {scooters} from './scooters.js'
 import {footsteps} from './pov.js'
 import {T,scene,group,V,PI,cos,sin,batch,animate,mesh,texture} from './kit.js'
 import {buildGeo,elevation,data,updateStreets} from './geo.js'
+import {polygon,trunk,collect,blocked,screens,obstacle} from './halang.js'
+import {forest} from './pohon.js'
+import {settings,setSetting,onSetting} from './setelan.js'
+import {nearestRoad} from './tapak.js'
+import {streetLamps,headlamp} from './lampu.js'
+import {edgeDistance} from './coast.js'
 import {mainTraffic} from './traffic.js'
 import {villageTraffic} from './lalu-lintas.js'
 import {tokoHit} from './umi.js'
+import {bayAt} from './cars.js'
 import {balai,person,hall,outside,inside,floor,model} from './warga.js'
 import {registration,el,local,reachable} from './registry-ui.js'
 import {profiler} from '../qa/profile.mjs'
@@ -32,67 +39,17 @@ const view=el('view'),panel=el('panel')
 el('storage').textContent=document.body.hasAttribute('data-server')?'SQLite lokal':'Mode mandiri'
 const renderer=new T.WebGLRenderer({canvas:view,antialias:true,powerPreference:'high-performance'})
 const camera=new T.PerspectiveCamera(57,1,.065,760)
-const graphics=quality(renderer)
+// Dropping the caster updates every material. Switching the whole shadow map
+// off would leave the last shadows frozen on the ground.
+let shade=true
+const graphics=quality(renderer,on=>{shade=on;if(sun)sun.castShadow=on&&settings.bayangan})
+var sun
 let story
 function resize(){
  graphics.resize();camera.aspect=innerWidth/innerHeight
  camera.fov=camera.aspect<1?71:56;camera.updateProjectionMatrix()
 }
 resize();window.addEventListener('resize',resize)
-// Keep actual rendered footprints in a spatial grid, including custom village structures.
-const grid=new Map(),cell=x=>Math.floor(x/20),key=(x,z)=>x*1000+z
-function polygon(p){
- const xx=p.map(a=>a[0]),zz=p.map(a=>a[1])
- const left=Math.min(...xx),right=Math.max(...xx),top=Math.min(...zz),bottom=Math.max(...zz)
- for(let i=cell(left-4);i<=cell(right+4);i++)for(let j=cell(top-4);j<=cell(bottom+4);j++){
- const id=key(i,j)
- if(!grid.has(id))grid.set(id,[])
- grid.get(id).push({left,right,top,bottom,p})
- }
-}
-function trunk(x,z,r){
- const points=[]
- for(let i=0;i<8;i++){
-  const a=PI*.25*i
-  points.push([x+Math.sin(a)*r,z+Math.cos(a)*r])
- }
- polygon(points)
-}
-function collect(root){
- root.updateMatrixWorld()
- root.traverse(m=>{
- if(!m.isMesh)return
- if(m.geometry.type==='CylinderGeometry'&&m.scale.y>=1.45&&m.scale.x>=.048){
-  const center=m.getWorldPosition(V()),axis=V(0,1,0).transformDirection(m.matrixWorld)
-  if(Math.abs(axis.y)<.93)return
-  const base=elevation(center.x,center.z)
-  if(center.y-m.scale.y*.5>base+1.25||center.y+m.scale.y*.5<base+.53)return
-  const h=(base+.65-center.y)/axis.y
-  trunk(center.x+h*axis.x,center.z+h*axis.z,m.scale.x)
-  return
- }
- if(m.geometry.type!=='BoxGeometry'||m.scale.y<1.18||Math.max(m.scale.x,m.scale.z)<.7)return
- const pos=m.getWorldPosition(V()),base=elevation(pos.x,pos.z)
- if(pos.y-m.scale.y/2>base+1.55||pos.y+m.scale.y/2<base+.52)return
- polygon([[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(([x,z])=>{
- const v=V(x,0,z).applyMatrix4(m.matrixWorld);return [v.x,v.z]
- }))
- })
-}
-function blocked(x,z,r=.33){
- for(const {left,right,top,bottom,p} of grid.get(key(cell(x),cell(z)))||[]){
- if(x<left-r||x>right+r||z<top-r||z>bottom+r)continue
- let within=false
- for(let i=0,j=p.length-1;i<p.length;j=i++){
- const [a,b]=p[j],[c,d]=p[i],u=c-a,v=d-b
- const t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v||1),0,1)
- if((x-a-t*u)**2+(z-b-t*v)**2<=r*r)return true
- if((b>z)!==(d>z)&&x<a+u*(z-b)/v)within=!within
- }
- if(within)return true
- }
- return false
-}
 function roomHit(x,z){
  const p=inside(x,z),a=Math.abs(p.x),b=p.z
  if(a>12||b>12||b< -5.7)return false
@@ -104,16 +61,19 @@ function roomHit(x,z){
  if((Math.abs(a-2.18)<.55||Math.abs(p.x+8.04)<.56)&&Math.abs(b-5.25)<.54)return true
  return false
 }
-buildGeo({polygon,collect,trunk});batch(undefined,scene,425)
+buildGeo({polygon,collect,coast:true});batch(undefined,scene,425)
 const clerk=balai(collect),actor=person(scene)
+const woods=forest({renderer,coast:true,occupied:(x,z,r)=>bayAt(x,z,r)||blocked(x,z,r)||tokoHit(x,z)||martHit(x,z)||roomHit(x,z),trunk,elevation,mode:()=>graphics.mode})
 actor.pivot.life={}
 clerk.pivot.life=clerkLife
-const steps=footsteps(actor.shirt)
-const sun=new T.DirectionalLight(0xffe5bd,2.03)
+const lamps=streetLamps({trunk,occupied:(x,z,r)=>woods.trodden(x,z,1.05)||bayAt(x,z,r)||blocked(x,z,r)||tokoHit(x,z)||martHit(x,z)||roomHit(x,z),keep:(x,z)=>edgeDistance(x,z)<0})
+const beam=headlamp()
+const steps=footsteps(actor.shirt,()=>settings.goyang)
+sun=new T.DirectionalLight(0xffe5bd,2.03)
 const sky=new T.HemisphereLight(0xe8f8ff,0xffdeb9,1.78)
 scene.add(sun,sun.target,sky)
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
-sun.castShadow=true;sun.shadow.mapSize.set(1536,1536)
+sun.shadow.mapSize.set(1536,1536)
 Object.assign(sun.shadow.camera,{top:21,bottom:-21,left:-21,right:21,near:1,far:110})
 sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;sun.shadow.bias=-.00017
 scene.fog=new T.FogExp2(0xc7e0de,.0038)
@@ -129,7 +89,7 @@ const shadow=mesh(scene,new T.PlaneGeometry(1.25,.78),new T.MeshBasicMaterial({t
 })}))
 shadow.rotation.x=-PI/2;shadow.castShadow=false
 const position=outside(0,14.8)
-const motion=locomotion({position,canStep:(x,z)=>!hit(x,z)&&!rides.occupied({x,z})&&Math.abs(floor(x,z)-floor(position.x,position.z))<.47})
+const motion=locomotion({position,canStep:(x,z)=>!hit(x,z,false)&&!rides.occupied({x,z})&&Math.abs(floor(x,z)-floor(position.x,position.z))<.47})
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let routeYaw=null
 let lift=0,rise=0,settle=0
@@ -150,7 +110,7 @@ function update(rows){
  const mapped=tokoHit(x,z)||blocked(x,z,3.6)||Array.from(models.values()).some(m=>!m.mapped&&Math.abs(x-m.x)<6.5&&Math.abs(z-m.z)<6.5)||Math.abs(p.x)<13&&Math.abs(p.z)<12||nearRoad(x,z)
  models.set(k,{x,z,mapped,node:model(row,x,z,mapped)})
  }
- if(hit(position.x,position.z))go({...position})
+ if(hit(position.x,position.z,false))go({...position})
 }
 function identity(h){return [h.lat,h.lon,h.status,h.warna,h.lantai].join('/')}
 function nearRoad(x,z){
@@ -161,11 +121,15 @@ function nearRoad(x,z){
  }
  return false
 }
-function hit(x,z){
- if(martHit(x,z)||!onLand(x,z)||tokoHit(x,z)||roomHit(x,z)||blocked(x,z))return true
+// soft=false lets the player onto verandas. Everyone else walks around them.
+function hit(x,z,soft=true){
+ if(martHit(x,z)||!onLand(x,z)||tokoHit(x,z)||roomHit(x,z)||blocked(x,z,.33,soft))return true
  for(const m of models.values())if(!m.mapped&&Math.abs(x-m.x)<3.33&&Math.abs(z-m.z)<3.33)return true
  return false
 }
+const sight=(x,z,soft=true)=>martHit(x,z)||!onLand(x,z)||tokoHit(x,z)||roomHit(x,z)||screens(x,z,soft)
+// Roofs reach about a metre beyond the walls. Above head height they hide the player.
+const eaves=(x,z)=>{const p=inside(x,z);return Math.abs(p.x)<9.6&&p.z<6.8&&p.z>-6||!!obstacle(x,z,1.05,false,.5)}
 function clear(){
  motion.reset();lookSpeed=0
  if(document.pointerLockElement===view)document.exitPointerLock()
@@ -207,7 +171,7 @@ function atDesk(){
  const {x,z}=inside(position.x,position.z)
  return Math.abs(x)<1.11&&z<1.24&&z>=.17
 }
-const rides=scooters({camera,actor,position,hit,clear,shadow,onFoot(a){
+const rides=scooters({camera,actor,position,hit,sight,eaves,clear,shadow,onFoot(a){
  clear();streetCam(false);yaw=a+PI;pitch=.04;facing=a;distance=4.45;groundY=undefined;arm=0;lastAction=''
 }})
 mainTraffic(elevation,position,rides.fleet)
@@ -239,8 +203,14 @@ function setFollow(b){
  el('followCam').textContent=follow?'Arah kamera · Otomatis':'Arah kamera · Bebas'
  el('followCam').setAttribute('aria-pressed',follow)
 }
-setFollow(true)
-el('followCam').onclick=()=>{setFollow(!follow);rides.notice(el('followCam').textContent)}
+el('followCam').onclick=()=>{setSetting('ikut',!follow);rides.notice(el('followCam').textContent)}
+onSetting(name=>{
+ if(!name||name==='grafis')graphics.set(settings.grafis)
+ sun.castShadow=shade&&settings.bayangan
+ if(follow!==settings.ikut||!name)setFollow(settings.ikut)
+ el('fps').hidden=!settings.fps
+ document.body.classList.toggle('quietKeys',!settings.petunjuk)
+})
 streetCam(false)
 function shop(index){
  const [,p,a]=shopPoints[index];warp(p,a);streetCam(true);panorama=true;pitch=[-.052,.023,-.032,-.021][index];Array.from(el("angles").children).forEach((b,k)=>b.setAttribute("aria-pressed",k===index))
@@ -306,7 +276,17 @@ const mapUI=atlas({position,clear,rides,hit,records:()=>records,faceRoute(p){
  panorama=false;motion.reset()
  routeYaw=Math.atan2(position.x-p.x,position.z-p.z)
 }})
-story=perjalanan({camera,rides,position,mapUI,show,choice,warp,clear,buy,hit,graphics,getYaw:()=>yaw,shirt:actor.shirt})
+// Put a stuck player back on open tarmac, facing along the street.
+function unstick(){
+ if(story?.indoors)return rides.notice('Pilih Keluar ke jalan di menu Perjalanan')
+ const p={...position}
+ for(let r=0;r<140;r+=2)for(let i=0;i<(r?14:1);i++){
+  const a=i*PI/7,road=nearestRoad(p.x+sin(a)*r,p.z+cos(a)*r,30)
+  if(!road||road.s.half<1.4||hit(road.x,road.z)||rides.occupied(road)||![0,1,2,3,4,5].every(k=>!hit(road.x+sin(k*PI/3),road.z+cos(k*PI/3))))continue
+  warp({x:road.x,z:road.z},Math.atan2(-road.s.dx,-road.s.dz));rides.notice('Kembali ke jalan');return
+ }
+}
+story=perjalanan({camera,rides,position,mapUI,show,close,choice,warp,unstick,clear,buy,hit:(x,z)=>hit(x,z,false),getYaw:()=>yaw,shirt:actor.shirt})
 story.start()
 const eventPreview=previewEvent(location.hash)
 if(eventPreview){
@@ -377,6 +357,8 @@ function leap(){
 el('leap').onclick=leap
 el('run').onclick=()=>{fast=!fast;el('run').setAttribute('aria-pressed',fast)}
 function look(dx,dy){
+ const k=settings.kamera/100
+ dx*=k;dy*=settings.balik?-k:k
  if(story.indoors)return story.look(dx,dy)
  routeYaw=null
  if(rides.active)return rides.orbit(dx,dy)
@@ -405,6 +387,7 @@ const controls={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowRight:'KeyD',ArrowLeft:'Key
 window.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey)return
  const code=controls[e.code]||e.code
+ if(code==='Escape'&&!e.repeat&&!story.loading){e.preventDefault();return story.pause()}
  if(code==='KeyJ'&&!e.repeat)story.menu()
  if(story.indoors&&['KeyG','KeyV','KeyT','KeyB','KeyC','Space'].includes(code))return
  if(code==='KeyG'&&!e.repeat)village.greet()
@@ -444,7 +427,7 @@ function draw(){
  renderer.render(scene,camera)
  if(street&&!panorama&&!rides.active)steps.draw(renderer,camera)
 }
-let last=performance.now(),tick=0,radarTime=0
+let last=performance.now(),tick=0,radarTime=0,beats=0,beatTime=0
 function nextFrame(){
  if(!tick++){el('loading').remove();performance.mark('world-ready')}
  requestAnimationFrame(frame)
@@ -460,6 +443,7 @@ function frame(now){
  const dt=clamp((now-last)/1000,.0001,.1);last=now
  if(document.hidden||((panel.open||el('shortcuts').open||el('garage').open||mapUI.open)&&tick>1)){meter?.pause();requestAnimationFrame(frame);return}
  clock+=dt
+ if(settings.fps){beats++;if(now-beatTime>500){el('fps').textContent=Math.round(beats*1000/(now-beatTime))+' FPS';beats=0;beatTime=now}}
  story.tick(dt)
  if(el('welcome').open&&selectedPoint?.distance!==gateway().distance)gateView()
  const turn=keys.has('KeyR')-keys.has('KeyQ')
@@ -503,7 +487,7 @@ function frame(now){
  let radius=goal
  for(let d=.24;d<=goal+.12;d+=.12){
   const cx=x+dx*d,cz=z+dz*d
-  if(hit(cx,cz)||rides.blocksView({x:cx,z:cz})||floor(cx,cz)>target+d*dy-.18){radius=Math.max(.15,d-.21);break}
+  if(sight(cx,cz,false)||rides.blocksView({x:cx,z:cz})||floor(cx,cz)>target+d*dy-.18){radius=Math.max(.15,d-.21);break}
  }
  arm=arm?Math.min(radius,arm+(radius-arm)*smooth):radius
  actor.pivot.visible=arm>1.04
@@ -515,7 +499,7 @@ function frame(now){
  if(street&&speed>.01)panorama=false
  const atBus=selectedPoint?.id==='bus'&&hypot(x-selectedPoint.x,z-selectedPoint.z)<2
  const fov=atBus&&camera.aspect<1?(street?108:88):panorama?(camera.aspect<1?85:x>179&&z> -118?67:58):camera.aspect<1?71:street?65:56
- const wanted=fov+(reduced.matches||panorama?0:clamp(speed-2.25,0,4))
+ const wanted=fov+(panorama||atBus?0:settings.pandang)+(reduced.matches||!settings.goyang||panorama?0:clamp(speed-2.25,0,4))
  if(Math.abs(camera.fov-wanted)>.02){camera.fov+=(wanted-camera.fov)*smooth;camera.updateProjectionMatrix()}
  document.body.classList.toggle('panorama',panorama)
  if(street){
@@ -543,7 +527,8 @@ function frame(now){
  }
  }
  dome.position.copy(camera.position)
- daylight(story.state.minutes,x,y,z)
+ const light=daylight(story.state.minutes,x,y,z)
+ beam(rides.vehicleBody,1-T.MathUtils.smoothstep(light,.18,.62))
  updateStreets(x,z,14)
  for(const fn of animate)fn(clock,camera)
  village.frame(clock)
@@ -581,4 +566,9 @@ function frame(now){
  if(QA)window.worldRide={position:{x,z},phase:rides.phase,pov:rides.pov,progress:rides.progress,vehicle:rides.name,yaw,facing,mode,speed,arm,lift}
  nextFrame()
 }
-requestAnimationFrame(frame)
+// Let the driver build all shaders side by side before the first picture.
+renderer.debug.checkShaderErrors=location.search.includes('shader')
+camera.position.set(position.x,floor(position.x,position.z)+2.2,position.z)
+camera.updateMatrixWorld();daylight(story.state.minutes,position.x,floor(position.x,position.z),position.z)
+for(const fn of animate)fn(0,camera)
+renderer.compileAsync(scene,camera).catch(()=>{}).then(()=>requestAnimationFrame(frame))

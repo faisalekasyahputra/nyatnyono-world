@@ -96,7 +96,7 @@ function arms(shirt){
  }}
 }
 
-export function footsteps(shirt=new T.MeshLambertMaterial({color:0x187968})){
+export function footsteps(shirt=new T.MeshLambertMaterial({color:0x187968}),sway=()=>true){
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  const cycle=strideCycle()
  let phase=0,mix=0,run=0,lastY=null,model
@@ -109,7 +109,7 @@ export function footsteps(shirt=new T.MeshLambertMaterial({color:0x187968})){
  const y=camera.position.y
  lastY=lastY===null||Math.abs(lastY-y)>1.2?y:T.MathUtils.lerp(lastY,y,1-Math.exp(-dt*16))
  camera.position.y=lastY
- if(reduce.matches||mix<.015)return
+ if(reduce.matches||!sway()||mix<.015)return
  const amp=mix*(1+.37*run)
  camera.position.y-=.022*cos(phase*2)*amp
  camera.translateX(.019*sin(phase)*amp)

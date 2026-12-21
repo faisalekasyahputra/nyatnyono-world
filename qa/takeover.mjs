@@ -11,7 +11,7 @@ const buildResult=await build({entryPoints:['src/world.js'],bundle:true,loader:{
  api.onLoad({filter:/scooters\.js$/},({path})=>({contents:readFileSync(path,'utf8').replace('return {fleet,drawMirror',`
  window.vehicles=()=>cars.map(b=>({kind:b.kind,x:b.x,z:b.z,speed:b.speed,ai:!!b.traffic,driver:b.staffed,
  count:b.people.count,entry:entry(b,hit,occupied)?.ground,fit:fits(b,b,hit,occupied)}))
- window.gotoBike=()=>{const b=bikes.find(b=>b.staffed);Object.assign(position,offset(b,-.81,0))}
+ window.gotoBike=()=>{const b=bikes.find(b=>b.staffed&&!b.traffic);Object.assign(position,offset(b,-.81,0))}
  window.gotoDoor=i=>{const b=cars[i];Object.assign(position,entry(b,hit,occupied)?.ground||doorPoint(b))}
  return {fleet,drawMirror`)}))
  }
@@ -33,14 +33,14 @@ try{
  console.table(fleet.map(({kind,driver,fit,entry,count})=>({kind,driver,fit,door:!!entry,count})))
  for(const test of ['bus','truck','l300','motor']){
   if(test==='motor')await page.evaluate(()=>gotoBike())
-  else if(test==='l300')await page.evaluate(()=>gotoDoor(vehicles().findIndex(b=>b.kind==='l300'&&b.driver)))
+  else if(test==='l300')await page.evaluate(()=>gotoDoor(vehicles().findIndex(b=>b.kind==='l300'&&b.driver&&!b.ai&&b.entry)))
   else if(test==='bus')await page.evaluate(()=>gotoDoor(vehicles().findIndex(b=>b.driver&&b.kind.startsWith('bus')&&b.fit&&b.entry)))
   else{
    await page.evaluate(()=>{const i=vehicles().findIndex(b=>b.kind==='l300'&&!b.driver&&b.x>190&&b.z>-180);gotoDoor(i)})
-   await page.waitForFunction(()=>vehicles().some(b=>b.ai&&b.entry&&b.fit),null,{timeout:30000})
-   await page.evaluate(()=>gotoDoor(vehicles().findIndex(b=>b.ai&&b.entry&&b.fit)))
+   await page.waitForFunction(()=>vehicles().some(b=>b.ai&&b.kind.startsWith('truck')&&b.entry&&b.fit),null,{timeout:30000})
+   await page.evaluate(()=>gotoDoor(vehicles().findIndex(b=>b.ai&&b.kind.startsWith('truck')&&b.entry&&b.fit)))
   }
-  await page.waitForFunction(t=>document.querySelector('#action').textContent.includes('Rebut')&&document.querySelector('#action').textContent.toLowerCase().includes(t==='truck'?'truk':t==='motor'?'beat':t),test,{timeout:8000})
+  await page.waitForFunction(t=>document.querySelector('#action').textContent.includes('Rebut')&&document.querySelector('#action').textContent.toLowerCase().includes(t==='truck'?'truk':t==='motor'?'rebut':t),test,{timeout:8000})
   await snap(test+'-offer')
   await page.keyboard.press('e')
   await page.waitForFunction(()=>worldRide.phase==='take')

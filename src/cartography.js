@@ -1,4 +1,5 @@
 import {data} from './geo.js'
+import {roofs} from './tapak.js'
 import {coastContour,villageOutline} from './coast.js'
 import {local} from './registry-ui.js'
 
@@ -16,7 +17,7 @@ function features(list){
   return {type,path:pathOf(p),l:Math.min(...x),r:Math.max(...x),t:Math.min(...z),b:Math.max(...z)}
  })
 }
-const areas=features(data.areas),houses=features(data.buildings.map(([i,p])=>[i,'roof',p])),roads=features(data.ways)
+const areas=features(data.areas),houses=features(roofs.map(([i,p])=>[i,'roof',[...p,p[0]]])),roads=features(data.ways)
 const widths={tertiary:6.5,residential:4.3,unclassified:4.4,service:3,living_street:3.2,stream:3,river:6}
 const pi=Math.PI
 export function paint({canvas,center,scale,position,yaw,points,trail,goal,records,mini=false}){

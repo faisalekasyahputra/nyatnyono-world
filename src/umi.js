@@ -67,6 +67,8 @@ function signage(g){
  lettering(c,'KARYA NYATANYA',650,197,309,27,'white')
  }),0,2.136,0,2.57,1.024)
  label(stand,['POSKO','❮'],.37,.29,.099,.345,.232,'#f9f6e8','#192754')
+ // Two brackets hold the board on the pole.
+ for(const y of [.21,.37])rod(stand,iron,[0,y,.06],[.24,y,.06],.013)
 }
 function house(g){
  const bricks=painted(768,448,c=>{
@@ -306,7 +308,7 @@ export function storefront(g){
 export function crossroads(collect){
  const root=new T.Group(),g=group(root,umi.x,umi.y,umi.z)
  storefront(g)
- const pos=group(root,191.59,elevation(191.59,-129),-129,-2.743)
+ const pos=group(root,192.245,elevation(192.245,-128.73),-128.73,-2.743)
  box(pos,0xe4c18a,0,.888,-1.334,5.73,3.86,.17)
  box(pos,ceramic("#efe4d4","#d5c6ae",12,6),0,-.679,0,5.72,1.446,3.05)
  box(pos,0x6fb27d,0,2.74,0,6.159,.157,3.66).rotation.x=.07
@@ -333,6 +335,8 @@ export function crossroads(collect){
  box(pos,rock,0,1.217,-3.603,5.693,3.161,4.433)
  box(pos,metal,0,2.825,-3.255,6.15,.122,5.922).rotation.x=-.063
  for(let j=0;j<2;j++)box(pos,0x615963,2.865,1.468,-2.37-j*1.852,.064,.744,.527)
+ // Exact outline of the shelter: you can walk in under its roof.
+ collect?.(pos)
  neighborhood(root,collect)
  batch(root,scene,80)
 }
@@ -341,11 +345,11 @@ export function atUmiDoor({x,z}){
  return x>=umi.x-1.01&&x<=umi.x+.23&&Math.abs(z-umiDoor.z)<.639
 }
 export function tokoHit(x,z){
- if(x>187.1&&x<196.12&&z> -130.72&&z< -122.06)return true
  const u=x-179,v=z+129
  if(u< -16.3&&u> -23.4&&v>-.95&&v<3.32)return true
  if(u>2||u< -22.8||v<(u< -1?-.04:-.22)||v>8.165)return false
- if(v>2.411&&u<.057||v>2.45&&Math.abs(u-1.117)<.361)return true
+ // The terrace wall ends at the last pillar, 7.1 m along the side street.
+ if(v>2.411&&u<.057||v>2.45&&v<7.16&&Math.abs(u-1.117)<.34)return true
  if(v<.531&&u>=-9.91&&u<1.415||v>.338&&u<-9.91)return true
  return u< -1.014
 }

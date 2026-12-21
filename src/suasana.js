@@ -4,9 +4,10 @@ import ayam from './audio/ayam.bin'
 import burung from './audio/burung.bin'
 import motor from './audio/motor.bin'
 import malam from './audio/malam.bin'
+import {settings,onSetting,volume} from './setelan.js'
 
 export function suasana(){
- let ctx,loading,lastCrow=-Infinity,enabled=true,daybreak=false
+ let ctx,loading,lastCrow=-Infinity,enabled=settings.suara,daybreak=false
  const sounds={},loops={}
  function play(name,loop,volume){
   const source=ctx.createBufferSource(),gain=ctx.createGain()
@@ -38,20 +39,23 @@ export function suasana(){
   const dawn=minutes>=290&&minutes<445
   if(!dawn)daybreak=false
   if(!enabled||!ctx||ctx.state!=='running')return
-  const t=ctx.currentTime
+  // 80% master at full channel level equals the original mix.
+  const t=ctx.currentTime,nature=volume('alam')*1.25,engine=volume('mesin')*1.25
   if(dawn&&sounds.ayam&&(!daybreak||t-lastCrow>84)){
-   play('ayam',false,indoors?.32:.25);lastCrow=t;daybreak=true
+   play('ayam',false,(indoors?.32:.25)*nature);lastCrow=t;daybreak=true
   }
   const light=Math.min(1,Math.max(0,Math.min(minutes-265,1130-minutes)/62))
   const air=indoors?.65:bike?.42:1
-  loops.burung?.gain.setTargetAtTime(air*light*(minutes<530?.52:.22),t,.55)
-  loops.malam?.gain.setTargetAtTime(air*(1-light)*.13,t,.7)
-  loops.motor?.gain.setTargetAtTime(bike?.145:0,t,.12)
+  loops.burung?.gain.setTargetAtTime(air*light*(minutes<530?.52:.22)*nature,t,.55)
+  loops.malam?.gain.setTargetAtTime(air*(1-light)*.13*nature,t,.7)
+  loops.motor?.gain.setTargetAtTime(bike?.145*engine:0,t,.12)
   if(bike)loops.motor?.source.playbackRate.setTargetAtTime(.82+Math.min(1.25,Math.abs(bike.speed)*.074),t,.16)
  }
- return {update,wake(){daybreak=false},set(on,gesture=false){
-  enabled=on
-  if(!on)ctx?.suspend()
-  else if(ctx||gesture)unlock()
- }}
+ onSetting(()=>{
+  if(enabled===settings.suara)return
+  enabled=settings.suara
+  if(!enabled)ctx?.suspend()
+  else unlock()
+ })
+ return {update,wake(){daybreak=false}}
 }

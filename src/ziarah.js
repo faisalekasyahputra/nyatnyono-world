@@ -1,11 +1,12 @@
 import {resident} from './npc-memory.js'
+import {built,nearestRoad} from './tapak.js'
 import {archHeight,treads} from './tangga.js'
 import {bay,pedestrian} from './parking.js'
 import {villager} from './villager.js'
 import {terminal} from './terminal.js'
 import {motorMerah} from './motor.js'
 import {userGate} from './gapura.js'
-import {T,V,C,scene,group,mesh,box,blob,pole,rod,texture,Patch,rand,pick,PI,tau,cos,sin,max,min,animate,batch} from './kit.js'
+import {T,V,C,scene,group,mesh,box,blob,pole,rod,texture,Patch,rand,pick,PI,tau,cos,sin,max,min,animate,batch,lantern} from './kit.js'
 import {gatePoint,gateYaw,approachRoute,eastStreet,journey,flights,stairRise,stairBase} from './lintasan.js'
 import asphalt from './materials/asphalt_02.jpg'
 import stone from './materials/japanese_stone_wall.jpg'
@@ -364,58 +365,7 @@ function homes(g,x,z,angle,y){
  box(m,grey,0,6.06,4.56,7.77,.112,2.82).rotation.x=.18
  box(m,rock,0,-3.09,3.97,7.18,6.43,2.09)
 }
-function landscaping(H){
- const leaf=texture(256,256,c=>{
- for(let i=0;i<1260;i++){
- const a=rand(0,tau),r=Math.sqrt(rand())*111,u=127+cos(a)*r,v=128+sin(a)*r
- c.fillStyle='hsl('+rand(78,127)+',39%,'+rand(17,51)+'%)'
- c.beginPath();c.ellipse(u,v,rand(4,11),rand(2.2,5.7),a,0,tau);c.fill()
- }
- })
- const foliage=new T.MeshLambertMaterial({map:leaf,alphaTest:.58,side:T.DoubleSide,color:0xc4ce9e})
- // Keep close leaf cards out of the chase camera without removing the roadside trees.
- foliage.onBeforeCompile=shader=>{
-  shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',`
-  diffuseColor.a*=smoothstep(2.6,5.3,length(vViewPosition));
-  #include <alphatest_fragment>`)
- }
- function tree(x,z,h){
- const g=group(root,x,H(x,z)-.25,z);rod(g,wood,[0,-.4,0],[.17,h*.8,0],h*.026)
- for(let i=0;i<11;i++){
- const a=i*2.4,u=h*rand(.04,.31),v=rand(.52,.92)*h,pt=[sin(a)*u,v,cos(a)*u]
- rod(g,wood,[0,h*.42,0],pt,.087)
- for(let k=0;k<7;k++){
- const s=h*rand(.23,.47)
- const m=mesh(g,panel,foliage,pt[0]+rand(-.92,.92),v+rand(-1,1),pt[2]+rand(-.92,.92),s,s,1)
- m.rotation.set(rand(-1.31,1.31),rand(0,PI),rand(0,PI))
- }
- }
- }
- for(const [x,z] of [[-51,-73],[-57,-68],[-37,-118],[-66,-108],[-87,-105],[-91,-88],[-79,-90],[-113,-100],[-138,-92],[-159,-96],[-169,-88],[-125,-55],[-245,-122],[-221,-132],[-229,-135],[-256,-160],[-268,-139],[-272,-150],[-237,-171],[-202,-175]])tree(x,z,rand(8,16))
- const route=approachRoute(H),alley=eastStreet(H)
- for(const s of [37,48,56,72,83,112,139,168,197,248,297,336,390,429,496,551,628,707,789,855,920,957,994,1071,1133,1174,1269,1311,1364,1433,1497,1563,1607,1680,1735,1802,1866,1921,1972,2009,2077,2140,2205,2260,2314,2384,2455,2502,2566,2617]){
- const {x,z}=route.at(s,(s%2?1:-1)*rand(6.7,9.7))
- tree(x,z,rand(6.8,11))
- }
- for(const [s,side] of [[37.68,-1],[88.68,1],[115.68,-1],[143.68,-1],[153.68,-1]]){
- const {x,z}=alley.at(s,side*rand(6.7,9.7))
- tree(x,z,rand(6.8,11))
- }
- for(const [x,z,h] of [[205,-135,9],[202,-129,8],[193,-166,14],[183,-178,15],[168,-166,18],[151,-153,16],[153,-122,8],[153,-117,11],[158,-109,8],[163,-101,13],[196,-122,9],[179,-95,13],[185,-92,15],[177,-89,11],[161,-92,13],[148,-126,12],[145,-145,8],[153,-145,12],[137,-132,9],[132,-122,11],[137,-117,9],[143,-107,12],[122,-108,17],[177,-82,16],[167,-84,11],[153,-117,7]])tree(x,z,h)
- for(let j=0;j<18;j++)tree(-160+rand(-16,4),-71+rand(-18,15),rand(9,21))
- for(let j=0;j<13;j++)tree(-91+rand(-10,10),-97+rand(-14,8),rand(10,21))
- for(let j=0;j<8;j++)tree(-8+rand(-1.7,1.7),-95+j*4,rand(5,9))
- for(let j=0;j<7;j++)tree(-42-j*4,-111+j*1.08,rand(9,14))
- for(let j=0;j<10;j++)tree(-218+rand(-8,4),-120+rand(-10,6),rand(7,13))
- for(let j=0;j<12;j++)tree(-265+rand(-15,1),-147+rand(-13,18),rand(7,16))
- // Vegetated edge at the far end of the pilgrim parking area.
- for(let i=0;i<18;i++){
- const u=-94-4*Math.sin(i*4.2),v=-11+2.23*i
- tree(202.9+.8162*u-.5778*v,-249.6+.5778*u+.8162*v,rand(9,19))
- }
- for(let i=0;i<9;i++)tree(150+4.9*i,-304+3.45*i,rand(8,15))
-}
-export function ziarah(H,collect){
+export function ziarah(H,{collect,world}){
  mosque();spring();shrine()
  const gate=group(root,-69,H(-69,-76),-76,2.11)
  gateway(gate)
@@ -443,8 +393,8 @@ export function ziarah(H,collect){
  for(let j=0;j<2;j++)homes(gate,-10.9,-11-j*8,PI/2,1.49+j*1.31)
  const homesGroup=group(root,-35,4.55,-85,PI)
  for(let j=0;j<3;j++)homes(homesGroup,12.5+j*7.7,18-j*4.35,PI+.51,H(-47.5-j*7.7,-103+j*4.35)-4.55)
- scooter(homesGroup,10,.05,9,.21,0x183553)
- scooter(homesGroup,11.76,.05,9.6,-.5,0x292b2b)
+ scooter(homesGroup,10.5,.05,10.4,.21,0x183553)
+ scooter(homesGroup,11.9,.05,9.8,-.1,0x292b2b)
  const pts=[[-19,-120],[-36,-103],[-57,-92],[-73,-82],[-103,-55]]
  let last
  for(const [x,z] of pts){
@@ -456,12 +406,12 @@ export function ziarah(H,collect){
  }
  last=point
  }
- landscaping(H)
  visitors(H)
+ plots(H)
  surroundings(H)
  procession(H)
- terminal(root,H,label,hip,{pilgrim,contact,scooter,collect,batch})
- if(collect)collect(root)
+ terminal(root,H,label,hip,{pilgrim,contact,scooter,world,batch})
+ collect(root)
  batch(root,scene,90)
 }
 
@@ -524,15 +474,20 @@ function visitors(H){
 
 export {wood,board,white,slate,rock,screen,contact,stars,label}
 
-// These nearby four-sided buildings follow the dimensions and azimuths of the OSM outlines.
-const customHomes=new Map([[1396579614,1],[1396579615,0],[1396579616,0],[1396579723,1],[1396579727,0]])
-export function compound(id,p,H){
- if(!customHomes.has(id)||p.length!==4)return false
- const x=p.reduce((a,v)=>a+v[0],0)/4,z=p.reduce((a,v)=>a+v[1],0)/4
- const i=customHomes.get(id),[a,b]=p[i],[u,v]=p[(i+1)%4],[r,s]=p[(i+2)%4]
- const turn=Math.atan2(-(v-b),u-a)+PI
- annex(group(root,x,H(x,z),z,turn),Math.hypot(u-a,v-b),Math.hypot(u-r,v-s),id===1396579616?0xc8e2ba:0xf1e5ca,id%2===0)
- return true
+// Hand-built houses and stalls. Position, size and terrace come from the plan.
+function plots(H){
+ for(const {kind,x,z,turn,w,d,color,balcony,look} of built){
+  if(kind==='seberang')continue // built with the prayer-hall lane
+  if(kind==='susun'){
+   const u=x-.9*sin(turn),v=z-.9*cos(turn),home=group(root,u,H(x,z),v,turn)
+   homes(home,0,0,0,0)
+   for(const k of [-1,1]){
+    pole(home,teak,2.72*k,.42,4.94,.226,.56)
+    for(let j=0;j<8;j++)blob(home,0x467339,2.72*k+.23*sin(j),.77,4.94+.23*cos(j),.16,.325,.173).rotation.z=sin(j)
+   }
+  }else if(kind==='lapak')kiosk(group(root,x+sin(turn),H(x,z),z+cos(turn),turn),0,0,0,look)
+  else annex(group(root,x,H(x,z),z,turn),w,d,color,balcony)
+ }
 }
 function annex(g,w,d,col,balcony=false){
  const h=balcony?6.56:3.72,n=Math.max(2,Math.floor(w/3.35))
@@ -564,6 +519,22 @@ function annex(g,w,d,col,balcony=false){
  }
  }
  }
+ // Windows, plinth band and corner posts on both gable ends.
+ for(const s of [-1,1]){
+ const a=group(g,s*w/2,0,-.77,s*PI/2),D=d-1.54,m=Math.max(1,Math.floor(D/2.75))
+ box(a,grey,0,.78,.022,D,.72,.05);box(a,cream,0,1.17,.03,D,.07,.07)
+ for(const k of [-1,1])box(a,white,k*(D/2-.11),h/2,.02,.22,h,.06)
+ for(let l=0;l<=(balcony?1:0);l++){
+ if(l)box(a,white,0,3.41,.03,D,.17,.08)
+ for(let k=0;k<m;k++){
+ const unit=group(a,D*((k+.5)/m-.5),l*3.04,0)
+ box(unit,wood,0,2.03,.045,1.42,1.5,.1);box(unit,0x344248,0,2.04,.1,1.27,1.35,.04)
+ for(let i=-1;i<=1;i++)box(unit,cream,i*.32,2.04,.128,.045,1.35,.05)
+ box(unit,cream,0,2.43,.134,1.3,.05,.05);box(unit,cream,0,1.25,.12,1.56,.1,.26)
+ for(let i=-1;i<=1;i++)box(unit,0x423f34,i*.27,3.04,.02,.176,.136,.05)
+ }
+ }
+ }
  for(let i=0;i<=n;i++){
  const x=(w-.36)*(i/n-.5)
  box(g,white,x,h/2,d/2-.22,.208,h,.21)
@@ -578,10 +549,6 @@ function annex(g,w,d,col,balcony=false){
 }
 function surroundings(H){
  // Narrow residential edge to the east of the mosque and a low gallery along the lane.
- for(let j=0;j<3;j++){
- const z=-81.1+j*8.45,x=-14+j*.6
- homes(root,x,z,-1.65,H(x,z))
- }
  const gallery=group(root,-55,H(-55,-73),-73,-.045)
  annex(gallery,9.45,5.3,0xe3ebd9)
  const shrine=group(root,-144,21,-74,1.76)
@@ -675,27 +642,29 @@ function villagePortal(H){
  box(g,0xe0b658,4.24*side,y+.134,z,.31,.034,.559).rotation.x=slope
  if(j%23===0||j===3){
  if(!j)continue
- const lamp=group(g,3.77*side,y,z)
+ const lamp=group(g,4.16*side,y,z)
  pole(lamp,black,0,.38,0,.202,.62);pole(lamp,red,0,2.05,0,.081,3.5)
  for(let h of [.64,.78,3.56,3.72])pole(lamp,black,0,h,0,.15,.081)
  pole(lamp,cream,0,4.05,0,.164,.59)
  for(let k=0;k<6;k++)rod(lamp,red,[.14*sin(k*PI/3),3.71,.14*cos(k*PI/3)],[.234*sin(k*PI/3),4.37,.234*cos(k*PI/3)],.027)
  pole(lamp,red,0,4.44,0,.305,.23,true)
+ lantern(lamp,0,4.05,0,{pool:false})
  }
  }
  }
- for(let k=0;k<4;k++){
- const a=group(g,-8.5,ht(-8,-6-k*6),-6-k*6)
- pole(a,0x655241,0,4.23,0,.137,9.24)
- for(let j=0;j<11;j++){
- const r=group(a,0,8.64,0,j*2.4)
- for(let i=0;i<5;i++){
- const leaf=l=>[0,.39*l-.145*l*l,l*.612]
- rod(r,j%2?0x398740:0x486928,leaf(i),leaf(i+1),.125)
- for(let side of [-1,1])blob(r,0x3a693a,.167*side,leaf(i)[1]-.21,i*.612+.13,.326,.083,.64).rotation.z=-side*.62
+ // The palms beside the gate are planted in tanam.js, clear of the stream.
+}
+// Hand-placed walls, fences and posts follow one route, but side streets branch
+// off it. Nothing solid may stand on any mapped carriageway.
+const kerb=(x,z)=>nearestRoad(x,z,9)?.gap??9
+function onStreet(g,w,d=.3,margin=.12){
+ g.updateMatrixWorld(true)
+ const n=Math.max(1,Math.ceil(w/.6))
+ for(let i=0;i<=n;i++)for(const k of [-.5,.5]){
+  const p=V(w*(i/n-.5),0,d*k).applyMatrix4(g.matrixWorld)
+  if(kerb(p.x,p.z)<margin)return true
  }
- }
- }
+ return false
 }
 // Street-level accents. The service poles, spans and facades are approximate.
 function mainStreet(H){
@@ -725,6 +694,7 @@ function mainStreet(H){
  for(const [base,n,side,color] of [[994,7,-1,0xeac956],[1474,6,-1,0x4e89bf],[2199,8,1,0x8a6ca0]]){
   for(let j=0;j<n;j++){
    const p=place(base+j*1.64,side*4.46)
+   if(onStreet(p,1.72))continue
    box(p,slate,0,-.05,0,1.72,.78,.19)
    box(p,cream,-.78,.66,0,.18,1.55,.23)
    box(p,color,0,1.24,0,1.68,.135,.154)
@@ -733,6 +703,7 @@ function mainStreet(H){
  }
  for(const station of [778,785,792,1572]){
   const p=place(station,-4.47)
+  if(onStreet(p,.6,.6))continue
   if(station===1572){
    for(let k=0;k<7;k++)box(p,k%2?cream:0xb8342b,0,k*.34,0,.44,.351,.44)
    box(p,slate,0,2.29,0,.59,.16,.59)
@@ -741,14 +712,10 @@ function mainStreet(H){
    for(const k of [0,1])box(p,k?cream:0xbf3227,.231,3.23-k*.66,0,.46,.66,.025)
   }
  }
- // Keep the five very close mapped facades just outside the carriageway.
- for(const [s,side,w,d,color,street=road] of [[730,-1,7,7,sand],[739,-1,9,8,0xcce1ca],[781,-1,6,7,cream],[1404,-1,13,10,0xeac090],[1890,-1,8,8,0xc1d3dd],[2688,1,9,8,wood],[101.68,1,8,7,cream,alley],[112.68,1,7,8,0xb9d7cd,alley],[126.68,-1,8,7,0xe6cdac,alley],[155.68,1,7,6,0xdedac7,alley]]){
- const home=place(s,side*(d/2+(street===alley?3.75:5.1)),street)
- annex(home,w,d,color,s===1404||s===112.68)
- }
  // Masonry with a dark plinth by the start of Jl. Hasan Munadi.
  for(let i=0;i<18;i++){
  const p=place(909+i*2.35,-4.42)
+ if(onStreet(p,2.6,.4))continue
  box(p,slate,0,-.32,0,2.5,1.86,.35)
  box(p,white,0,1.02,0,2.5,.97,.31)
  box(p,grey,0,1.54,0,2.49,.113,.39)
@@ -756,6 +723,7 @@ function mainStreet(H){
  }
  for(let i=0;i<7;i++){
  const p=place(2681+i*2.1,4.25)
+ if(onStreet(p,2.3,.5))continue
  box(p,stonewall,0,.01,0,2.21,1.32,.41)
  box(p,slate,0,.68,0,2.24,.1,.52)
  for(let j=0;j<9;j++)box(p,coal,-.97+j*.23,1.31,0,.05,1.23,.056)
@@ -763,8 +731,11 @@ function mainStreet(H){
  }
  let prev
  for(let s=46;s<2658;s+=34){
- // Allow the rear overhang of long coaches to clear this tight bend.
- const v=road.at(s,s===454?-4.86:-4.09)
+ // Allow the rear overhang of long coaches to clear this tight bend. Slide
+ // the pole along the verge when it would block the mouth of a side street.
+ let v=road.at(s,s===454?-4.86:-4.09)
+ for(let j=1;kerb(v.x,v.z)<.45&&j<14;j++)v=road.at(s+(j%2?1:-1)*Math.ceil(j/2)*1.3,-4.14)
+ if(kerb(v.x,v.z)<.3)continue
  const p=group(root,v.x,v.y,v.z)
  pole(p,grey,0,3.55,0,.106,8.3)
  pole(p,coal,0,7.27,0,.13,.22)
@@ -806,7 +777,7 @@ function procession(H){
  box(post,cream,0,1.71,0,.67,.152,.67)
  blob(post,cream,0,2.01,0,.21,.23,.21)
  }
- const wc=group(root,-121,11.71,-40,.06)
+ const wc=group(root,-121.16,11.71,-42.7,.06)
  box(wc,rock,0,-2,-4.2,15.04,4.5,8.53)
  box(wc,0xc54d3f,0,1.7,-4.2,15,3.11,8.4)
  box(wc,0x72b751,0,6.47,-4.2,15,6.71,8.4)
@@ -832,30 +803,17 @@ function procession(H){
  const pt=trail.at(s,side*dist),a=trail.at(s-1),b=trail.at(s+1)
  return group(root,pt.x,pt.y+off,pt.z,Math.atan2(b.x-a.x,b.z-a.z)+side*PI/2)
  }
- for(const [d,s] of [[78,-1],[87,-1],[99,1],[355,-1],[411,1],[609,-1],[618,-1]]){
- const home=roadside(d,s,8.46)
- homes(home,0,0,0,0)
- for(let k of [-1,1]){
- pole(home,teak,2.72*k,.62,4.94,.226,.56)
- for(let j=0;j<8;j++)blob(home,0x467339,2.72*k+.23*sin(j),.97,4.94+.23*cos(j),.16,.325,.173).rotation.z=sin(j)
- }
- }
- for(let j=0;j<3;j++){
- const stall=roadside(62+j*4.57,1,5.72)
- kiosk(stall,0,0,0,j)
- }
- for(let j=0;j<3;j++){
- const stall=roadside(568+j*4.6,-1,5.54)
- kiosk(stall,0,0,0,j+1)
- }
  for(const [s,side,txt] of [[25,1,['MAKAM  ⌃','HASAN MUNADI']],[102,1,['MAKAM  ❯','JL. BUNTU']],[354,-1,['SENDANG  ⌃','KALIMAH TOYYIBAH']],[515,-1,['SENDANG  ❮','GG. MAWAR']]]){
- const m=roadside(s,side,2.29)
+ let off=2.29,m=roadside(s,side,off)
+ while(kerb(m.position.x,m.position.z)<.4&&off<8){root.remove(m);off+=.35;m=roadside(s,side,off)}
  const p=group(m,0,0,0,PI-side*PI/2)
  pole(p,green,0,1.51,0,.053,3.34)
  label(p,txt,0,2.69,.085,1.75,.792,'#246455','#faf7e5')
  }
  for(let i=0;i<4;i++){
  const m=roadside(379+i*5.21,-1,4.03)
+ // The route turns off the main road here. A straight row would cross it.
+ if(onStreet(m,5.5,1.3,.5))continue
  box(m,rock,0,.23,0,5.42,3.34,1.18)
  box(m,grey,0,1.94,0,5.57,.123,1.28)
  }

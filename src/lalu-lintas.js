@@ -2,11 +2,13 @@ import {T,animate} from './kit.js'
 import {widths} from './roadside.js'
 import {trace} from './lintasan.js'
 import {bikeSize} from './contact.mjs'
+import {onLand} from './coast.js'
+import {level} from './setelan.js'
 import data from './map.json'
 
 // Directed road segments share the map's junctions. Waterways, steps and
 // footpaths never enter the graph. Sample spawn points in 96 m grid cells.
-function streets(){
+function streets(hit){
  const graph=new Map(),grid=new Map()
  const cell=(x,z)=>Math.floor(x/96)*10000+Math.floor(z/96)
  function add(a,b,w,l){
@@ -21,7 +23,8 @@ function streets(){
   if(!(w>=3))continue
   for(let i=1;i<path.length;i++){
    const a=path[i-1],b=path[i],l=Math.hypot(a[0]-b[0],a[1]-b[1])
-   if(l<.01)continue
+   // Roads which run off the edge of the world are not part of the network.
+   if(l<.01||!onLand(...a)||!onLand(...b))continue
    const up=add(a,b,w,l),down=add(b,a,w,l)
    const count=Math.ceil(l/21)
    for(let j=0;j<count;j++){
@@ -48,7 +51,8 @@ function streets(){
   let length=edge.l-start
   while(length<315&&path.length<100){
    const options=graph.get(edge.b.join())||[]
-   let next,best=-.22
+   // Bikes can take a hairpin and turn round in a dead end. Cars need room.
+   let next,best=car?-.5:-1.01
    for(const q of options){
     if(q.w<minimum)continue
     const score=edge.dx*q.dx+edge.dz*q.dz
@@ -61,26 +65,49 @@ function streets(){
   const road=trace(path,()=>0)
   // Interpolate the lane offset when a main road narrows at a junction.
   const lane=edges.map(e=>Math.min(1.54,e.w*.25))
-  function sample(d){
+  function middle(d){
    const i=road.samples.findIndex(q=>q.end>=d)
    const k=i<0?edges.length-1:i
    const u=T.MathUtils.smoothstep(d,road.nodes[k]-3,road.nodes[k]+3)
    const v=T.MathUtils.smoothstep(d,road.nodes[k+1]-3,road.nodes[k+1]+3)
    const a=T.MathUtils.lerp(lane[k-1]??lane[k],lane[k],u)
-   return road.at(d,-T.MathUtils.lerp(a,lane[k+1]??lane[k],v))
+   return T.MathUtils.lerp(a,lane[k+1]??lane[k],v)
+  }
+  // Where a shop terrace or a post narrows the street, the lane bends early
+  // towards the crown of the road instead of stopping in front of it.
+  const half=width/2+.16,squeeze=[]
+  for(let i=0;i<=Math.ceil(road.length);i++){
+   const base=middle(i),yaw=(a=>Math.atan2(a.dx,a.dz))(road.samples.find(q=>q.end>=i)||road.samples.at(-1))
+   let shift=0
+   for(;shift<base+.9;shift+=.3){
+    const p=road.at(i,-(base-shift)),c=Math.cos(yaw)*half,q=Math.sin(yaw)*half
+    if(!hit(p.x+c,p.z-q)&&!hit(p.x-c,p.z+q))break
+   }
+   squeeze.push(shift<base+.9?shift:0)
+  }
+  const reach=car?6:3,wide=squeeze.map((_,i)=>Math.max(...squeeze.slice(Math.max(0,i-reach),i+reach+1)))
+  const eased=wide.map((_,i)=>{const w=wide.slice(Math.max(0,i-4),i+5);return w.reduce((a,b)=>a+b,0)/w.length})
+  function sample(d){
+   const i=Math.min(eased.length-1.001,Math.max(0,d)),k=Math.floor(i)
+   return road.at(d,-(middle(d)-T.MathUtils.lerp(eased[k],eased[k+1]??eased[k],i-k)))
   }
   function pose(d){
    const span=car?1.71:.93
    const p=sample(d),a=sample(d-span),b=sample(d+span)
    return {x:(a.x+2*p.x+b.x)/4,z:(a.z+2*p.z+b.z)/4,yaw:Math.atan2(b.x-a.x,b.z-a.z)}
   }
-  return {pose,start,end:road.length-(car?2.5:1.2)}
+  // The street under a given distance, to plan the next stretch from there.
+  const onward=d=>{
+   const i=Math.max(0,road.samples.findIndex(q=>q.end>=d))
+   return {s:{up:edges[i],u:d-road.samples[i].start},rest:road.length-d}
+  }
+  return {pose,start,onward,end:road.length-(car?2.5:1.2)}
  }
  return {nearby,route}
 }
 
 export function villageTraffic(position,world,hit){
- const roads=streets(),fleet=[]
+ const roads=streets(hit),fleet=[]
  const kinds=['l300','pcx','cub','rz','vario','lx','drag','kuhl','cafe','a90','cub','vario']
  const sizes={l300:[1.66,4.38],rz:[1.86,4.64],a90:[2.054,4.54],kuhl:[2.054,4.54]}
  for(const [i,kind] of kinds.entries()){
@@ -91,8 +118,9 @@ export function villageTraffic(position,world,hit){
  function spawn(){
   const points=roads.nearby(position)
   if(!points.length)return
+  const limit=level('lalin',[4,8,fleet.length])
   for(const [i,unit] of fleet.entries()){
-   if(unit.taken||unit.path)continue
+   if(i>=limit||unit.taken||unit.path)continue
    const car=unit.width>1
    for(let j=0;j<points.length;j++){
     const {s}=points[(j+7*i+epoch*3)%points.length]
@@ -147,11 +175,22 @@ export function villageTraffic(position,world,hit){
    const stalled=unit.stopped>6
    const screen=stalled&&camera&&b.node.position.clone().project(camera)
    const outOfView=screen&&(screen.z>1||Math.abs(screen.x)>1.35||Math.abs(screen.y)>1.45)
-   if(dist>147||stalled&&(dist>68||outOfView&&dist>12||unit.stopped>14&&dist>35)){
+   if(dist>147||fleet.indexOf(unit)>=level('lalin',[4,8,fleet.length])&&dist>60||stalled&&(dist>68||outOfView&&dist>12||unit.stopped>14&&dist>35)){
     unit.pass=null
     world.retire(unit);unit.path=null;continue
    }
    if(unit.pass&&unit.s>=unit.pass.start+unit.pass.span)unit.pass=null
+   // Keep driving: join a fresh route well before the current one runs out.
+   if(!unit.pass&&path.end-unit.s<70&&t>=(unit.replan||0)){
+    unit.replan=t+2.5
+    const {s,rest}=path.onward(unit.s),more=roads.route(s,true,unit.width)
+    if(more&&more.end-more.start>rest+12){
+     const a=path.pose(unit.s),b2=more.pose(more.start)
+     unit.shiftX+=a.x-b2.x;unit.shiftZ+=a.z-b2.z
+     unit.path=more;unit.s=more.start
+     continue
+    }
+   }
    if(!unit.pass&&unit.stopped>1.7&&t>=(unit.retry||0)){
     unit.retry=t+1.35;unit.pass=bypass(unit)
    }

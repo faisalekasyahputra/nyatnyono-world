@@ -49,7 +49,7 @@ export const coastShader=`
 // These additions belong to the walkable world only. The geographic map
 // keeps its full DEM and remains independent of the game shoreline.
 const seaLevel=-240 // metres relative to the local 547 m datum, below the lowest sample in play
-export function buildCoast({T,scene,animate,elevation,polygon,coversRoad}){
+export function buildCoast({T,scene,animate,elevation}){
  let seed=712509
  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  const geometry=(pos,colors)=>{
@@ -58,58 +58,6 @@ export function buildCoast({T,scene,animate,elevation,polygon,coversRoad}){
    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
    geo.computeVertexNormals()
    return geo
- }
-
- // Compact instanced trees. Taller crown and dark skirt share a trunk mesh
- // and a single draw call per forest tile. Only nearby tiles cast shadows.
- const treePos=[],treeColors=[]
- function tier(y,bottom,height,top,shade){
-   const ring=(i,h,r)=>[r*Math.cos(i*Math.PI/3),h,r*Math.sin(i*Math.PI/3)]
-   for(let i=0;i<6;i++){
-     const a=ring(i,y,bottom),b=ring(i+1,y,bottom),c=ring(i+1,y+height,top),d=ring(i,y+height,top)
-     const tint=new T.Color(shade).multiplyScalar(.88+.19*random())
-     treePos.push(...a,...d,...b)
-     for(let k=0;k<3;k++)treeColors.push(...tint)
-     if(top){
-       treePos.push(...d,...c,...b)
-       for(let k=0;k<3;k++)treeColors.push(...tint)
-     }
-   }
- }
- tier(-1.5,.45,8,.19,0x875b39)
- tier(2.7,.39,2.15,4.4,0x234738)
- tier(4.85,4.4,3,3.6,0x3f783c)
- tier(7.85,3.6,2.8,1.8,0x528a40)
- tier(10.65,1.8,1.2,0,0x79a845)
- const tree=geometry(treePos,treeColors),leaves=new T.MeshLambertMaterial({vertexColors:true})
- const tiles=[],dummy=new T.Object3D(),spacing=9,tile=spacing*20
- for(let i=Math.floor((w-100)/tile);i*tile<ne+100;i++)for(let j=Math.floor((nn-100)/tile);j*tile<s+100;j++){
-   const cx=(i+.5)*tile,cz=(j+.5)*tile,d=edgeDistance(cx,cz)
-   if(d< -tile||d>forestWidth+tile)continue
-   const roots=[]
-   for(let m=0;m<20;m++)for(let k=0;k<20;k++){
-     const x=cx+(m-9.5+random()*.74-.37)*spacing,z=cz+(k-9.5+random()*.74-.37)*spacing
-     const dist=edgeDistance(x,z)
-     if(dist<4||dist>forestWidth-5||random()<.12)continue
-     if(x>1804&&Math.abs(z+1780)<2.4)continue // playable trail to the overlook
-     if(!coversRoad?.(x,z,1.2))roots.push([x,z])
-   }
-   if(!roots.length)continue
-   const grove=new T.InstancedMesh(tree,leaves,roots.length)
-   grove.name='Hutan tepi desa'
-   roots.forEach(([x,z],n)=>{
-     const h=.63+random()*.82,r=.69+random()*.63
-     dummy.position.set(x,elevation(x,z),z)
-     dummy.scale.set(r,h,r)
-     dummy.rotation.set(0,random()*6.28,0)
-     dummy.updateMatrix()
-     grove.setMatrixAt(n,dummy.matrix)
-     grove.setColorAt(n,new T.Color().setRGB(.72+.52*random(),.69+.48*random(),.65+.56*random()))
-     const a=.31*r
-     polygon?.([[x-a,z-a],[x+a,z-a],[x+a,z+a],[x-a,z+a]])
-   })
-   grove.receiveShadow=true
-   scene.add(grove);tiles.push({grove,cx,cz})
  }
 
  // Cut a rock face along the contour. Subdivide at DEM triangle edges so the
@@ -185,10 +133,5 @@ export function buildCoast({T,scene,animate,elevation,polygon,coversRoad}){
  animate.push((t,camera)=>{
    const {x,z}=camera.position
    ocean.position.set(x,seaLevel,z);time.value=t
-   for(const {grove,cx,cz} of tiles){
-     const d2=(cx-x)**2+(cz-z)**2
-     grove.visible=d2<760*760
-     grove.castShadow=d2<193*193
-   }
  })
 }

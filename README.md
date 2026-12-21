@@ -10,6 +10,7 @@
 
 - **Ikuti jalur ziarah.** Dari Kantor Desa, cari Masjid Subulussalam, Makam Waliyulloh Hasan Munadi, dan Sendang Kalimah Toyyibah. Lihat kawasan dari atas lewat peta isometrik atau masuk ke interiornya lewat mode tur.
 - **Pilih kendaraan.** Di luar rumah, tekan **B** dan pilih **Motor & Mobil** untuk mencoba [enam motor dan tiga Toyota Supra](docs/armada.md). BeAT, Vespa, omprengan L300, bus, dan truk juga tersedia.
+- **Jelajahi desa yang tertata.** Rumah berdiri di teras masing-masing, pohon peneduh berjajar di jalan, sungai mengalir di bawah jembatan kecil, dan lampu jalan menyala saat malam. [Lihat cara desa disusun](docs/desa.md).
 - **Kenali warga.** Ikuti rutinitas mereka dari rumah ke tempat kerja, warung, dan masjid. Warga punya jadwal, ekspresi, serta ingatan yang tersimpan di browser.
 - **Ikut membangun desa.** Tandai lokasi rumah di dunia virtual dan ajukan lewat loket Kantor Desa. Untuk mencoba fitur ini, gunakan data fiktif.
 
@@ -26,6 +27,8 @@
 | ![Jalur tujuan pada peta desa](docs/gameplay/rute.jpg) | ![Deretan bus dan peziarah di terminal](docs/gameplay/terminal.jpg) |
 | **Kawasan Masjid Subulussalam** | **Sendang Kalimah Toyyibah** |
 | ![Pemandangan isometrik masjid dan permukiman](docs/gameplay/masjid.jpg) | ![Pancuran air di dalam sendang](docs/gameplay/sendang.jpg) |
+| **Deretan rumah di dusun** | **Gapura saat malam** |
+| ![Avatar berjalan di tikungan dengan rumah berjajar](docs/gameplay/dusun.jpg) | ![Lampu gapura dan jendela rumah menyala saat petang](docs/gameplay/malam.jpg) |
 
 ## Cara menjalankan game
 
@@ -59,7 +62,8 @@ Pengajuan rumah disimpan di SQLite lokal (`data/nyatnyono.sqlite`). Ingatan warg
 
 | Tombol | Aksi |
 | --- | --- |
-| J · ketuk jam | Tugas, simpan lokal, audio dan kualitas grafis |
+| Esc | Jeda dan pengaturan grafis, suara, kontrol, serta kepadatan lalu lintas |
+| J · ketuk jam | Tugas dan simpan lokal |
 | W A S D · Shift | Bergerak · berlari |
 | Seret mouse · V | Menoleh · ganti kamera |
 | G · E | Sapa warga · interaksi atau naik dan turun kendaraan |

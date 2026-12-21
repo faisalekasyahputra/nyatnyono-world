@@ -14,7 +14,10 @@ for(let i=0;i<200;i++){
 const result=await build({entryPoints:['src/world.js'],bundle:true,loader:{'.bin':'binary','.glb':'binary','.jpg':'dataurl'},format:'iife',minify:true,write:false,define:{QA:'true'},plugins:[{
  name:'contact',setup(api){
  api.onLoad({filter:/scooters\.js$/},({path})=>({contents:readFileSync(path,'utf8').replace('return {fleet,drawMirror',`
+ window.settled=()=>[...bikes,...cars].every(v=>!v.tumble)
  window.probe=async()=>{
+  // Open tarmac for the staged crashes.
+  const office={x:183.524,z:-132.13,yaw:-1.35515}
   await Promise.all([ready,parked,fleet.ready])
   const roster=[...bikes,...cars],bad=[],wrong=[]
   for(const [i,v] of roster.entries()){
@@ -104,6 +107,8 @@ try{
  await parked.first().click()
  assert.equal(await page.locator('#routeList button[aria-pressed="true"]').count(),1)
  await page.click('#atlasClose')
+ // The staged crashes tip bikes over. They stand up again after a few seconds.
+ await page.waitForFunction(()=>settled())
  await page.click('#quickMotor',{timeout:5000})
  await page.waitForFunction(()=>worldRide.phase==='drive')
  console.log('mounted',await page.evaluate(()=>worldRide.vehicle))
@@ -117,6 +122,9 @@ try{
  console.log('quick ride OK')
  assert.equal(wrong.length,0)
  assert.equal(bad.length,0)
- assert(cases.every(c=>c.forward>2.6&&c.forward<=3&&c.impact>5&&!c.collided&&!c.speed&&c.retreat>.1))
+ // A light vehicle stops at a heavy one and can back out. A heavy one keeps
+ // rolling and pushes the light one ahead, without ever overlapping it.
+ assert(cases.every(c=>c.forward>2.6&&c.forward<=3&&c.impact>5&&!c.collided&&(c.speed>0||c.retreat>.1)))
+ assert(cases.filter(c=>['bus','l300'].includes(c.second)&&c.first!=='bus').every(c=>c.speed===0))
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

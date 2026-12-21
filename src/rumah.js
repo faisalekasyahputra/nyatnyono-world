@@ -1,9 +1,7 @@
 import * as T from 'three'
 import art from './materials/rumah.jpg'
-import doors from './doors.json'
 import {villageAtlas} from './bahan.js'
 
-const entries=new Map(doors.map(([id,x,z])=>[id,[x,z]]))
 const mix=(a,b,t)=>a.map((x,i)=>x+t*(b[i]-x))
 const length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 const {min,max,round}=Math
@@ -19,7 +17,9 @@ export function houseMaterial(warm={value:0},painted=false){
   s.fragmentShader='uniform float warm;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`
    vec2 pane=vMapUv*4.;
    if(pane.x<1. && pane.y<1. && pane.x>.09 && pane.x<.91 && pane.y>.08 && pane.y<.91){
-    float glass=1.-smoothstep(.03,.10,diffuseColor.r);
+    // Far mipmaps blend panes and frames, so accept lighter glass out there.
+    float away=smoothstep(12.,70.,length(vViewPosition));
+    float glass=1.-smoothstep(mix(.03,.12,away),mix(.10,.6,away),diffuseColor.r);
     totalEmissiveRadiance+=warm*glass*vec3(.94,.46,.105);
    }`)
  }
@@ -57,29 +57,81 @@ const palette=[
  [0x8aa8a1,0x9baec4,0xccb691,0x96ac81],
  [0xffedcc,0xecc2a4,0xc7b8ab,0xffdbaf]
 ]
-const hash=id=>Math.imul(id^(id>>>16),0x45d9f3b)>>>0
-// Keep the OSM street boundary. Start at the edge selected for NPC access.
-export function layout(id,p){
- const door=entries.get(id)
- let index=0,best=-Infinity,area=0
- for(let i=0;i<p.length;i++){
-  const a=p[i],b=p[(i+1)%p.length]
-  const score=door?-length(mix(a,b,.5),door):length(a,b)
-  if(score>best){best=score;index=i}
-  area+=a[0]*b[1]-b[0]*a[1]
+// Rectangle from the site plan, front edge first. Model and paint follow the
+// seed, so a house keeps its look between visits and in both game modes.
+export function layout({id,part,q,w,d,seed}){
+ const neat=w>5.2&&d>5.2&&(seed>>>13)%100<48
+ // Tidy homes: mostly pastel plaster under clay tiles, some weatherboard.
+ const javanese=(seed>>>4)%100<68
+ const style=neat?(w>=8.3?1+(seed>>>21)%3:1+(seed>>>21)%2):0
+ return {id,part,q,w,d,seed,regular:true,kind:seed%7,paint:(seed>>>8)%4,style,javanese}
+}
+// Floor plan in house coordinates: x along the front, z into the plot.
+// solid parts stop everyone, open verandas can be entered, door is the sill.
+export function rooms({w,d,kind:k,style}){
+ const doorAt=(from,length,last)=>{
+  const n=max(1,round(length/2.68))
+  return from+((last?n-1:Math.floor(n/2))+.5)*length/n
  }
- const q=p.slice(index).concat(p.slice(0,index))
- if(area>0){
-  q.push(...q.splice(2).reverse())
-  q.unshift(q.splice(1,1)[0])
+ if(style){
+  const porch=min(d*.28,1.95),garage=style===3,X=garage?w-min(4.25,w*.4):w
+  const bays=garage&&X<7?2:max(3,2*round((X/2.62-1)/2)+1),solid=[[0,X,porch,d]]
+  if(garage)solid.push([X,w,.24,d])
+  if(style===2&&X>7){
+   const gap=X/(2*bays)
+   solid.push([.18,X/2-gap,.06,.26],[X/2+gap,X-.18,.06,.26])
+  }
+  return {solid,open:[[0,X,0,porch]],door:[(Math.floor((bays-1)/2)+.5)*X/bays,0]}
  }
- const w=length(q[0],q[1]),d=length(q[1],q[2])
- const regular=q.length===4&&w>=3&&d>=3&&Math.abs(area)>1.84*w*d&&Math.abs(area)<2.16*w*d
- const seed=hash(id)
- // Stable selection, independent of loading order or terminal density.
- const style=regular&&w>5.6&&d>5.2&&(seed>>>13)%3===0?
-  (w>=8.3?1+(seed>>>21)%3:1+(seed>>>21)%2):0
- return {id,q,w,d,regular,kind:seed%7,paint:(seed>>>8)%4,style}
+ if(k===6){
+  const z=min(d*.38,3.4),x=w*.44
+  return {solid:[[0,x,0,z],[0,w,z,d]],open:[[x,w,0,z]],door:[doorAt(0,x),0]}
+ }
+ const porch=min(d*.32,k===1?2.18:k===3?1.34:1.72)
+ if(k===0)return {solid:[[0,w*.32,0,d],[w*.32,w,porch,d]],open:[[w*.32,w,0,porch]],door:[doorAt(w*.32,w*.68,true),0]}
+ if(k>=4){
+  const x=w*(k===4?.46:.38),z=porch*.73
+  return {solid:[[x,w,0,d],[0,x,z,d]],open:[[0,x,0,z]],door:[doorAt(0,x),0]}
+ }
+ const solid=[[0,w,porch,d]]
+ if(k===1)solid.push([.03,.31,0,porch],[w-.31,w-.03,0,porch])
+ return {solid,open:[[0,w,0,porch]],door:[doorAt(0,w,k===3),0]}
+}
+// Steps from the yard to the front floor, in house coordinates. Straight out
+// where there is room before the street, otherwise from a landing along the
+// wall. drop(x,z) is the height of the floor above the ground there, room the
+// free depth in front of the house.
+export function stairs({door:[at]},floor,width,room,drop){
+ const run=.31,half=.72
+ const down=drop(at,-.5)
+ if(down<.27)return []
+ const straight=min(7,Math.floor((room-.15)/run))
+ for(let n=1;n<=straight;n++){
+  const rise=drop(at,-n*run-.25)
+  if(rise/(n+1)>.225)continue
+  return Array.from({length:n},(_,j)=>({l:at-half,r:at+half,a:-(j+1)*run,b:-j*run,y:floor-(j+1)*rise/(n+1)}))
+ }
+ if(room<1.12){
+  // Tight verge: one or two higher steps if they reach the ground at all.
+  const n=max(1,straight),rise=drop(at,-n*run-.2)
+  return straight>0&&rise/(n+1)<.42?Array.from({length:n},(_,j)=>({l:at-half,r:at+half,a:-(j+1)*run,b:-j*run,y:floor-(j+1)*rise/(n+1)})):[]
+ }
+ let best=null
+ for(const side of [-1,1])for(let n=2;n<=14;n++){
+  const end=at+side*(half+n*run)
+  if(end<-.9||end>width+.9)break
+  const rise=drop(end+side*.25,-.5)
+  if(rise/(n+1)>.225)continue
+  if(!best||n<best.n)best={n,side,rise}
+  break
+ }
+ if(!best)return []
+ const {n,side,rise}=best,list=[{l:at-half,r:at+half,a:-1,b:0,y:floor}]
+ for(let j=0;j<n;j++){
+  const p=at+side*(half+j*run),q=p+side*run
+  list.push({l:min(p,q),r:max(p,q),a:-1,b:0,y:floor-(j+1)*rise/(n+1)})
+ }
+ return list
 }
 
 export function drawHouse(batch,site,detail=false){
@@ -116,6 +168,8 @@ export function drawHouse(batch,site,detail=false){
   edges(rect(x,X,z,Z),(a,b)=>side(tile,col,a,b,y,Y))
   slab(tile,col,x,X,z,Z,Y)
  }
+ // Front steps. The same boxes carry the walkable floor in geo.js.
+ if(!detail)for(const {l,r,a,b,y} of site.stairs||[])block(l,r,a,b,bottom,y,site.style?15:k===1?10:9,site.style?0xe6dccb:0xf2ebe0)
  if(site.style){
   paintedHouse(site,detail,{panel,side,slab,tri,block,edges,rect})
   return
@@ -125,7 +179,7 @@ export function drawHouse(batch,site,detail=false){
  if(!detail){
   edges(base,(a,b)=>{
    const n=max(1,round(length(a,b)/3.4))
-   side(k===4||k===5?brick:stone,0xd5cabc,a,b,bottom,floor-.09,n,max(1,round((floor-bottom)/2)),.68)
+   side(k===4||k===5?brick:stone,0xefe6da,a,b,bottom,floor-.09,n,max(1,round((floor-bottom)/2)),.98)
    side(4,0xbca999,a,b,floor-.09,floor,n)
   })
   if(regular)slab(k===1||k===4?10:k===3?6:9,white,0,w,0,d,floor,max(1,round(w/3)),max(1,round(d/3)),.86)
@@ -323,41 +377,50 @@ export function drawHouse(batch,site,detail=false){
  }
 }
 
-export function buildHouses(scene,sites,warm,animate){
+export function buildHouses(scene,sites,warm,animate,{stream=false}={}){
  const materials=[houseMaterial(warm),houseMaterial(warm,true)]
  const cells=new Map()
  function attach(batch,name,painted){
   const m=new T.Mesh(batch.geometry(),materials[painted])
-  m.name=name;m.castShadow=m.receiveShadow=true;scene.add(m)
+  m.name=name;m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m)
   return m
  }
  for(const site of sites){
-  const painted=site.style?1:0,size=painted?130:88
+  const painted=site.style?1:0,size=84
   const [x,z]=site.q[0],i=Math.floor(x/size),j=Math.floor(z/size),key=painted+','+i+','+j
-  if(!cells.has(key))cells.set(key,{x:(i+.5)*size,z:(j+.5)*size,painted,sites:[]})
+  if(!cells.has(key))cells.set(key,{x:(i+.5)*size,z:(j+.5)*size,painted,sites:[],shell:null,trim:null})
   cells.get(key).sites.push(site)
  }
- for(const cell of cells.values()){
+ const list=[...cells.values()]
+ function draw(c,detail){
   const batch=new HouseBatch()
-  for(const s of cell.sites)drawHouse(batch,s)
-  cell.shell=attach(batch,'Rumah penduduk',cell.painted)
+  for(const s of c.sites)drawHouse(batch,s,detail)
+  return attach(batch,detail?'Kusen dan jendela':'Rumah penduduk',c.painted)
  }
- // Only build window frames, beams and trim near the player. Release distant
- // buffers after leaving a district, with hysteresis to avoid re-building.
+ const drop=m=>{scene.remove(m);m.geometry.dispose()}
+ // Districts appear beyond the haze, nearest first and a few per frame, so
+ // driving never waits for them. Frames and trim follow at close range.
+ let first=true
  animate.push((time,camera)=>{
-  for(const c of cells.values()){
-   const {x,y,z}=camera.position
-   const d2=(x-c.x)**2+(z-c.z)**2+(y-c.sites[0].floor)**2
-   if(d2<215**2&&!c.trim){
-    const batch=new HouseBatch()
-    for(const s of c.sites)drawHouse(batch,s,true)
-    c.trim=attach(batch,'Kusen dan jendela',c.painted)
-   }
+  const {x,y,z}=camera.position,queue=[]
+  for(const c of list){
+   const d=Math.hypot(x-c.x,z-c.z,stream?0:y-c.sites[0].floor)
+   // The wide map keeps every district. World only holds what the haze shows.
+   if(!c.shell&&(!stream||d<660))queue.push([d,c,false])
+   if(stream&&c.shell&&d>880){drop(c.shell);c.shell=null}
+   if(d<205&&!c.trim)queue.push([d+60,c,true])
    if(c.trim){
-    c.trim.visible=d2<240**2
-    if(d2>390**2){scene.remove(c.trim);c.trim.geometry.dispose();c.trim=null}
+    c.trim.visible=d<225
+    if(d>390){drop(c.trim);c.trim=null}
    }
   }
+  queue.sort((a,b)=>a[0]-b[0])
+  const nearest=queue.length?queue[0][0]:0
+  for(const [d,c,detail] of queue.slice(0,first?1e4:stream?2:5)){
+   if(first&&d>max(330,stream?0:nearest+420))break
+   if(detail)c.trim=draw(c,true);else c.shell=draw(c)
+  }
+  first=false
  })
 }
 
@@ -365,8 +428,11 @@ export function buildHouses(scene,sites,warm,animate){
 // A set-back full-width porch, a two-storey veranda and a side garage.
 function paintedHouse(site,detail,{panel,side,slab,tri,block,edges,rect}){
  const {w,d,style,paint,bottom,floor:F}=site
- const color=[0x517b68,0x365680,0xd4c8aa,0xa4b6c4][paint]
- const accent=[0x2e5047,0x213149,0x635340,0x455666][paint]
+ const java=site.javanese,shade=(site.seed>>>10)%7
+ const color=java?[0xfff0cf,0xc9e6c8,0xffd3ac,0xcfe2f1,0xf8df9c,0xf3c6ba,0xf6f4ea][shade]:[0x517b68,0x365680,0xd4c8aa,0xa4b6c4][paint]
+ const accent=java?[0x9c4a32,0x3d7a5c,0x8a5a3a,0x3f6486,0x6d7f45,0x8d4642,0x4f7a78][shade]:[0x2e5047,0x213149,0x635340,0x455666][paint]
+ // Plaster and clay tiles, or weatherboard and shingles, from one atlas.
+ const skin=java?10:8,cover=java?3:9,tiles=java?[0xffffff,0xf3dccb,0xffe9d6,0xe2c3b0][paint]:white,entrance=java?2:13
  const porch=Math.min(d*.28,1.95),garage=style===3
  const height=3.09,levels=style===2?2:1,X=garage?w-Math.min(4.25,w*.4):w
  const H=F+height*levels,cap=0xfffaf1
@@ -383,7 +449,7 @@ function paintedHouse(site,detail,{panel,side,slab,tri,block,edges,rect}){
    const x=space*(i+.5),half=min(space*.285,entry?.61:.795)
    const A=x-half,B=x+half,Y=y+(entry?.015:.84),top=y+2.43
    if(!detail){
-    side(entry?13:12,white,p(A,.045),p(B,.045),Y,top)
+    side(entry?entrance:12,entry&&java?0xe9b98f:white,p(A,.045),p(B,.045),Y,top)
     continue
    }
    for(const s of [A-.085,B]){
@@ -391,7 +457,7 @@ function paintedHouse(site,detail,{panel,side,slab,tri,block,edges,rect}){
     side(10,cap,p(s,0),p(s,.079),Y,top)
     side(10,cap,p(s+.085,0),p(s+.085,.079),Y,top)
    }
-   if(!entry&&front&&space>2.12){
+   if(!java&&!entry&&front&&space>2.12){
     for(const s of [A-.325,B+.11]){
      strip(s,s+.215,Y,top,.04,accent)
      for(let j=1;j<8;j++)strip(s,s+.215,Y+j*.186,Y+j*.186+.024,.051,0x222932)
@@ -407,11 +473,11 @@ function paintedHouse(site,detail,{panel,side,slab,tri,block,edges,rect}){
   const pt=(u,h,v)=>turned?[x+v,h,z+u]:[x+u,h,z+v]
   const mid=width/2,e=small?.117:.237
   for(const u of [-e,width+e]){
-   panel(9,white,pt(u,y,-e),pt(u,y,depth+e),pt(mid,peak,depth+e),pt(mid,peak,-e),max(1,round(depth/3)),max(1,round(mid/2.44)))
+   panel(cover,tiles,pt(u,y,-e),pt(u,y,depth+e),pt(mid,peak,depth+e),pt(mid,peak,-e),max(1,round(depth/(java?2.2:3))),max(1,round(mid/(java?1.9:2.44))))
    panel(10,cap,pt(u,y-.153,-e),pt(u,y-.153,depth+e),pt(u,y,depth+e),pt(u,y,-e))
    for(const v of [-e,depth+e])panel(10,cap,pt(u,y-.14,v),pt(mid,peak-.14,v),pt(mid,peak,v),pt(u,y,v))
   }
-  for(const v of [0,depth])tri(8,color,pt(-e,y,v),pt(width+e,y,v),pt(mid,peak,v),.88)
+  for(const v of [0,depth])tri(skin,color,pt(-e,y,v),pt(width+e,y,v),pt(mid,peak,v),.88)
   if(!turned&&peak-y>.8){
    const midX=(x+X)/2
    for(let j=0;j<4;j++)trim(midX-.25,midX+.25,z-.02,y+.22+j*.075,y+.268+j*.075,accent)
@@ -426,8 +492,13 @@ function paintedHouse(site,detail,{panel,side,slab,tri,block,edges,rect}){
   const y=F+height*level
   edges(body,(a,b,i)=>{
    if(!detail){
-    const brick=style===2&&level===0
-    side(brick?11:8,brick?white:color,a,b,y,y+height-.14,max(1,round(length(a,b)/3.2)),brick?2:1,1,.71)
+    const brick=!java&&style===2&&level===0
+    side(brick?11:skin,brick?white:color,a,b,y,y+height-.14,max(1,round(length(a,b)/3.2)),brick?2:1,1,.71)
+    // Painted dado along the foot of the wall, usual on village plaster.
+    if(java&&!level){
+     const L=length(a,b),dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L,o=.018
+     side(10,accent,[a[0]+dz*o,a[1]-dx*o],[b[0]+dz*o,b[1]-dx*o],y,y+.78,max(1,round(L/3)),1,.95)
+    }
     side(10,cap,a,b,y+height-.14,y+height)
    }
    if(i!==1||!garage)windows(a,b,y,i===0)
@@ -441,13 +512,13 @@ function paintedHouse(site,detail,{panel,side,slab,tri,block,edges,rect}){
  roof(0,X,porch,d,H,style===2)
  const Y=F+2.81
  if(style===2){
-  panel(9,white,[-.13,Y,0],[X+.13,Y,0],[X+.13,Y+.35,porch+.02],[-.13,Y+.35,porch+.02],max(1,round(X/3)))
+  panel(cover,tiles,[-.13,Y,0],[X+.13,Y,0],[X+.13,Y+.35,porch+.02],[-.13,Y+.35,porch+.02],max(1,round(X/3)))
   for(const s of [0,X])tri(10,cap,[s,Y,0],[s,Y,porch],[s,Y+.35,porch])
  }else{
   const step=X/bays,mid=(Math.floor((bays-1)/2)+.5)*step
   const A=max(0,mid-1.58),B=min(X,mid+1.58)
   roof(A,B,.025,porch,Y,false,true)
-  for(const [a,b] of [[0,A],[B,X]])if(b-a>.16)panel(9,white,[a,Y,0],[b,Y,0],[b,Y+.29,porch],[a,Y+.29,porch],max(1,round((b-a)/3)))
+  for(const [a,b] of [[0,A],[B,X]])if(b-a>.16)panel(cover,tiles,[a,Y,0],[b,Y,0],[b,Y+.29,porch],[a,Y+.29,porch],max(1,round((b-a)/3)))
  }
  beam(0,X,.015,.22,Y-.162,Y)
  const posts=[.18,X-.18]
@@ -474,9 +545,9 @@ function paintedHouse(site,detail,{panel,side,slab,tri,block,edges,rect}){
  if(garage){
   const y=F+2.92
   edges(rect(X,w,.24,d),(a,b,i)=>{
-   if(i!==3)side(8,color,a,b,F,y,max(1,round(length(a,b)/3)),1,1,.79)
+   if(i!==3)side(skin,color,a,b,F,y,max(1,round(length(a,b)/3)),1,1,.79)
   })
-  side(8,color,[X,.24],[X,porch],F,y)
+  side(skin,color,[X,.24],[X,porch],F,y)
   side(14,white,[X+.21,.195],[w-.21,.195],F,F+2.46)
   beam(X+.12,w-.12,.12,.24,F+2.452,F+2.593)
   for(const x of [X+.15,w-.15])beam(x-.071,x+.071,.12,.24,F,F+2.52)

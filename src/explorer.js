@@ -5,6 +5,10 @@ import {streetLife} from './life.js'
 import {mainTraffic} from './traffic.js'
 import {el,controls,icon} from './controls.js'
 import {balai} from './warga.js'
+import {polygon,trunk,collect,blocked} from './halang.js'
+import {forest} from './pohon.js'
+import {tokoHit} from './umi.js'
+import {martHit} from './mart.js'
 import {walking} from './jalan.js'
 import {gatePoint,gateYaw,itinerary} from './lintasan.js'
 import {visit} from './kunjungan.js'
@@ -118,8 +122,9 @@ function start(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
  light.castShadow=true;light.shadow.mapSize.set(2048,2048)
  light.shadow.normalBias=.032;light.shadow.bias=-.000095
- buildGeo();batch(undefined,scene,425);traffic();lamps()
- const petugas=balai()
+ buildGeo({polygon,collect});batch(undefined,scene,425);traffic();lamps()
+ const petugas=balai(collect)
+ forest({renderer,coast:false,occupied:(x,z,r)=>blocked(x,z,r)||tokoHit(x,z)||martHit(x,z),trunk,elevation})
  animate.push(t=>petugas.update(.016,t))
  const sky=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{base:{value:C(0xffffff)},high:{value:C(0xffffff)}},
  vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -435,6 +440,11 @@ function start(){
  tick++
  requestAnimationFrame(frame)
  }
- requestAnimationFrame(frame)
+ // Let the driver build all shaders side by side before the first picture.
+ renderer.debug.checkShaderErrors=location.search.includes('shader')
+ const [x0,z0,d0,p0,a0]=view,r0=d0*cos(p0)
+ camera.position.set(x0+sin(a0)*r0,elevation(x0,z0)+sin(p0)*d0+2,z0+cos(a0)*r0);camera.lookAt(x0,elevation(x0,z0),z0);camera.updateMatrixWorld()
+ for(const fn of animate)fn(0,camera)
+ renderer.compileAsync(scene,camera).catch(()=>{}).then(()=>requestAnimationFrame(frame))
 }
 try{start()}catch(e){loading.textContent='Peta 3D memerlukan WebGL 2. Aktifkan akselerasi grafis lalu muat ulang.';throw e}

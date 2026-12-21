@@ -4,25 +4,27 @@
 
 ## Varian terawat dan warung
 
-[Contoh rumah terawat](http://127.0.0.1:4318/World.html#rumah-terawat) dan [warung terminal](http://127.0.0.1:4318/World.html#warung-terminal) dapat dibuka tanpa mengganti progres cerita. Dari 3.740 tapak World, 842 memakai rumah cat terawat dengan lis putih, rumah dua lantai atau rumah bergarasi. Peta 3D menampilkan 853 dari 3.778 tapak. GLB tetap merupakan paket tujuh model awal.
+[Contoh rumah terawat](http://127.0.0.1:4318/World.html#rumah-terawat) dan [warung terminal](http://127.0.0.1:4318/World.html#warung-terminal) dapat dibuka tanpa mengganti progres cerita. Hampir separuh rumah berukuran cukup memakai versi terawat. Sekitar dua pertiganya bergaya Jawa dengan tembok pastel, lis bawah berwarna, dan genteng merah. Sisanya memakai papan cat dan atap sirap. GLB tetap merupakan paket tujuh model awal.
 
 Atlas bersama [warung.jpg](../src/materials/warung.jpg) dibuat memakai ImageGen bawaan. Ringkasan arahan tekstur berupa atlas diffuse empat kali empat dalam gaya game RenderWare era PS2. Bahan mencakup anyaman bambu, kayu jati, genteng tanah liat, kain merah krem, panel wajik merah dan toska, papan cat, plester bersih, atap sirap, pintu garasi serta jendela berbingkai putih. Sebanyak 17 lapak memakai geometri tiga dimensi untuk kanopi, lampu, etalase, makanan, teko dan perlengkapan makan. Detail kecil hanya tampil dari jarak dekat.
 
 ## Penempatan
 
-Model eksterior mengikuti tujuh referensi pengguna. Tipe dan warna diturunkan dari ID bangunan, sehingga tampilan tetap sama saat berpindah mode. Arah depan mengikuti titik akses NPC jika tersedia. Tapak kecil dan tidak beraturan mempertahankan poligon aslinya dengan atap pelana yang mengikuti tepi bangunan. Teras merupakan bagian visual rumah. Batas tabrakan pemain tetap mengikuti tapak lama.
+Model eksterior mengikuti tujuh referensi pengguna. Tipe dan warna diturunkan dari ID bangunan, sehingga tampilan tetap sama saat berpindah mode. Letak, ukuran, arah pintu, dan ketinggian teras berasal dari [denah desa](desa.md). Semua rumah kini berbentuk persegi, dan bangunan panjang dibagi menjadi deretan rumah.
 
-Label OSM dalam salinan proyek umumnya hanya menyatakan adanya bangunan. Simulasi memperlakukan bangunan generik sebagai rumah penduduk. Daftar pengecualian di `src/geo.js` dan `compound()` tetap melindungi model khusus dan rumah buatan manual. Rumah pengajuan mempertahankan jumlah lantai serta warna pilihan pemain.
+Teras rumah bisa dinaiki pemain. Tangga depan dibuat lurus jika ada ruang, atau menyamping sepanjang dinding jika jalan terlalu dekat.
+
+Label OSM dalam salinan proyek umumnya hanya menyatakan adanya bangunan. Simulasi memperlakukan bangunan generik sebagai rumah penduduk. Daftar `reserved` di `src/tapak.js` melindungi lokasi bangunan khusus. Rumah pengajuan mempertahankan jumlah lantai serta warna pilihan pemain.
 
 ## Pondasi dan pengujian
 
-`src/pondasi.js` menghitung rentang elevasi segitiga medan yang terpotong oleh tapak. Lantai diletakkan 24 cm di atas elevasi tertinggi, dan dasar pondasi masuk 25 cm di bawah elevasi terendah. Sisi yang menghadap menurun dapat memiliki dinding pondasi yang tinggi. Permukaan jalan serta rute warga tetap sama.
+Lantai berada 34 cm di atas teras. Dasar pondasi masuk 30 cm di bawah titik terendah tapak. Lebih dari 90% rumah World memiliki dinding pondasi di bawah dua meter.
 
 Setelah `npm run build`, jalankan dengan Google Chrome terpasang.
 
-- `node qa/rumah.mjs --views` memeriksa jumlah tapak, keunikan ID, batas lantai dan pondasi pada kedua mode, kemudian merekam contoh tiap tipe di World.
+- `node qa/rumah.mjs --views` memeriksa denah, lantai, pondasi, dan jarak rumah pada kedua mode, kemudian merekam contoh tiap tipe di World.
 - `node qa/rumah-model.mjs` membuat ulang GLB dengan tujuh mesh dan satu tekstur tertanam, serta pratinjau `qa/rumah-model.jpg`.
-- `node qa/routine.mjs --check` memeriksa lintasan NPC. `node qa/world.mjs` menguji pengajuan rumah dengan basis data sementara.
+- `node qa/dunia.mjs` memeriksa jalan, pohon, teras, dan penghalang. `node qa/routine.mjs --check` memeriksa lintasan NPC.
 
 ## Pembuatan tekstur
 

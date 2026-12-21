@@ -1,7 +1,7 @@
 import {evacuations} from './evacuation.js'
 import {say,react} from './expression.js'
 import {resident,remember} from './npc-memory.js'
-import {overlaps,touches,bodySize,brakingZone,bikeSize} from './contact.mjs'
+import {overlaps,blocks,touches,bodySize,brakingZone,bikeSize} from './contact.mjs'
 import {diameter,chooseLOD} from './vehicle-lod.mjs'
 import {fleet} from './bussid.js'
 import {omprengan} from './garasi.js'
@@ -147,7 +147,13 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
    const ahead=dx*sin(yaw)+dz*cos(yaw),side=dx*cos(yaw)-dz*sin(yaw)
    if(hard?touches(position,v,.4):Math.abs(side)<v.width*.5+.72&&ahead>-v.length*.5-1&&ahead<v.length*.5+d+1)return true
   }
-  return some(own,other=>overlaps(zone,other,hard?.055:.17))
+  // Only what lies ahead can hold a driver back. A follower which has closed
+  // up to the rear bumper must not lock both vehicles in place.
+  return some(own,other=>{
+   const behind=(other.x-x)*sin(yaw)+(other.z-z)*cos(yaw)<0
+   if(!hard)return !behind&&overlaps(zone,other,.17)
+   return blocks(own,other,behind?-.03:.055,v)
+  })
  }
  const evacuate=evacuations(hit,some,position)
  function take(b){

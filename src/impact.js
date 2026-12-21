@@ -1,5 +1,5 @@
 // Contact frame in the horizontal plane. +Z is the vehicle nose.
-import {overlaps} from './contact.mjs'
+import {blocks} from './contact.mjs'
 const {sin,cos,abs,max,min,hypot}=Math
 const clamp=(v,a,b)=>max(a,min(b,v))
 const dot=(a,b)=>a.x*b.x+a.z*b.z
@@ -58,7 +58,7 @@ function stationary(b,p,hit,sign){
 export function impactAt(b,p,speed,fleet,hit){
  let target
  fleet.some(b,v=>{
-  if(!overlaps(b,v,.045,p))return false
+  if(!blocks(b,v,.045,p))return false
   target=v;return true
  })
  const c=target?between(b,target,p):stationary(b,p,hit,Math.sign(speed))

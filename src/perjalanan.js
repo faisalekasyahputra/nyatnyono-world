@@ -9,10 +9,10 @@ import {rumahUmi} from './rumah-umi.js'
 import {wakeDuration} from './bangun.js'
 import {warungView,lotAngle} from './warung.js'
 import {suasana} from './suasana.js'
+import {settings,settingsScreen} from './setelan.js'
 import {sites,shops} from './pintasan.js'
 
 const key='nyatnyono-perjalanan-v1',dawn=340
-const levels=['Otomatis','Hemat','Tinggi']
 const food={...warungView(true),title:'Warung terminal'}
 const umi={...umiDoor,title:'Toko Umi'}
 const mosque=sites.find(p=>p.site===0)
@@ -47,18 +47,16 @@ function read(){
     Number.isFinite(p.minutes)&&p.minutes>=0&&p.minutes<1440&&stages.includes(p.stage))return p
  }catch{}
 }
-export function perjalanan({camera,rides,position,mapUI,show,choice,warp,clear,buy,hit,graphics,getYaw,shirt}){
+export function perjalanan({camera,rides,position,mapUI,show,close,choice,warp,unstick,clear,buy,hit,getYaw,shirt}){
  const playing=!location.hash||location.hash==='#rumah-umi'
  const preview=location.hash==='#bangun-tidur'
  const saved=playing&&read()
- const state={minutes:playing||preview?dawn:690,day:1,stage:'rumah',owed:0,sound:true}
+ const state={minutes:playing||preview?dawn:690,day:1,stage:'rumah',owed:0}
  if(saved)Object.assign(state,{minutes:saved.minutes,day:saved.day,stage:saved.stage,
-  owed:saved.owed===price?price:0,sound:saved.sound!==false})
+  owed:saved.owed===price?price:0})
  const audio=suasana(),badge=el('journey')
- audio.set(state.sound)
- graphics.set(levels.includes(saved?.graphics)?saved.graphics:'Otomatis')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
- let home,indoors=false,asleep=false,shot=null,elapsed=0,meters=0,previous,loading=false
+ let finished=false,home,indoors=false,asleep=false,shot=null,elapsed=0,meters=0,previous,loading=false
  function setShot(time){
   shot=time;dirty=true
   document.body.classList.toggle('waking',time!=null)
@@ -72,9 +70,9 @@ export function perjalanan({camera,rides,position,mapUI,show,choice,warp,clear,b
  const route=()=>mapUI.navigate(target())
  const clock=()=>clockText(state.minutes*60)
  function save(){
-  if(!playing||loading)return false
+  if(!playing||loading||finished)return false
   const p=mapUI.goal
-  const data={...state,v:1,graphics:graphics.mode,position:{x:position.x,z:position.z},yaw:getYaw(),
+  const data={...state,v:1,position:{x:position.x,z:position.z},yaw:getYaw(),
    indoors,asleep,room:indoors?home.pos:null,meters,vehicle:rides.vehicle,parking:rides.parking(),
    passenger:!!rides.bike?.pillion,goal:p?{title:p.title,x:p.x,z:p.z}:null}
   try{localStorage.setItem(key,JSON.stringify(data));elapsed=0;return true}catch{return false}
@@ -116,7 +114,7 @@ export function perjalanan({camera,rides,position,mapUI,show,choice,warp,clear,b
   if(loading)return
   outside()
   loading=true;rides.choosePassenger(false)
-  await depart(food,{x:183.524,z:-132.13},kind)
+  await depart(food,{x:190.4,z:-131.4},kind)
   loading=false
   if(rides.bike){
    state.motor=kind
@@ -239,13 +237,32 @@ export function perjalanan({camera,rides,position,mapUI,show,choice,warp,clear,b
    })
    choice(agenda,'Kembali ke perjalanan',menu)
   })
-  choice(box,'Suara desa & motor · '+(state.sound?'Aktif':'Mati'),()=>{
-   state.sound=!state.sound;audio.set(state.sound,true);save();menu()
-  })
-  for(const level of levels)choice(box,'Grafis · '+level+(graphics.mode===level?' ✓':''),()=>{
-   graphics.set(level);save();rides.notice('Grafis · '+level)
-  })
+  choice(box,'Pengaturan',options)
  }
+ // ---------------------------------------------------------- pause screen
+ function restart(){
+  // Settings, registered homes and residents' memories stay.
+  finished=true
+  try{localStorage.removeItem(key);localStorage.removeItem('nw-belanja-1')}catch{}
+  history.replaceState(null,'',location.pathname+location.search);location.reload()
+ }
+ function options(){
+  settingsScreen(show,[
+   ['Kembali ke jalan terdekat',()=>{close();unstick()}],
+   ...(playing?[['Simpan sekarang',()=>save()?'Tersimpan ✓':'Belum bisa menyimpan'],
+    ['Mulai permainan baru','ulang','Hapus progres dan uang? Ketuk lagi']]:[])
+  ].map(([t,f,c])=>[t,f==='ulang'?restart:f,c]))
+ }
+ function pause(){
+  const box=show('Jeda')
+  choice(box,'Lanjutkan',()=>{}).classList.add('main')
+  choice(box,'Pengaturan',options)
+  choice(box,'Perjalanan dan tugas',menu)
+  if(!indoors)choice(box,'Peta dan rute',()=>el('mapKey').click())
+  if(playing)choice(box,'Simpan permainan',()=>rides.notice(save()?'Tersimpan di peramban ini':'Belum bisa menyimpan'))
+  if(!indoors)choice(box,'Kembali ke jalan terdekat',unstick)
+ }
+ el('setKey').onclick=pause
  badge.onclick=menu
  el('returnHome').onclick=()=>{
   if(indoors||loading)return
@@ -317,7 +334,7 @@ export function perjalanan({camera,rides,position,mapUI,show,choice,warp,clear,b
  addEventListener('resize',()=>{dirty=true})
  addEventListener('pagehide',save)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
- return {tick,start,render,action,interact,menu,leave,save,state,
+ return {tick,start,render,action,interact,menu,pause,options,leave,save,state,
   look(dx,dy){if(shot==null){dirty=true;home.pos.yaw-=dx*.0055;home.pos.pitch=T.MathUtils.clamp(home.pos.pitch+dy*.004,-1,1.19)}},
   get indoors(){return indoors},get loading(){return loading}}
 }

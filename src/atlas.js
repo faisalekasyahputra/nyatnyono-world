@@ -16,7 +16,7 @@ const key=(id,label,symbol)=>'<button id="'+id+'" aria-label="'+label+'" title="
 export function atlas({position,clear,rides,hit,records,faceRoute}){
  const marks=waymarks()
  const dock=el('dock')
- dock.insertAdjacentHTML('beforeend',key('mapKey','Peta dan rute (M)','Peta Desa')+key('camKey','Ganti kamera (V)','camera')+key('fullKey','Layar penuh (F)','full'))
+ dock.insertAdjacentHTML('beforeend',key('mapKey','Peta dan rute (M)','Peta Desa')+key('camKey','Ganti kamera (V)','camera')+key('fullKey','Layar penuh (F)','full')+key('setKey','Jeda dan pengaturan (Esc)','gear'))
  document.body.insertAdjacentHTML('beforeend',`
  <button id="guidance" hidden title="Lihat rute"><i><b class="chev up"></b></i><span><strong></strong><small></small></span></button>
  <dialog id="atlas" aria-label="Peta dan rute">

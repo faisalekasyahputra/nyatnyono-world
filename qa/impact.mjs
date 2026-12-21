@@ -13,8 +13,10 @@ assert(side.force<3&&panel(testBody,side).nx===1)
 assert(reverse.force>2&&panel(testBody,reverse).nz===-1)
 const hooks=`
  window.impactSetup=async(speed,kind,side)=>{
+  // Open tarmac for the staged crashes.
+  const office={x:183.524,z:-132.13,yaw:-1.35515}
   await Promise.all([ready,parked,fleet.ready])
-  const a=active,b=(kind==="beat"?bikes:cars).find(v=>v.kind===kind&&!v.traffic&&v!==a&&(kind!=="beat"||v.staffed))
+  const a=active,b=kind==="motor"?bikes.find(v=>v.staffed&&!v.traffic&&v!==a):cars.find(v=>v.kind===kind&&!v.traffic&&v!==a)
   Object.assign(a,office,{speed,grade:0,steer:0})
 
   // The old fixture could put the transverse bus inside a building.
@@ -77,6 +79,8 @@ try{
   const play=AudioBufferSourceNode.prototype.start
   AudioBufferSourceNode.prototype.start=function(...a){
    const samples=this.buffer.getChannelData(0)
+   // Birds, crickets and the engine are long recordings, not impacts.
+   if(this.buffer.duration>2)return play.apply(this,a)
    window.voices.push({peak:samples.reduce((m,v)=>Math.max(m,Math.abs(v)),0),duration:this.buffer.duration,state:this.context.state})
    return play.apply(this,a)
   }
@@ -95,7 +99,7 @@ try{
     await page.keyboard.press('e')
     await page.waitForFunction(()=>!worldRide.phase)
     await page.click('#explore');await page.click('#pillion')
-    await page.keyboard.press('Escape')
+    await page.waitForFunction(()=>!document.querySelector('dialog[open]'))
     await page.keyboard.press('e')
     await page.waitForFunction(()=>worldRide.phase==='drive')
     assert((await page.innerText('#rideStatus')).includes('+1'))
@@ -117,7 +121,7 @@ try{
    await page.keyboard.press('v')
   }
   if(name==='drag'){
-   await page.evaluate(()=>impactSetup(9,'beat',.24))
+   await page.evaluate(()=>impactSetup(9,'motor',.24))
    await page.waitForFunction(()=>Math.abs(outcome().tilt)>1.23)
    const first=await page.evaluate(()=>outcome().shift)
    await page.evaluate(()=>window.followHit=true)

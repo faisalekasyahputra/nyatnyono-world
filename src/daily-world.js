@@ -6,6 +6,7 @@ import {residents,remember} from './npc-memory.js'
 import {wib,clockText,timeScale} from './routine.js'
 import {walkers} from './parking.js'
 import {eventAt,gathering,sweep} from './kegiatan.js'
+import {level} from './setelan.js'
 
 const palette=[0x205947,0x904538,0xa97a3c,0x3c5287,0xf3e3bf,0x863966,0x427c81,0x504364]
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -153,7 +154,7 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
   const cashier=residents.get('mart');if(cashier?.station&&cashier.now?.key!=='work')cashier.station.visible=false
   clerk.pivot.visible=!residents.get('hall')?.now||residents.get('hall').now.key==='work'
   visible.sort((a,b)=>a===preview?.r?-1:b===preview?.r?1:near(position,a.now)-near(position,b.now))
-  const active=new Set(visible.slice(0,42))
+  const active=new Set(visible.slice(0,level('warga',[14,28,42])))
   for(const [r,model] of actors)if(!active.has(r)){
    model.actor.visible=false;pool.push(model);actors.delete(r)
   }

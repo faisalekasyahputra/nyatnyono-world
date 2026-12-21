@@ -25,7 +25,7 @@ try{
  await page.click('#explore');await page.click('#toko');await page.keyboard.down('Shift');await page.keyboard.down('w')
  await frames(4);await snap('run')
  await page.keyboard.up('w');await page.keyboard.up('Shift')
- await page.click('#options');await page.click('#camera');await snap('third')
+ await page.click('#explore');await page.click('#camera');await snap('third')
  await page.setViewportSize({width:390,height:844})
  await page.click('#explore');await page.click('#toko');await snap('phone')
  await page.keyboard.down('w');await frames(6);await snap('mobile');await page.keyboard.up('w')

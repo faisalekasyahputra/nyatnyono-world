@@ -1,6 +1,6 @@
 import {market,lotAngle as turn} from './warung.js'
 import {pedestrian,bay as registerParking} from './parking.js'
-import {T,PI,group,box,pole,rod,mesh,texture,scene,animate} from './kit.js'
+import {T,PI,group,box,pole,rod,mesh,texture,scene,animate,lantern} from './kit.js'
 import {fleet} from './bussid.js'
 import data from './map.json'
 import {omprengan,vespa} from './garasi.js'
@@ -57,6 +57,7 @@ function kiosks(lot,label,hip){
  pole(lamp,0x6d716f,0,3.42,0,.064,6.9)
  rod(lamp,0x6d716f,[0,6.52,0],[0,7.2,-1.55],.048)
  box(lamp,0xf1eacc,0,7.15,-1.52,.28,.134,.68)
+ lantern(lamp,0,7.05,-1.52,{post:[0,0,0]})
  }
 }
 
@@ -102,7 +103,7 @@ function crowds(lot,pilgrim,world){
  return count+moving.length
 }
 
-export function terminal(root,H,label,hip,{pilgrim,contact,scooter,collect,batch}){
+export function terminal(root,H,label,hip,{pilgrim,contact,scooter,world,batch}){
  const lot=group(root,202.9,H(191.06,-249.73),-249.6,turn)
  paving(lot)
  kiosks(lot,label,hip)
@@ -122,10 +123,10 @@ export function terminal(root,H,label,hip,{pilgrim,contact,scooter,collect,batch
  const buses=group(scene,...lot.position,turn)
  for(const [u,v,id,a,h=.018] of activeBays){
  const stop=group(lot,u,h,v,a)
- if(collect)registerParking(stop,'bus'+(id||''),u===-20.1||u===-41.2)
+ if(world)registerParking(stop,'bus'+(id||''),u===-20.1||u===-41.2)
  else contact(stop,0,0,0,4.3,14)
  }
- if(collect)document.body.dataset.buses=activeBays.map(b=>b[2]).join(',')
+ if(world)document.body.dataset.buses=activeBays.map(b=>b[2]).join(',')
  else fleet().then(models=>{
  for(const [u,v,id,a,h=.018] of activeBays){
  const bus=models[id].clone()
@@ -140,7 +141,7 @@ export function terminal(root,H,label,hip,{pilgrim,contact,scooter,collect,batch
  scooter(root,p.x,p.y,p.z,turn+2.73,0xc62828)
  }
  // A separate visitor's scooter, parked between the stalls and the first van.
- if(!collect){
+ if(!world){
  const bay=group(lot,-12.25,.019,1.93,1.11)
  contact(bay,0,0,0,1.33,2.46)
  const parkingPoint=bay.getWorldPosition(new T.Vector3())
@@ -153,7 +154,7 @@ export function terminal(root,H,label,hip,{pilgrim,contact,scooter,collect,batch
  const n=[2,5,6][density]
  for(let i=0;i<n;i++){
  const stop=group(lot,-16.7-i*6.01,.019,1.69+.19*Math.sin(i*42),PI/2-.05*Math.cos(i))
- if(collect){registerParking(stop,'l300',i%2===0);continue}
+ if(world){registerParking(stop,'l300',i%2===0);continue}
  contact(stop,0,0,0,2.9,5.4)
  omprengan().then(van=>{
  van.position.copy(stop.position);van.rotation.copy(stop.rotation)
@@ -169,6 +170,6 @@ export function terminal(root,H,label,hip,{pilgrim,contact,scooter,collect,batch
  if(vans.children.length===n){batch(vans,scene,1000);scene.remove(vans)}
  },e=>console.error('L300',e))
  }
- const people=crowds(lot,pilgrim,!!collect)
+ const people=crowds(lot,pilgrim,world)
  document.body.dataset.terminal=[activeBays.length,n,people].join(',')
 }

@@ -3,7 +3,7 @@ import {walkingLeg} from './footwork.js'
 import {bone,face} from './psx.js'
 import {T,V,group,box,blob,pole,rod,mesh,texture,sin,cos,PI,scene,batch} from './kit.js'
 import {hip,label} from './ziarah.js'
-import {elevation,foundation} from './geo.js'
+import {elevation,foundation,deckFloor} from './geo.js'
 import {crossroads,shopFloor} from './umi.js'
 import {stairFloor} from './tangga.js'
 import {laneFloor} from './gang.js'
@@ -23,7 +23,7 @@ export function inside(x,z){
 export function floor(x,z){
  const p=inside(x,z),base=elevation(x,z)
  if(Math.abs(p.x)<=8.36&&p.z>=-5.75&&p.z<5.75)return hall.y
- return shopFloor(x,z,laneFloor(x,z,stairFloor(x,z,base)))
+ return shopFloor(x,z,laneFloor(x,z,stairFloor(x,z,deckFloor(x,z,base))))
 }
 
 export function person(parent,staff=false,backpack=true,sleepwear=false){

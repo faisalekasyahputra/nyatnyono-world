@@ -1,5 +1,6 @@
 import {T,scene} from './kit.js'
 import {emitter} from './crash-emitter.mjs'
+import {settings,setSetting,onSetting,volume} from './setelan.js'
 const {sin,exp,PI}=Math
 function sample(context,type){
  const rate=context.sampleRate,length=Math.ceil(rate*(type==='slide'?1.1:.85))
@@ -22,9 +23,8 @@ function sample(context,type){
  return buffer
 }
 export function crashSound(camera,button){
- let enabled=true,listener
+ let enabled=true,failed=false,listener
  const buffers=new Map(),voices=new Set()
- try{enabled=localStorage.getItem('nyatnyono-benturan')!=='0'}catch{}
  function unlock(){
   if(!enabled||!window.AudioContext)return
   try{
@@ -33,7 +33,7 @@ export function crashSound(camera,button){
     camera.add(listener)
    }
    if(listener.context.state==='suspended')listener.context.resume().catch(()=>{})
-  }catch{enabled=false;label()}
+  }catch{failed=true;enabled=false;label()}
  }
  const label=()=>{
   button.textContent=enabled?'Suara benturan · Aktif':'Suara benturan · Mati'
@@ -42,13 +42,13 @@ export function crashSound(camera,button){
  function clear(){
   for(const close of [...voices])close()
  }
- button.onclick=()=>{
-  enabled=!enabled;label()
-  if(enabled)unlock()
-  else clear()
-  try{localStorage.setItem('nyatnyono-benturan',enabled?'1':'0')}catch{}
- }
- label()
+ button.onclick=()=>setSetting('benturan',settings.benturan?0:100)
+ onSetting(()=>{
+  const on=!failed&&settings.suara&&settings.benturan>0
+  if(on===enabled&&button.textContent)return
+  enabled=on;label()
+  if(enabled)unlock();else clear()
+ })
  for(const event of ['pointerdown','keydown'])window.addEventListener(event,unlock,{capture:true})
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()})
  window.addEventListener('pagehide',()=>{clear();buffers.clear()})
@@ -57,7 +57,7 @@ export function crashSound(camera,button){
   if(!buffers.has(type))buffers.set(type,sample(listener.context,type))
   const buffer=buffers.get(type),anchor=new T.Object3D()
   anchor.position.set(p.x,p.y,p.z);scene.add(anchor)
-  const voice=emitter(T,listener,anchor,buffer,{near:4,far:40,rolloff:.8,volume:Math.min(.94,.14+strength*.065),loop:false})
+  const voice=emitter(T,listener,anchor,buffer,{near:4,far:40,rolloff:.8,volume:Math.min(.94,(.14+strength*.065)*volume('benturan')*1.25),loop:false})
   voice.node.setPlaybackRate(.9+Math.random()*.15)
   const close=()=>{
    clearTimeout(timer);voices.delete(close)

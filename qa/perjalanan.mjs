@@ -9,7 +9,7 @@ const result=await build({entryPoints:['src/world.js'],bundle:true,loader:{'.bin
  name:'journey',setup(api){
   api.onLoad({filter:/[\\/]world\.js$/},({path})=>({contents:readFileSync(path,'utf8')+`
    import {walkers} from './parking.js'
-   window.test={story,rides,mapUI,buy,scene,position,camera,hit,warp,warungView,walkers,
+   window.test={graphics,story,rides,mapUI,buy,scene,position,camera,hit,warp,warungView,walkers,
     stall(){const {x,z,yaw}=warungView(true);warp({x,z},yaw);streetCam(true)},
     stop(){const b=rides.bike;Object.assign(b,{x:-36,z:-94,speed:0});Object.assign(position,{x:b.x,z:b.z})},
     progress(){const b=rides.bike;for(let i=0;i<31;i++){position.x-=4;story.tick(.05)}Object.assign(position,{x:b.x,z:b.z})}
@@ -55,17 +55,30 @@ try{
  console.log('Web Audio',await page.evaluate(()=>audioStarts))
  await page.click('#journey')
  await snap('umi-jurnal')
- await page.getByText('Suara desa & motor · Aktif',{exact:true}).click()
- assert.equal(await page.evaluate(()=>test.story.state.sound),false)
- await page.getByText('Suara desa & motor · Mati',{exact:true}).click()
- assert.equal(await page.evaluate(()=>test.story.state.sound),true)
- await page.getByText('Grafis · Hemat',{exact:true}).click()
+ // The settings screen is reached from the journal and from Esc.
+ const setting=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('nyatnyono-setelan-v1')||'{}'))
+ const tab=name=>page.locator('.setTabs button',{hasText:name}).click()
+ const toggle=name=>page.getByRole('switch',{name,exact:true}).click()
+ await page.getByText('Pengaturan',{exact:true}).click()
+ await tab('Suara');await toggle('Suara permainan')
+ assert.equal((await setting()).suara,false)
+ await toggle('Suara permainan')
+ assert.equal((await setting()).suara,true)
+ await page.getByRole('slider',{name:'Suara alam'}).fill('45')
+ assert.equal((await setting()).alam,45)
+ await tab('Grafis');await page.getByRole('button',{name:'Kualitas Hemat'}).click()
+ assert.equal((await setting()).grafis,'Hemat')
+ await page.keyboard.press('Escape')
  await page.keyboard.press('KeyJ')
  await page.getByText('Simpan sekarang',{exact:true}).click()
  await page.reload();await ready()
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('nyatnyono-perjalanan-v1')).graphics),'Hemat')
- await page.click('#journey')
- await page.getByText('Grafis · Tinggi',{exact:true}).click()
+ assert.equal((await setting()).grafis,'Hemat')
+ assert.equal(await page.evaluate(()=>test.graphics.mode),'Hemat')
+ await page.keyboard.press('Escape')
+ assert.equal(await page.textContent('#heading'),'Jeda')
+ await page.getByText('Pengaturan',{exact:true}).click()
+ await tab('Grafis');await page.getByRole('button',{name:'Kualitas Tinggi'}).click()
+ await page.keyboard.press('Escape')
  await act('Ke garasi')
  await snap('umi-garasi')
  await act('Ambil Honda BeAT')

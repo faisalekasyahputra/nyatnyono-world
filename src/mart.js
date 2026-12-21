@@ -14,6 +14,11 @@ export function martGrade(x,z,y){
  const edge=Math.max(Math.abs(a)-6.4,-19.9-b,b-3.9)
  return y+(Y-.06-y)*(1-T.MathUtils.smoothstep(edge,0,4))
 }
+export function martHold(x,z){
+ if(Math.abs(x-X)>30||Math.abs(z-Z)>29)return 0
+ const [a,b]=local(x,z)
+ return 1-T.MathUtils.smoothstep(Math.max(Math.abs(a)-6.4,-19.9-b,b-3.9),0,4)
+}
 export function atMart({x,z}){
  if(Math.abs(x-X)>25||Math.abs(z-Z)>22)return false
  const [a,b]=local(x,z)
