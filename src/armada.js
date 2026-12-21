@@ -1,6 +1,6 @@
 import * as T from 'three'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+import {loadModel} from './load-model.js'
 import fleetFile from '../Armada-Desa.glb'
 
 export const motorcycles={pcx:'Honda PCX',cub:'Honda Super Cub',drag:'Honda Vario LED Drag',cafe:'Café Racer',vario:'Honda Vario PSX',lx:'Vespa LX 125'}
@@ -37,7 +37,7 @@ const lens=new T.MeshPhongMaterial({color:0x9bbdd1,transparent:true,opacity:.27,
 const windows=new T.MeshPhongMaterial({color:0x354654,transparent:true,opacity:.53,side:T.DoubleSide,
  depthWrite:false,shininess:68,specular:0x7e8790,envMap,combine:T.MixOperation,reflectivity:.18})
 const templates=new Map()
-export const painted=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(fleetFile.slice().buffer,'').then(({scene})=>{
+export const painted=loadModel(fleetFile,MeshoptDecoder).then(({scene})=>{
  for(const model of scene.children){
   let paint,trim
   const satin=['pcx','kuhl','a90'].includes(model.name)

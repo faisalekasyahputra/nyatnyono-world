@@ -1,8 +1,12 @@
 # Nyatnyono World
 
+**Status proyek** · Versi pemain tunggal sudah bisa dimainkan di browser. Fokus berikutnya adalah mengukur performa di ponsel dan memeriksa rute utama. [Lihat roadmap dan pilih tugas pertama](ROADMAP.md)
+
 **Jelajahi Desa Nyatnyono, Ungaran Barat, Kabupaten Semarang, dalam game dunia terbuka 3D di browser.** Bangun pukul 05.40 di rumah Toko Umi, ambil motor di garasi, beli sarapan di terminal dan antar peziarah ke Masjid Subulussalam. Tekan **E** untuk berinteraksi dan **J** untuk melihat tugas serta menyimpan permainan.
 
-[Mulai bermain](#cara-menjalankan-game) · [Galeri](#galeri-gameplay) · [Kontrol](#kontrol-cepat) · [Ikut mengembangkan](#ikut-mengembangkan)
+**[Main sekarang di browser](https://nyatnyono-world.pages.dev/)** · [Peta 3D](https://nyatnyono-world.pages.dev/peta#peta) · [Isometrik](https://nyatnyono-world.pages.dev/isometrik) · [Ilustrasi](https://nyatnyono-world.pages.dev/ilustrasi)
+
+[Instalasi lokal](#cara-menjalankan-game) · [Galeri](#galeri-gameplay) · [Kontrol](#kontrol-cepat) · [Ikut mengembangkan](#ikut-mengembangkan)
 
 ![Gapura utama Desa Nyatnyono dari jalan masuk di Nyatnyono World](docs/gameplay/gapura.jpg)
 
@@ -32,6 +36,10 @@
 
 ## Cara menjalankan game
 
+Untuk langsung bermain, buka [Nyatnyono World](https://nyatnyono-world.pages.dev/) di browser dengan WebGL 2. Versi web berjalan dalam mode mandiri. Gunakan server lokal untuk fitur yang memerlukan SQLite.
+
+### Instalasi lokal
+
 Siapkan [Node.js](https://nodejs.org/) 22.20 atau lebih baru, npm, Git, dan browser dengan WebGL 2. Jalankan di terminal.
 
 ```sh
@@ -57,6 +65,12 @@ Buka **[Nyatnyono World](http://127.0.0.1:4318/)** di komputer yang menjalankan 
 > **Mengunduh lewat Code › Download ZIP?** Ekstrak ZIP dan buka terminal di folder yang berisi `package.json`. Mulai dari `npm ci`. Berkas HTML dibuat oleh `npm run build`. Jalankan build lagi setelah mengubah kode di `src/`, lalu muat ulang browser.
 
 Pengajuan rumah disimpan di SQLite lokal (`data/nyatnyono.sqlite`). Ingatan warga tersimpan di IndexedDB pada browser yang kamu gunakan. Data permainan tidak otomatis dibagikan ke pemain lain.
+
+### Build web untuk Cloudflare Pages
+
+Setiap push ke `main` memicu build produksi dari GitHub. Cloudflare Pages menjalankan `npm run build:pages` dan menerbitkan isi `dist/`. Model GLB, tekstur, font, dan modul bersama memiliki nama berdasarkan isi berkas sehingga browser dapat menggunakan kembali aset yang sama. Build lokal `npm run build` tetap menghasilkan HTML mandiri untuk penggunaan offline.
+
+Untuk menguji build web setelah `npm ci`, jalankan `npm run build:pages` lalu `node qa/pages.mjs` dengan Google Chrome terpasang. Gunakan server HTTP untuk membuka hasil di `dist/` karena versi ini memakai modul JavaScript.
 
 ## Kontrol cepat
 
