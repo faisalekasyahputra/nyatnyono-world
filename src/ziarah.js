@@ -259,7 +259,7 @@ function shrine(){
 export function scooter(g,x,y,z,a,c){
  const m=group(g,x,y,z,a)
  if(document.body.hasAttribute('data-world')){
-  bay(m,[0x27659b,0x526768,0x403432].includes(c)?'vespa':'beat')
+  bay(m,c===0x27659b?'cafe':c===0x2d3131?'pcx':[0x526768,0x403432].includes(c)?'vespa':'beat')
   return
  }
  contact(m,0,0,0,1.6,2.33)

@@ -160,7 +160,7 @@ body[data-world] #run{position:fixed;left:calc(var(--gap) + 134px);bottom:var(--
 #garage h2{font:clamp(18px,2.9vw,28px) Fraunces,serif;color:inherit;padding:0;margin:4px 0 0}
 #garage .subhead{font-size:10px}
 #modelView{position:static;display:block;flex:1;min-height:0;width:100%;height:0;cursor:grab;touch-action:none}
-#vehicleBar{padding:4px}
+#vehicleBar{padding:4px;flex-wrap:wrap}
 #modelHint{text-align:center;font-size:12px;padding:10px 8px 17px}
 @media(max-width:510px),(max-height:510px){
 .garageHead{padding:10px 12px}
@@ -173,11 +173,19 @@ body[data-world] #run{position:fixed;left:calc(var(--gap) + 134px);bottom:var(--
 
 #fleetBar:not([hidden]){display:flex;align-items:center;justify-content:center;gap:6px;padding:0 6px 7px}
 #garage #fleetBar button{padding:0 13px;height:34px}
-#fleetChoice{max-width:60vw;border:1px solid #305040;background:#f7f4de;color:#113627;box-shadow:0 2px 0 #102e24;border-radius:9px;padding:6px 9px;font:700 13px 'Plus Jakarta Sans',sans-serif}
-#fleetChoice:focus-visible{outline:3px solid #e99825}
+#garage #fleetBar select[hidden]{display:none}
+#fleetChoice,#localChoice{max-width:60vw;border:1px solid #305040;background:#f7f4de;color:#113627;box-shadow:0 2px 0 #102e24;border-radius:9px;padding:6px 9px;font:700 13px 'Plus Jakarta Sans',sans-serif}
+#fleetChoice:focus-visible,#localChoice:focus-visible{outline:3px solid #e99825}
 
 @media(max-width:540px){#garage #vehicleBar{flex-wrap:wrap}#garage #vehicleBar button{font-size:10.5px;padding:0 6px}#garage #vanView span{display:none}}
 
 #garage #takeRide{align-self:center;background:linear-gradient(#ffee72,#ffcf13);color:#142f25;min-width:152px;margin-top:7px;gap:8px;border:1px solid #7a5c13}
 #garage #takeRide[hidden]{display:none}
 @media(max-height:460px){#garage #takeRide{position:absolute;bottom:64px;right:14px;min-width:0;height:32px}}
+
+#modelAngles:not([hidden]){display:flex;align-self:center;gap:3px;margin:0 4px 12px;padding:3px;background:#34574722;border:1px solid #24493935;border-radius:12px}
+#garage #modelAngles button{background:none;box-shadow:none;border:0;font-size:12px;color:#19402e;padding:0 13px;height:29px;border-radius:9px}
+#garage #modelAngles button[aria-pressed=true]{color:#fff8d9;background:#134131}
+#garage #modelAngles button:hover{outline:1px solid #184935}
+@media(max-width:530px){#garage #modelAngles button{font-size:11px;padding:0 clamp(3px,calc(7vw - 19px),8px)}}
+@media(max-height:490px){#garage #modelAngles{display:none}}

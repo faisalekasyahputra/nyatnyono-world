@@ -1,6 +1,6 @@
 # Nyatnyono World
 
-**Jelajahi Desa Nyatnyono, Ungaran Barat, Kabupaten Semarang, dalam game dunia terbuka 3D di browser.** Mulai dari gapura, susuri tanjakan dengan motor, lalu mampir ke Toko Umi. Kalau bertemu warga, tekan **G** untuk menyapa.
+**Jelajahi Desa Nyatnyono, Ungaran Barat, Kabupaten Semarang, dalam game dunia terbuka 3D di browser.** Bangun pukul 05.40 di rumah Toko Umi, ambil motor di garasi, beli sarapan di terminal dan antar peziarah ke Masjid Subulussalam. Tekan **E** untuk berinteraksi dan **J** untuk melihat tugas serta menyimpan permainan.
 
 [Mulai bermain](#cara-menjalankan-game) · [Galeri](#galeri-gameplay) · [Kontrol](#kontrol-cepat) · [Ikut mengembangkan](#ikut-mengembangkan)
 
@@ -9,11 +9,15 @@
 ## Apa yang bisa kamu lakukan?
 
 - **Ikuti jalur ziarah.** Dari Kantor Desa, cari Masjid Subulussalam, Makam Waliyulloh Hasan Munadi, dan Sendang Kalimah Toyyibah. Lihat kawasan dari atas lewat peta isometrik atau masuk ke interiornya lewat mode tur.
-- **Pilih kendaraan.** Coba BeAT, Vespa, omprengan L300, bus, atau truk. Ganti kamera ke kursi pengemudi untuk melihat jalan dari dalam kabin.
+- **Pilih kendaraan.** Di luar rumah, tekan **B** dan pilih **Motor & Mobil** untuk mencoba [enam motor dan tiga Toyota Supra](docs/armada.md). BeAT, Vespa, omprengan L300, bus, dan truk juga tersedia.
 - **Kenali warga.** Ikuti rutinitas mereka dari rumah ke tempat kerja, warung, dan masjid. Warga punya jadwal, ekspresi, serta ingatan yang tersimpan di browser.
 - **Ikut membangun desa.** Tandai lokasi rumah di dunia virtual dan ajukan lewat loket Kantor Desa. Untuk mencoba fitur ini, gunakan data fiktif.
 
 ## Galeri gameplay
+
+| Kamar di Toko Umi | Sarapan di terminal |
+| --- | --- |
+| ![Kamar dengan tempat tidur batik](docs/gameplay/kamar-umi.jpg) | ![Warung Makan dengan jajanan dan tumpeng](docs/gameplay/warung-umi.jpg) |
 
 | Menyapa warga di jalan desa | Naik BeAT melewati Toko Umi |
 | --- | --- |
@@ -39,7 +43,11 @@ Buka **[Nyatnyono World](http://127.0.0.1:4318/)** di komputer yang menjalankan 
 
 | Mau mulai dari mana? | Buka setelah server berjalan |
 | --- | --- |
+| Memulai atau melanjutkan [misi pagi](docs/perjalanan.md) | [Rumah Toko Umi](http://127.0.0.1:4318/) |
+| Melihat [variasi bangunan](docs/rumah.md) | [Rumah terawat](http://127.0.0.1:4318/World.html#rumah-terawat) dan [warung](http://127.0.0.1:4318/World.html#warung-terminal) |
+| Melihat kendaraan dan mengendarainya | [Garasi 3D](http://127.0.0.1:4318/World.html#pcx) · [Empat sudut](docs/gameplay/armada-empat-sudut.jpg) |
 | Berjalan bebas dan berinteraksi | [Kantor Desa](http://127.0.0.1:4318/World.html#balai-desa) |
+| Menemui warga di halaman Balai Desa | [Kumpul sore](http://127.0.0.1:4318/World.html#kumpul-warga) · [Kerja bakti](http://127.0.0.1:4318/World.html#kerja-bakti) |
 | Mengikuti perjalanan dari gapura | [Tur rute lengkap](http://127.0.0.1:4318/index.html#rute) |
 | Melihat tata letak desa | [Peta isometrik](http://127.0.0.1:4318/Isometrik.html) |
 
@@ -51,6 +59,7 @@ Pengajuan rumah disimpan di SQLite lokal (`data/nyatnyono.sqlite`). Ingatan warg
 
 | Tombol | Aksi |
 | --- | --- |
+| J · ketuk jam | Tugas, simpan lokal, audio dan kualitas grafis |
 | W A S D · Shift | Bergerak · berlari |
 | Seret mouse · V | Menoleh · ganti kamera |
 | G · E | Sapa warga · interaksi atau naik dan turun kendaraan |

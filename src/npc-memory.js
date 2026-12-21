@@ -116,14 +116,14 @@ export function startLife(){
  }},30000)
  addEventListener('pagehide',flush)
 }
-export function directory(box,visit){
+export function directory(box,visit,seconds=local(Date.now())%day/1000){
  box.innerHTML='<section class="life"><p></p><input type="search" placeholder="Cari nama, pekerjaan, atau tempat" aria-label="Cari NPC"><div class="lifeList"></div></section>'
  const [info,input,list]=box.firstChild.children
  function render(){
   const term=input.value.toLowerCase()
   const matches=[...residents.values()].filter(r=>{const d=r.data;return [d.name,d.location,d.role,r.day?.job,d.home].join(' ').toLowerCase().includes(term)})
   matches.sort((a,b)=>(b.data.events[0]?.time||0)-(a.data.events[0]?.time||0)||a.data.name.localeCompare(b.data.name))
-  info.textContent=matches.length+' NPC · '+fmt(Math.floor(local(Date.now())%day/minute))+' WIB · '+status
+  info.textContent=matches.length+' NPC · '+fmt(Math.floor(seconds/60))+' WIB · '+status
   list.replaceChildren()
   for(const r of matches){
    refresh(r)
@@ -131,7 +131,7 @@ export function directory(box,visit){
    title.textContent=d.name+' · '+d.role
    card.append(title)
    const line=text=>{const p=document.createElement('p');p.textContent=text;card.append(p)}
-   const day=r.day,current=day?.state((Date.now()/1000+25200)%86400)
+   const day=r.day,current=r.now?.slot!=null?r.now:day?.state(seconds)
    line((day?day.job:d.location)+' · '+d.trait+' · '+(current?.label||d.activity))
    if(day){
     line('Rumah simulasi #'+day.home.id+' · Belanja '+day.item+' di '+day.shopName)

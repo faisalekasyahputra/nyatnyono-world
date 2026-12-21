@@ -17,7 +17,7 @@ export function martGrade(x,z,y){
 export function atMart({x,z}){
  if(Math.abs(x-X)>25||Math.abs(z-Z)>22)return false
  const [a,b]=local(x,z)
- return Math.abs(a)<5.95&&b> -18&&b<.1
+ return Math.abs(a)<.89&&b>=-.16&&b<1.05||a>2.05&&a<4.34&&b>=-2.06&&b< -1.12
 }
 export function martHit(x,z){
  if(Math.abs(x-X)>26||Math.abs(z-Z)>23)return false
@@ -87,7 +87,7 @@ export function createMart(pilgrim,scooter,world){
  box(blade,red,0,0,0,2.47,1.65,.23)
  box(blade,gold,0,-.53,0,2.47,.24,.25)
  for(const k of [-1,1])sign(blade,0,.16,k*.135,2.32,.73,brand).rotation.y=k<0?Math.PI:0
- if(world)for(let i=0;i<3;i++)bay(group(g,-5.06+i*1.24,0,2.38,.37),i===1?'vespa':'beat',i===0)
+ if(world)for(let i=0;i<3;i++)bay(group(g,-5.06+i*1.24,0,2.38,.37),['cub','lx','vario'][i],i===0)
  else for(let i=0;i<3;i++)scooter(g,-5.06+i*1.24,0,2.38,.37,0xa73521)
  const tiles=texture(128,128,(ctx,w,h)=>{
   ctx.fillStyle='#eae7da';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#aaa596';ctx.lineWidth=3;ctx.strokeRect(0,0,w,h)

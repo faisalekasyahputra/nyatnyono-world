@@ -1,6 +1,40 @@
 Nyatnyono World — kredit aset
 =============================
 
+Rumah penduduk
+---------------
+Tujuh model eksterior dibangun secara prosedural di src/rumah.js
+berdasarkan referensi visual dari pengguna. Atlas src/materials/rumah.jpg
+dibuat dengan ImageGen. Rumah-Nyatnyono.glb berisi contoh ketujuh model.
+Tapak di dalam peta mengikuti data OpenStreetMap yang dikreditkan di bawah.
+Tiga variasi rumah terawat dan 17 warung terminal memakai atlas
+src/materials/warung.jpg. Interior rumah memakai src/materials/rumah-umi.jpg.
+Keduanya dibuat dengan ImageGen untuk proyek ini.
+
+Kendaraan desa
+--------------
+Armada-Desa.glb dan Armada-Desa.blend mengolah sembilan model dari folder
+aset pengguna. Model disesuaikan skalanya, dipisah untuk animasi, diperbaiki
+geometri dan materialnya, lalu dioptimalkan. Sumber dan ketentuan PCX
+tercantum dalam license.txt yang menyertai arsip. Lisensi delapan model lain
+belum diverifikasi untuk distribusi ulang.
+
+This work is based on "Honda PCX" (https://sketchfab.com/3d-models/honda-pcx-cb4b2c153e204b88bd3848af1157eb47) by DevanirGrau (https://sketchfab.com/devanirgrau) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Arsip kendaraan sebelumnya
+---------------------------
+Armada-Nyatnyono.blend dan Armada-Nyatnyono.glb dibuat untuk proyek ini
+menggunakan Sculta dan Blender. Tekstur src/materials/armada.jpg dibuat
+dengan ImageGen. Tekstur src/materials/panel.jpg memuat bagian dari
+lima lembar referensi yang diberikan pengguna. Nama, logo, dan merek
+kendaraan tetap milik pemilik masing-masing. Lihat docs/armada.md.
+
+Suara perjalanan
+----------------
+Empat efek suara dibuat di Venice AI Studio dengan Sonilo V1.1 Sound Effects.
+Berkas src/audio/{ayam,burung,motor,malam}.bin berisi MP3 mono 32 kHz.
+Tiga suara berulang disambung dengan crossfade. Lihat docs/perjalanan.md.
+
 Adaptasi mode pengemudi di Nyatnyono World
 Saat berkas L300 dan BUSSID dimuat, program memisahkan panel pintu,
 kaca dan roda untuk animasi. Kabin dan kursi disusun ulang. Dasbor,

@@ -33,16 +33,18 @@ function meters(c,w,h){
 }
 export function cockpit(b){
  const bus=b.bus,[x,y,z]=b.seat,trim=bus?0x384652:0x504b43,dark=0x182128
- const root=group(b.model),console=group(root,0,y,z)
+ const root=group(b.model),console=group(root,0,y+(b.mpv?.103:0),z)
  const back=bus?.69:.602,top=bus?.27:.225
- const width=bus?1.95:b.truck?b.cabWidth-.13:b.width-.11
+ const width=b.mpv?1.385:bus?1.95:b.truck?b.cabWidth-.13:b.width-.11
  box(console,trim,0,top-.19,back+.155,width,.36,.31)
  box(console,dark,0,top,back+.15,width+.015,.048,.35)
  box(console,0x908e81,0,top-.082,back-.01,width,.017,.019)
  // Seat base, padded backrest, headrest and steering column.
- box(console,0x27363d,x,-.162,0,.48,.125,.47)
- box(console,0x25343c,x,.162,-.221,.47,.635,.095).rotation.x=-.115
- box(console,0x33414a,x,.557,-.259,.275,.177,.105)
+ if(!b.mpv){
+  box(console,0x27363d,x,-.162,0,.48,.125,.47)
+  box(console,0x25343c,x,.162,-.221,.47,.635,.095).rotation.x=-.115
+  box(console,0x33414a,x,.557,-.259,.275,.177,.105)
+ }
  box(console,0x171f23,x,top+.005,back-.028,.51,.209,.093)
  box(console,0x273237,x,top+.117,back-.017,.535,.029,.12)
  const cluster=panel(console,x,top+.005,back-.076,.449,.18,meters)
@@ -89,7 +91,7 @@ export function cockpit(b){
  panel(wheel,0,-.01,-.053,.108,.031,(c,w,h)=>{
   c.fillStyle='#303638';c.fillRect(0,0,w,h)
   c.textAlign='center';c.fillStyle='#e9e5d4';c.font='bold 61px Arial'
-  c.fillText(bus||b.truck?'BUSSID':'MITSUBISHI',w/2,h*.67)
+  c.fillText(bus||b.truck?'BUSSID':b.mpv?b.kind.toUpperCase():'MITSUBISHI',w/2,h*.67)
  },384)
  const hands=[V(),V()],palm=new T.Quaternion()
  function update(steer,speed){

@@ -1,8 +1,10 @@
+import {terrainUnder} from './pondasi.js'
+import {buildHouses,layout} from './rumah.js'
 import {archHeight} from './tangga.js'
 import {fieldDetails,observedPaving} from './field.js'
 import {martGrade,createMart} from './mart.js'
-import {T,scene,land,V,C,Patch,mesh,stone,blob,pole,box,texture,rand,pick,cos,sin,min,max,abs,animate} from './kit.js'
-import {tar,soil,clay,ziarah,compound,pilgrim,scooter,label} from './ziarah.js'
+import {T,scene,land,mesh,stone,blob,pole,texture,rand,pick,cos,sin,min,max,abs,animate} from './kit.js'
+import {tar,soil,ziarah,compound,pilgrim,scooter,label} from './ziarah.js'
 import {approach,gatePoint,stairBase,stairRise,stepsAt} from './lintasan.js'
 import {buildCoast,coastShader,edgeDistance,forestWidth} from './coast.js'
 import raw from './map.json'
@@ -263,79 +265,33 @@ function surface(world){
  const t=mesh(scene,geo,mat);t.castShadow=false
  return t
 }
-const wallArt=texture(256,128,(c,w,h)=>{
- c.fillStyle='#fff';c.fillRect(0,0,w,h)
- c.fillStyle='#999187';c.fillRect(0,112,w,16)
- c.fillStyle='#85624c';c.fillRect(27,36,56,61);c.fillRect(152,35,50,93)
- c.fillStyle='#375160';c.fillRect(31,41,48,52)
- c.fillStyle='#f4dec0';c.fillRect(52,41,5,52);c.fillRect(29,56,52,4)
- const fade=c.createLinearGradient(0,0,0,80);fade.addColorStop(0,'#301e19a6');fade.addColorStop(1,'#29132100');c.fillStyle=fade;c.fillRect(0,0,w,80)
-})
-const roofArt=texture(128,128,c=>{
- c.fillStyle='#fff';c.fillRect(0,0,128,128)
- for(let i=0;i<16;i++){c.fillStyle='#662c182e';c.fillRect(i*8,0,2,128);c.fillStyle='#502e1824';c.fillRect(0,i*8,128,1)}
-})
-const facade=new T.MeshLambertMaterial({side:T.DoubleSide,map:wallArt,vertexColors:true})
-facade.onBeforeCompile=s=>{
- s.uniforms.warm=warm
- s.fragmentShader='uniform float warm;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`
- vec2 w=fract(vMapUv);
- if(w.x>.12 && w.x<.325 && w.y>.271 && w.y<.68) totalEmissiveRadiance += warm*vec3(1.,.56,.105);
- `)
-}
-const tile=new T.MeshLambertMaterial({side:T.DoubleSide,map:roofArt,vertexColors:true})
-const terracotta=[0xa6543c,0xad6947,0x8d5341,0x955641,0xb06845,0x734435,0x943e26,0x995337,0x86563d,0x797f82]
-tile.onBeforeCompile=s=>{
- s.uniforms.tiles={value:clay}
- s.fragmentShader='uniform sampler2D tiles;\n'+s.fragmentShader.replace('#include <map_fragment>',`
- float shade=texture2D(tiles,vMapUv).r;
- diffuseColor.rgb*=.53+shade*4.3;`)
-}
+// Keep the hand-authored sites and original road clearances. Preserve the
+// three legacy random draws per building so scenery elsewhere stays seeded.
+export let foundation
 function blocks(world){
- const cells=new Map()
+ const lots=[]
  for(const [id,p] of buildings){
  if([1396579682,1396579655,1396589308,1396589281,1396589280].includes(id))continue
  if([535722211,1085741481,1411612518,1411612521,1411612524,1396579653].includes(id))continue
  if(id===1411615081||id===1396579624||id===1396579637)continue
  if(compound(id,p,elevation))continue
  if(p.length<3||[1396579728,1396579666,1396579665,1396579722,1396579660,1396579661,1396579662].includes(id))continue
- const [cx,cz]=p[0],key=Math.floor(cx/370)+','+Math.floor(cz/370)
- const base=p.map(([x,z])=>elevation(x,z))
- const low=min(...base)-.55,H=max(...base)+rand(3.25,4.45)+(id%7===0?2.81:0)
- const color=pick([0xffe8b6,0xf2c694,0xffeed1,0xd7f0cc,0xd2e6e3,0xffdda0])
- const roof=pick(terracotta)
- if(world&&edgeDistance(cx,cz)>0)continue
+ rand();rand();rand()
+ if(world&&edgeDistance(...p[0])>0)continue
  world?.polygon(p)
- if(!cells.has(key))cells.set(key,[new Patch(),new Patch()])
- const [walls,roofs]=cells.get(key)
- let u=1,v=0,length=0
- for(let i=0;i<p.length;i++){
- const [x,z]=p[i],[X,Z]=p[(i+1)%p.length],l=Math.hypot(X-x,Z-z)
- walls.quad([x,low,z],[X,low,Z],[X,H,Z],[x,H,z],color,max(1,Math.round(l/6)),H-low>7?2:1)
- if(l>length){length=l;u=(X-x)/l;v=(Z-z)/l}
+ lots.push([id,p])
  }
- const local=p.map(([x,z])=>[(x-cx)*u+(z-cz)*v,(z-cz)*u-(x-cx)*v])
- const xs=local.map(a=>a[0]),zs=local.map(a=>a[1]),a=min(...xs),b=max(...xs),c=min(...zs),d=max(...zs)
- const pt=(x,z,y)=>[cx+x*u-z*v,y,cz+x*v+z*u]
- const peak=H+min(4.6,(d-c)*.34,(b-a)*.34),mid=(c+d)/2
- if(p.length===4&&Math.abs(T.ShapeUtils.area(local.map(x=>new T.Vector2(...x))))>.935*(b-a)*(d-c)){
- const f=min((b-a)*.44,(d-c)*.43),A=pt(a-.36,c-.36,H),B=pt(b+.36,c-.36,H),D=pt(a-.36,d+.36,H),E=pt(b+.36,d+.36,H)
- const L=pt(a+f,mid,peak),R=pt(b-f,mid,peak)
- roofs.quad(B,A,L,R,roof,length/4,(d-c)/7,f/4);roofs.quad(D,E,R,L,roof,length/4,(d-c)/7,f/4)
- roofs.tri(A,D,L,roof);roofs.tri(E,B,R,roof)
- }else{
- const tris=T.ShapeUtils.triangulateShape(p.map(a=>new T.Vector2(...a)),[])
- const P=p.map(([x,z])=>[x,H,z])
- for(const [i,j,k] of tris)roofs.tri(P[i],P[j],P[k],roof)
- }
- }
- for(const [wall,roof] of cells.values()){wall.build(scene,facade);roof.build(scene,tile)}
+ return lots
 }
 export function buildGeo(world){
- blocks(world)
+ const lots=blocks(world)
  createMart(pilgrim,scooter,world)
  fieldDetails(elevation,label,world?.collect)
  const terrain=surface(world)
+ foundation=terrainUnder(terrain.geometry)
+ const sites=lots.map(([id,p])=>({...layout(id,p),...foundation(p)}))
+ buildHouses(scene,sites,warm,animate)
+ if(typeof QA!=='undefined'&&QA)window.housing={sites,terrain:terrain.geometry}
  if(world)buildCoast({T,scene,animate,elevation,coversRoad,polygon:world.polygon})
  ziarah(elevation,world?.collect);return terrain
 }

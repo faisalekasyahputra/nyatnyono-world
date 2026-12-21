@@ -2,6 +2,7 @@ import {onEdge} from './tumble.mjs'
 import {T,V,PI,sin,cos} from './kit.js'
 import {floor,inside} from './warga.js'
 import {driveVan} from './drive-van.js'
+import {driveMPV,mpvs,painted} from './armada.js'
 import {driveTruck} from './drive-truck.js'
 import {driveBus} from './drive-bus.js'
 import {rearView} from './mirror.js'
@@ -54,14 +55,15 @@ export function entry(b,hit,occupied){
  }
 }
 export async function makeCar(kind){
+ if(mpvs[kind])await painted
  const bus=kind.startsWith('bus'),truck=kind.startsWith('truck'),id=Number(kind.match(/\d+$/)?.[0])||0
- const parts=truck?await driveTruck(id):bus?await driveBus(id):await driveVan()
+ const parts=mpvs[kind]?driveMPV(kind):truck?await driveTruck(id):bus?await driveBus(id):await driveVan()
  const node=new T.Group()
  node.add(parts.model)
  const b={...parts,node,car:true,bus,truck,kind,...stops[bus||truck?'bus':'l300'],roll:0,speed:0,steer:0,lean:0,wheelbase:parts.front-parts.rear}
  b.dash=cockpit(b)
  b.mirror=rearView(b)
- node.name=truck?'Truk · Pengemudi':bus?'Bus · Pengemudi':'L300 · Pengemudi'
+ node.name=(mpvs[kind]||(truck?'Truk':bus?'Bus':'L300'))+' · Pengemudi'
  alignCar(b)
  return b
 }

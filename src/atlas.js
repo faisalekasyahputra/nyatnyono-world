@@ -151,7 +151,7 @@ export function atlas({position,clear,rides,hit,records,faceRoute}){
  document.addEventListener('fullscreenchange',fullState);document.addEventListener('webkitfullscreenchange',fullState)
  window.addEventListener('keydown',e=>{
   if(e.altKey||e.metaKey||e.ctrlKey||e.repeat||e.target===input)return
-  if(e.code==='KeyM'){e.preventDefault();open()}
+  if(e.code==='KeyM'&&!document.body.classList.contains('atHome')){e.preventDefault();open()}
   if(e.code==='KeyF'&&!document.querySelector('dialog[open]')){e.preventDefault();full.click()}
  })
  function update(yaw){
@@ -184,5 +184,10 @@ export function atlas({position,clear,rides,hit,records,faceRoute}){
   }
   paint({canvas:radar,center:position,scale:rides.active?.92:1.58,position,yaw,points:[...rides.parked(),...main],trail,goal,records:records(),mini:true})
  }
- return {update,get open(){return modal.open}}
+ return {update,get open(){return modal.open},get goal(){return goal},
+  navigate(p){
+   if(!p)return finish()
+   goal=p;drive=rides.active;trail=route(position,p,{drive});update(heading)
+  }
+ }
 }

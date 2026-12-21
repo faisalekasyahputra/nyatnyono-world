@@ -1,6 +1,6 @@
 // Ground-plane oriented rectangles, in metres. Vehicle meshes face local +Z.
 // Use both rectangles' axes so a bike cannot slip between bumper samples.
-export const bikeSize={beat:[.735,1.86],vespa:[.76,1.95]}
+export const bikeSize={beat:[.735,1.86],vespa:[.76,1.95],cub:[.72,1.86],pcx:[.77,2.05],drag:[.77,2.14],cafe:[.86,2.07],vario:[.72,2.06],lx:[.72,1.83]}
 export function bodySize(v){
  const [w,l]=bikeSize[v.kind]||[]
  return {width:v.width??w,length:v.length??l}

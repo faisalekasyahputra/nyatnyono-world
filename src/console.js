@@ -120,6 +120,6 @@ export function setupConsole({world=false,art=false,sites,places,arrive,start,ga
  e.preventDefault();e.stopImmediatePropagation();open()
  }
  },true)
- if(!art&&firstVisit())intro()
+ if(!art&&(!world||location.hash)&&firstVisit())intro()
  return {open,intro,arrive}
 }

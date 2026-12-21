@@ -282,7 +282,16 @@ export function storefront(g){
  const x=-4.927+j*1.586
  box(g,0x533422,x,2.73,1.5,.074,.093,4.273).rotation.x=-.137
  }
- const table=group(g,-1.634,0,1.131)
+ // The entrance faces east, directly across the landing from the four steps.
+ const entry=group(g,-1.088,0,1.485,PI/2)
+ box(entry,wood,0,1.139,0,1.481,2.278,.122)
+ box(entry,teak,0,1.072,.073,1.254,2.144,.042)
+ for(const side of [-1,1]){
+  box(entry,iron,side*.291,1.478,.098,.516,.99,.035)
+  box(entry,wood,side*.291,.523,.098,.517,.748,.038)
+ }
+ box(entry,gold,-.477,1.005,.15,.061,.211,.061)
+ const table=group(g,-3.054,0,1.131)
  box(table,wood,0,.814,0,1.22,.101,.751)
  for(const i of [-1,1])for(const j of [-1,1])box(table,iron,.516*i,.401,j*.295,.061,.785,.067)
  pole(table,0x59858f,0,.934,0,.218,.132)
@@ -326,6 +335,10 @@ export function crossroads(collect){
  for(let j=0;j<2;j++)box(pos,0x615963,2.865,1.468,-2.37-j*1.852,.064,.744,.527)
  neighborhood(root,collect)
  batch(root,scene,80)
+}
+export const umiDoor={x:umi.x-.334,z:umi.z+1.485}
+export function atUmiDoor({x,z}){
+ return x>=umi.x-1.01&&x<=umi.x+.23&&Math.abs(z-umiDoor.z)<.639
 }
 export function tokoHit(x,z){
  if(x>187.1&&x<196.12&&z> -130.72&&z< -122.06)return true

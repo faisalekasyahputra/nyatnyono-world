@@ -145,3 +145,37 @@ body.drivingCar.ridePov #keys,body.drivingCar:is([data-ride=mount],[data-ride=ex
 @media(min-width:841px) and (min-height:511px){
  body.drivingCar:not(.ridePov) #rideHud{left:var(--gap);transform:none;bottom:calc(var(--gap) + 142px)}
 }
+
+/* A single watch opens the journal and local save controls. */
+#journey{position:fixed;z-index:2;top:calc(var(--gap) + 69px);right:var(--gap);gap:11px;border-radius:13px;height:40px;background:#0b2824ee;color:#fff8e2;font-size:12px;padding:0 15px;box-shadow:0 3px 10px #1114}
+#loading{z-index:10}
+#journey strong{font:18px Fraunces,serif;font-variant-numeric:tabular-nums;color:#ffe084}
+#journey span{padding-left:11px;border-left:1px solid #fffb}
+body.atHome :is(#travel,#guidance,#strideKeys,#mapKey,#camKey,#quickMotor,#rideChooser,#pillion,#leap,#run,#markHome,#viewCars,#greetNpc,#beacon,#credit,#dayPreview),body.arriving #journey{display:none!important}
+body.panorama #cta.mission:not([hidden]){display:block}
+body.atHome #action{font-weight:600;min-width:183px}
+body.atHome #prompt{color:#fff7dc}
+@media(max-width:780px),(max-height:530px){
+ #journey{top:67px;right:12px;font-size:11px;padding:0 11px;gap:7px;height:36px}
+ #journey strong{font-size:16px}
+ #journey span{padding-left:7px}
+}
+@media(max-width:750px) and (min-height:531px){
+ #journey{top:139px}
+ body.atHome #journey{top:139px}
+}
+@media(max-width:400px){
+ #journey span{max-width:94px;line-height:1.22}
+ #journey{height:41px}
+}
+@media(max-width:350px){
+ #journey span{display:none}
+}
+
+body.waking{background:#20140e}
+body.waking :is(#stick,#keys){display:none}
+body.waking #cta{bottom:clamp(24px,6.5vh,74px)}
+body.waking #action{min-width:166px}
+body.wakeShot :is(#prompt,#dock,#journey,header){display:none!important}
+body.wakeShot #cta{left:auto;right:var(--gap);bottom:var(--gap);transform:none;min-width:0}
+body.wakeShot #action{font-size:12px;height:36px;min-width:120px;padding:0 16px;color:#fff7dc;background:#13251ccb;border:1px solid #fff7dc88}

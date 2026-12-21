@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {motorcycles,makeBike,painted} from './armada.js'
 import {motorMerah} from './motor.js'
 import {vespa} from './garasi.js'
 
@@ -143,6 +144,10 @@ function speedometer(handle,classic){
 
 const templates={}
 export async function rideBike(kind){
+ if(motorcycles[kind]){
+  await painted
+  return localBike(kind)
+ }
  const m=mounts[kind]
  if(!m)throw new Error('Motor tidak dikenal')
  const classic=kind==='vespa'
@@ -180,4 +185,20 @@ export async function rideBike(kind){
  spin(0,0)
  return {model,spin,pivot,axis,seat:[...m.seat],grips:[...m.grips],feet:[...m.feet],
   wheelbase:m.front-m.rear,radius:m.radius}
+}
+
+export function localBike(kind){
+ const bike=makeBike(kind)
+ const needle=speedometer(bike.model.getObjectByName('Kemudi'),false)
+ // Each imported handlebar has a different offset from its grips.
+ const [height,depth]=({pcx:[.01,.077],cub:[.016,.09],cafe:[.001,.032],
+  drag:[.128,.022],vario:[.01,-.022],lx:[.073,-.034]})[kind]
+ needle.parent.position.set(0,height,depth)
+ needle.parent.scale.setScalar(.046)
+ const turn=bike.spin
+ bike.spin=(roll,steer,speed=0)=>{
+  turn(roll,steer)
+  needle.rotation.z=-Math.PI*.5-arc(Math.min(120,Math.abs(speed)*3.6))
+ }
+ return bike
 }

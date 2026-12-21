@@ -1,4 +1,9 @@
+import {vehicleId} from './armada.js'
+import {cycle,quality} from './hari.js'
+import {perjalanan} from './perjalanan.js'
 import {dailyWorld} from './daily-world.js'
+import {previewEvent,yard} from './kegiatan.js'
+import {warungView} from './warung.js'
 import {routine,reserveHomes} from './routine.js'
 import {schedule,residents,startLife,resident,remember,directory} from './npc-memory.js'
 import {survey,streetURL} from './survey.js'
@@ -13,6 +18,7 @@ import {footsteps} from './pov.js'
 import {T,scene,group,V,PI,cos,sin,batch,animate,mesh,texture} from './kit.js'
 import {buildGeo,elevation,data,updateStreets} from './geo.js'
 import {mainTraffic} from './traffic.js'
+import {villageTraffic} from './lalu-lintas.js'
 import {tokoHit} from './umi.js'
 import {balai,person,hall,outside,inside,floor,model} from './warga.js'
 import {registration,el,local,reachable} from './registry-ui.js'
@@ -25,10 +31,11 @@ const shopLife=resident('mart','Kasir','SM Mart','Melayani transaksi','Laras Wat
 const view=el('view'),panel=el('panel')
 el('storage').textContent=document.body.hasAttribute('data-server')?'SQLite lokal':'Mode mandiri'
 const renderer=new T.WebGLRenderer({canvas:view,antialias:true,powerPreference:'high-performance'})
-const camera=new T.PerspectiveCamera(57,1,.065,2500)
+const camera=new T.PerspectiveCamera(57,1,.065,760)
+const graphics=quality(renderer)
+let story
 function resize(){
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.55,Math.sqrt(2150000/(innerWidth*innerHeight))))
- renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight
+ graphics.resize();camera.aspect=innerWidth/innerHeight
  camera.fov=camera.aspect<1?71:56;camera.updateProjectionMatrix()
 }
 resize();window.addEventListener('resize',resize)
@@ -110,12 +117,13 @@ sun.castShadow=true;sun.shadow.mapSize.set(1536,1536)
 Object.assign(sun.shadow.camera,{top:21,bottom:-21,left:-21,right:21,near:1,far:110})
 sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;sun.shadow.bias=-.00017
 scene.fog=new T.FogExp2(0xc7e0de,.0038)
-const dome=mesh(scene,new T.SphereGeometry(1300,24,15),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
+const dome=mesh(scene,new T.SphereGeometry(725,24,15),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
  vertexShader:'varying float y;void main(){y=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`varying float y;void main(){gl_FragColor=vec4(mix(vec3(.82,.89,.81),vec3(.065,.405,.82),smoothstep(-.04,.54,y)),1.);
+ fragmentShader:`uniform vec3 horizon,zenith; varying float y;void main(){gl_FragColor=vec4(mix(horizon,zenith,smoothstep(-.04,.54,y)),1.);
  #include <colorspace_fragment>
  }`}))
 dome.castShadow=false;dome.renderOrder=-10
+const daylight=cycle(scene,sun,sky,dome)
 const shadow=mesh(scene,new T.PlaneGeometry(1.25,.78),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:texture(64,64,c=>{
  const g=c.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#24180799');g.addColorStop(1,'#24180700');c.fillStyle=g;c.fillRect(0,0,64,64)
 })}))
@@ -173,9 +181,10 @@ function close(){panel.close();clear()}
 el('close').onclick=close
 panel.onclose=clear
 function warp(p,angle=hall.yaw){
+ story?.leave();lastAction=''
  routeYaw=null;lift=rise=settle=0;rides.end();clear();streetCam(false);selectedPoint=null;focusHome=null;Object.assign(position,p);yaw=angle;facing=yaw+PI;pitch=.09;distance=4.65;arm=0;groundY=undefined
 }
-let focusHome=null,selectedPoint
+let focusHome=null,selectedPoint,lastAction=''
 function go(p){
  for(let r=11;r<=60;r+=2)for(let i=0;i<24;i++){
  const a=i*PI/12,x=p.x+sin(a)*r,z=p.z+cos(a)*r
@@ -185,24 +194,34 @@ function go(p){
  }
  warp(outside(0,12.55))
 }
-function desk(){close();warp(outside(0,1.43))}
+function atHallDoor(){
+ const {x,z}=inside(position.x,position.z)
+ return Math.abs(x)<.735&&z>=3.12&&z<4.34
+}
+function desk(){
+ close()
+ if(atHallDoor())warp(outside(0,.91))
+ else mapUI.navigate({...outside(0,3.87),title:'Pintu Balai Desa'})
+}
 function atDesk(){
  const {x,z}=inside(position.x,position.z)
- return Math.abs(x)<2.54&&z<2.42&&z>=-.55
+ return Math.abs(x)<1.11&&z<1.24&&z>=.17
 }
 const rides=scooters({camera,actor,position,hit,clear,shadow,onFoot(a){
  clear();streetCam(false);yaw=a+PI;pitch=.04;facing=a;distance=4.45;groundY=undefined;arm=0;lastAction=''
 }})
 mainTraffic(elevation,position,rides.fleet)
+const localTraffic=villageTraffic(position,rides.fleet,hit)
 const review=survey({show,position,hit,visit(p){
  close();warp({x:p.x,z:p.z},p.yaw);streetCam(true)
  selectedPoint=p
 }})
 el('survey').onclick=review
-const village=dailyWorld({position,rides,hit,clerk,player:actor.pivot,travel(p){
+const timeOfDay=()=>story.state.minutes*60
+const village=dailyWorld({position,rides,hit,clerk,player:actor.pivot,timeOfDay,day:()=>story.state.day,travel(p){
  close();warp({x:p.x,z:p.z},p.a);streetCam(true);pitch=.14
 }})
-el('directory').onclick=()=>directory(show('Kabar warga'),village.visit)
+el('directory').onclick=()=>directory(show('Kabar warga'),village.visit,timeOfDay())
 const buy=shopping(show,()=>remember(shopLife,'sale','Melayani belanja pemain'))
 el('bag').onclick=()=>buy(false)
 const reg=registration({show,close,go:p=>{go(p);focusHome=p},desk,atDesk,position,update})
@@ -233,6 +252,7 @@ for(const [i,name] of ['Simpang','Teras','Samping','Gang'].entries()){
 }
 if(location.hash==='#toko-umi')shop(0)
 el('camera').onclick=()=>{
+ if(story?.indoors)return rides.notice('Seret layar untuk menoleh')
  if(rides.active)return rides.switchCamera()
  const next=panorama?0:(mode+1)%4
  streetCam(next===1,next);pitch=clamp(pitch,-.14,.66);rides.notice(labels[mode])
@@ -248,6 +268,7 @@ function gateView(){
  selectedPoint={...p,title:'Gapura utama'}
 }
 function ride(kind,here=false,start=false){
+ if(story?.indoors||story?.loading)return rides.notice('Gunakan garasi di rumah')
  if(rides.active||lift>0||rise>0)return
  routeYaw=null
  const heading=yaw+PI
@@ -256,6 +277,7 @@ function ride(kind,here=false,start=false){
 }
 el('rideChooser').onclick=()=>el('viewCars').click()
 function quickMotor(){
+ if(story.indoors||story.loading)return
  if(rides.active||lift>0||rise>0)return
  routeYaw=null;streetCam(false);focusHome=null
  rides.quickMotor(camera,yaw+PI)
@@ -264,7 +286,7 @@ el('quickMotor').onclick=quickMotor
 el('rideCamera').onclick=()=>rides.switchCamera()
 el('dismount').onclick=()=>rides.dismount(camera)
 const selector=consoleUI({ride,
- world:true,groups:[['Jelajah',['rideChooser','camera','followCam','pillion','crashSound','toko','toMap','survey','real']],['Warga',['wardrobe','directory','bag','my','markHome']]],
+ world:true,groups:[['Jelajah',['rideChooser','camera','followCam','pillion','crashSound','toko','toMap','survey','real']],['Warga',['returnHome','wardrobe','directory','bag','my','markHome']]],
  pause:clear,gate:gateView,
  start(){streetCam(false);pitch=.04},
  arrive(p){
@@ -284,12 +306,31 @@ const mapUI=atlas({position,clear,rides,hit,records:()=>records,faceRoute(p){
  panorama=false;motion.reset()
  routeYaw=Math.atan2(position.x-p.x,position.z-p.z)
 }})
+story=perjalanan({camera,rides,position,mapUI,show,choice,warp,clear,buy,hit,graphics,getYaw:()=>yaw,shirt:actor.shirt})
+story.start()
+const eventPreview=previewEvent(location.hash)
+if(eventPreview){
+ Object.assign(story.state,eventPreview)
+ warp(outside(-3.7,13.9),hall.yaw);streetCam(true);pitch=.159
+ selectedPoint=yard
+}
 if(['#hutan','#laut'].includes(location.hash))selector.arrive(coastalSites[location.hash==='#laut'?1:0])
 if(location.hash==='#sm-mart')selector.arrive(shopSite)
+if(location.hash==='#rumah-penduduk'){
+ warp({x:1403.6,z:716.88},-1.01);streetCam(true);pitch=-.035
+}
+if(location.hash==='#rumah-terawat'){
+ warp({x:1438.18,z:586.41},-1.15);streetCam(true);pitch=-.082
+}
 if(location.hash==='#terminal')selector.arrive(sites.find(p=>p.id==='bus'))
+if(location.hash==='#warung-terminal'){
+ const {x,z,yaw}=warungView()
+ warp({x,z},yaw);streetCam(true);pitch=-.101
+ selectedPoint={x,z,title:'Warung · Terminal Nyatnyono'}
+}
 if(location.hash==='#survei')review()
 if(location.hash==='#rute')el('mapKey').click()
-if(/^#naik-(beat|vespa|l300|bus[1-6]?|truck(?:[7-9]|1[0-3]))$/.test(location.hash))ride(location.hash.slice(6),false,true)
+if(/^#naik-(beat|vespa|supra|aerox|rxking|mio|veloz|innova|cub|pcx|drag|cafe|vario|lx|rz|kuhl|a90|l300|bus[1-6]?|truck(?:[7-9]|1[0-3]))$/.test(location.hash))ride(vehicleId(location.hash.slice(6)),false,true)
 function setShirt(c){
  actor.shirt.color.set(c)
  try{localStorage.setItem('nw-shirt',c)}catch{}
@@ -305,15 +346,15 @@ el('wardrobe').onclick=()=>{
  box.insertAdjacentHTML('beforeend','<p>Seret kamera untuk melihat avatar dari depan. Gunakan joystick atau WASD untuk berjalan. Pilih Lari atau tahan Shift untuk mempercepat.</p>')
 }
 function interact(){
- if(lift>0||rise>0)return
+ if(lift>0||rise>0||story.loading||panorama&&!story.indoors)return
+ const task=story.action()
+ if(story.indoors||task)return story.interact(task)
  if(rides.active)return rides.dismount(camera)
  const bike=rides.nearby()
  if(bike&&!panorama)return ride(bike.kind,true)
  if(atMart(position))return buy()
  if(atDesk()){remember(clerkLife,'desk','Menyambut pemain di loket');reg.form()}
- else if(hypot(position.x-hall.x,position.z-hall.z)<19)desk()
- else if(reachable(position.x,position.z))reg.mark()
- else rides.notice('Pendaftaran rumah hanya di dalam wilayah desa')
+ else if(atHallDoor())desk()
 }
 el('action').onclick=interact
 el('markHome').onclick=()=>{if(!rides.active)reg.mark()}
@@ -331,11 +372,12 @@ stick.onlostpointercapture=stick.onpointerup=stick.onpointercancel=e=>{
  if(e.pointerId===pointer){pointer=null;joyX=joyY=0;stick.firstElementChild.style.transform=''}
 }
 function leap(){
- if(!rides.active&&!lift&&!rise&&!settle&&!panorama)rise=3.45
+ if(!story.indoors&&!rides.active&&!lift&&!rise&&!settle&&!panorama)rise=3.45
 }
 el('leap').onclick=leap
 el('run').onclick=()=>{fast=!fast;el('run').setAttribute('aria-pressed',fast)}
 function look(dx,dy){
+ if(story.indoors)return story.look(dx,dy)
  routeYaw=null
  if(rides.active)return rides.orbit(dx,dy)
  motion.turn()
@@ -363,6 +405,8 @@ const controls={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowRight:'KeyD',ArrowLeft:'Key
 window.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey)return
  const code=controls[e.code]||e.code
+ if(code==='KeyJ'&&!e.repeat)story.menu()
+ if(story.indoors&&['KeyG','KeyV','KeyT','KeyB','KeyC','Space'].includes(code))return
  if(code==='KeyG'&&!e.repeat)village.greet()
  if(code==='KeyE'&&!e.repeat){e.preventDefault();interact()}
  if(code==='KeyT'&&!e.repeat)quickMotor()
@@ -400,7 +444,11 @@ function draw(){
  renderer.render(scene,camera)
  if(street&&!panorama&&!rides.active)steps.draw(renderer,camera)
 }
-let last=performance.now(),tick=0,lastAction=''
+let last=performance.now(),tick=0,radarTime=0
+function nextFrame(){
+ if(!tick++){el('loading').remove();performance.mark('world-ready')}
+ requestAnimationFrame(frame)
+}
 const meter=QA?profiler(renderer):null
 if(QA){
  window.residents=residents;window.village=village
@@ -409,12 +457,20 @@ if(QA){
  window.checkStreet=(x,z)=>!onLand(x,z)?-1:Number(hit(x,z))
 }
 function frame(now){
- const dt=clamp((now-last)/1000,.0001,.1);clock+=dt;last=now
- if((panel.open||el("shortcuts").open||el("garage").open||mapUI.open)&&tick>1){meter?.pause();requestAnimationFrame(frame);return}
+ const dt=clamp((now-last)/1000,.0001,.1);last=now
+ if(document.hidden||((panel.open||el('shortcuts').open||el('garage').open||mapUI.open)&&tick>1)){meter?.pause();requestAnimationFrame(frame);return}
+ clock+=dt
+ story.tick(dt)
  if(el('welcome').open&&selectedPoint?.distance!==gateway().distance)gateView()
  const turn=keys.has('KeyR')-keys.has('KeyQ')
  lookSpeed+=(turn-lookSpeed)*(1-Math.exp(-dt*17))
  if(Math.abs(lookSpeed)>.02)look(lookSpeed*385*dt,0)
+ if(story.indoors){
+  const u=keys.has('KeyD')-keys.has('KeyA')+joyX,v=keys.has('KeyS')-keys.has('KeyW')+joyY
+  story.render(dt,renderer,u,v,daylight(story.state.minutes,0,0,0))
+  nextFrame();return
+ }
+ graphics.sample(dt)
  const speed=rides.active?0:move(dt)
  if(rides.active){lift=rise=settle=0;shadow.scale.setScalar(1)}
  if(rides.active)rides.frame(dt,camera,keys,joyX,joyY,!!drag||!!document.pointerLockElement||!!turn)
@@ -487,23 +543,30 @@ function frame(now){
  }
  }
  dome.position.copy(camera.position)
- sun.target.position.set(x,y,z);sun.position.set(x+21,y+34,z-19)
+ daylight(story.state.minutes,x,y,z)
  updateStreets(x,z,14)
  for(const fn of animate)fn(clock,camera)
  village.frame(clock)
  rides.fleet.avoid(dt)
- if(tick%3===0){
+ if(!lastAction||now>=radarTime){
+ radarTime=now+95
  const gaze=camera.getWorldDirection(V())
  mapUI.update(Math.atan2(-gaze.x,-gaze.z))
  const dist=hypot(x-hall.x,z-hall.z)
  const bike=panorama?null:rides.nearby()
- const state=rides.active?'drive':bike?(bike.staffed?'take':'')+bike.kind:atMart(position)?'mart':atDesk()?'counter':dist<19?'hall':'road'
+ const task=panorama||lift>0||rise>0?null:story.action()
+ const state=panorama||lift>0||rise>0?'road':task||(rides.active?'drive':bike?(bike.staffed?'take':'')+bike.kind:atMart(position)?'mart':atDesk()?'counter':atHallDoor()?'hall':'road')
  if(lastAction!==state){
  lastAction=state
+ el('cta').classList.toggle('mission',!!task)
  el('cta').hidden=state==='road'||state==='drive';el('markHome').hidden=state!=='road'||!reachable(x,z)
  el('keys').textContent=rides.active?'W gas · S rem / mundur · A D belok · Spasi rem · V kamera · C penumpang · E keluar':'WASD jalan · T motor · B garasi · Spasi lompat · V kamera · M peta · F layar penuh'
  el('action').textContent=bike?(bike.staffed?'Rebut ':'Naik ')+rides.nameOf(bike):state==='mart'?'Belanja di SM Mart':state==='counter'?'Daftarkan rumah':state==='hall'?'Ke loket warga':'Tandai rumah di sini'
  el('prompt').textContent=bike?(bike.staffed?'Ambil alih kemudi · E':bike.car?'Pintu sopir · E':'Motor parkir · E'):state==='mart'?'Kasir · E':state==='counter'?'Petugas Balai Desa':state==='hall'?(matchMedia('(pointer: coarse)').matches?'Masuk ke kantor':'Masuk ke kantor · E'):'Bawa titik ini ke Balai Desa'
+ if(task){
+  el('action').textContent=task
+  el('prompt').textContent=(task==='Masuk Toko Umi'?'Rumah':'Terminal Nyatnyono')+' · E'
+ }
  }
  const nearest=data.places.reduce((a,b)=>hypot(x-a[1],z-a[2])<hypot(x-b[1],z-b[2])?a:b)
  const shopDist=hypot(x-177,z+128)
@@ -516,7 +579,6 @@ function frame(now){
  }
  if(QA)meter.frame(now,draw);else draw()
  if(QA)window.worldRide={position:{x,z},phase:rides.phase,pov:rides.pov,progress:rides.progress,vehicle:rides.name,yaw,facing,mode,speed,arm,lift}
- if(!tick++){el('loading').remove();performance.mark('world-ready')}
- requestAnimationFrame(frame)
+ nextFrame()
 }
 requestAnimationFrame(frame)

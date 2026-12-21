@@ -3,23 +3,26 @@ import {T,scene,box,group} from './kit.js'
 import {pilgrim} from './ziarah.js'
 import {floor} from './warga.js'
 import {residents,remember} from './npc-memory.js'
-import {wib,clockText} from './routine.js'
+import {wib,clockText,timeScale} from './routine.js'
 import {walkers} from './parking.js'
+import {eventAt,gathering,sweep} from './kegiatan.js'
 
 const palette=[0x205947,0x904538,0xa97a3c,0x3c5287,0xf3e3bf,0x863966,0x427c81,0x504364]
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-export function dailyWorld({position,hit,rides,travel,clerk,player}){
+export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib,day=()=>1}){
+ const meeting=gathering(position)
  const hud=document.getElementById('dayPreview'),[caption,next,exit]=hud.children
  let preview=null,lastSocial=0,lastMessage=0
  const pool=[],actors=new Map()
  const button=document.getElementById('greetNpc')
- let nearest,conversation
+ let nearest,conversation,lastTime,lastPreview
  function greet(){
   if(!nearest||rides.active||conversation)return
   const r=nearest,now=performance.now()/1000
   const question='Halo, '+r.data.name.split(' ')[0]+'!'
-  const reply=r.data.counts.greeting?'Ketemu lagi!':r.data.trait==='Ramah'?'Halo, mampir dulu!':'Monggo, Mas!'
-  conversation={r,reply,answer:now+1.12,end:now+3.35,place:{...r.now}}
+  const reply=r.now?.key==='bersih'?'Ayo bantu sapu halaman!':r.now?.key==='kumpul'?'Monggo, ikut ngopi!':
+   r.data.counts.greeting?'Ketemu lagi!':r.data.trait==='Ramah'?'Halo, mampir dulu!':'Monggo, Mas!'
+  conversation={r,reply,answer:now+1.12,end:now+3.35}
   if(!preview)remember(r,'greeting','Bertukar salam di jalan dengan pemain')
   say(player.life,question,0,1);say(r,reply,1.12,1.88)
   react(player.life,1,3.3);react(r,1,4)
@@ -36,10 +39,10 @@ export function dailyWorld({position,hit,rides,travel,clerk,player}){
   stop()
   const day=r.day,entry=day.entries[index]
   if(index>0){
-   preview={r,index,start:performance.now(),at:entry.at+(index===10?-3:.05)}
+   preview={r,index,start:performance.now(),at:entry.at+(index===10?-3*timeScale:.05)}
    hud.hidden=false
   }
-  const p=day.state(preview?.at??(index===0?0:wib()))
+  const p=index===-1&&r.now?.slot!=null?r.now:day.state(preview?.at??(index===0?0:timeOfDay()))
   let spot
   for(const range of [3.6,2.8,2,1.2])for(let j=0;j<16&&!spot;j++){
    const a=p.yaw+Math.PI*.36+j*Math.PI/8
@@ -87,8 +90,10 @@ export function dailyWorld({position,hit,rides,travel,clerk,player}){
  }
  function frame(t){
   const now=Date.now()/1000
-  const time=preview?Math.min(86399,preview.at+(performance.now()-preview.start)/1000):wib()
+  const time=preview?Math.min(86399,preview.at+timeScale*(performance.now()-preview.start)/1000):timeOfDay()
   if(preview)caption.textContent=preview.r.data.name+' · '+clockText(time)+' · '+preview.r.day.state(time).label
+  const seek=preview!==lastPreview||lastTime==null||time<lastTime||time-lastTime>timeScale*.2
+  lastTime=time;lastPreview=preview
   const seconds=performance.now()/1000
   if(conversation){
    if(seconds>conversation.end)conversation=null
@@ -99,15 +104,20 @@ export function dailyWorld({position,hit,rides,travel,clerk,player}){
   nearest=null
   let range=4.8
   const list=[],visible=[]
+  meeting.update(preview?null:eventAt(day(),time/60),t)
   for(const r of residents.values()){
    if(!r.day)continue
-   const p=r.now=r.day.state(time)
-   if(conversation?.r===r&&p.leg!=null){
-    const remaining=conversation.end-seconds
-    const weight=Math.min(1,remaining/.65)
-    p.x+=(conversation.place.x-p.x)*weight
-    p.z+=(conversation.place.z-p.z)*weight
+   const model=actors.get(r)
+   if(model){
+    if(seek){model.at=time;model.last=null;model.w.x=model.w.z=0}
+    else if(conversation?.r!==r){
+     const dt=Math.max(0,Math.min(.1,t-model.last))
+     model.at=Math.min(time,r.day.advance(model.at,dt,r.now.leg))
+    }
    }
+   const activity=meeting.activity(r)
+   if(model&&r.now?.slot!==activity?.slot){model.at=time;model.last=null;model.w.x=model.w.z=0}
+   const p=r.now=activity||r.day.state(model?.at??time)
    const gap=near(position,p)
    if(!rides.active&&!r.onBoard&&(gap<range||preview?.r===r&&gap<4.8)&&!['pray','home'].includes(p.key)&&!(r.id.startsWith('route-')&&p.key==='work')){
     range=preview?.r===r?0:gap;nearest=r
@@ -163,7 +173,7 @@ export function dailyWorld({position,hit,rides,travel,clerk,player}){
      model.w={daily:true,actor:model.actor,space:.65,look:.86,patience:.4,wait:0,reaction:11,x:0,z:0}
      walkers.push(model.w)
     }else model=pool.splice(k,1)[0]
-    model.last=null;model.walk=0;model.run=0;model.gesture=0;model.distance=0
+    model.last=null;model.at=time;model.walk=0;model.gesture=0;model.distance=0
     model.actor.life=r
     Object.assign(model.w,{life:r,x:0,z:0,alert:false,wait:0,nextMemory:0})
     actors.set(r,model)
@@ -186,14 +196,26 @@ export function dailyWorld({position,hit,rides,travel,clerk,player}){
      if(clear(u,v)){x=u;z=v;break outer}
     }
    }
+   // A corner, a different free shoulder or a vehicle sidestep must not
+   // turn into a sprint. Keep the base route separate from fleet avoidance.
+   const reset=model.last==null
+   const dt=reset?0:Math.min(.1,Math.max(0,t-model.last))
+   const dx=x-model.x,dz=z-model.z
+   const gap=reset?0:Math.hypot(dx,dz)
+   const delta=Math.min(gap,dt*(r.day.speed+.16))
+   if(gap>delta){
+    x=model.x+dx*delta/gap;z=model.z+dz*delta/gap
+    if(hit(x,z)){
+     if(!hit(x,model.z))z=model.z
+     else if(!hit(model.x,z))x=model.x
+     else{x=model.x;z=model.z}
+    }
+   }
+   const travel=reset?0:Math.hypot(x-model.x,z-model.z)
+   model.x=x;model.z=z;model.last=t
    placed.push({x,z,r})
-   const dt=model.last==null?0:Math.min(.1,Math.max(0,t-model.last))
-   const delta=Math.hypot(actor.position.x-x,actor.position.z-z)
-   const reset=!dt||delta>2
-   model.last=t
-   const velocity=reset?(moving?1:0):Math.min(1,delta/dt/.81)
-   model.run=reset?0:T.MathUtils.damp(model.run??0,T.MathUtils.smoothstep(delta/dt,2.2,3.8),9,dt)
-   model.distance+=reset?0:Math.min(delta,dt*5)*1.34/(1.34+1.45*model.run)
+   const velocity=dt?Math.min(1,travel/dt/.81):Number(moving)
+   model.distance+=travel
    model.walk=reset?velocity:T.MathUtils.damp(model.walk,velocity,12,dt)
    actor.visible=true;actor.position.set(x,floor(x,z),z)
    const chatting=!preview&&r.until>now+107&&r.peer?.now&&near(r.peer.now,p)<3
@@ -203,13 +225,16 @@ export function dailyWorld({position,hit,rides,travel,clerk,player}){
    if(conversation?.r===r)heading=Math.atan2(position.x-x,position.z-z)
    const praying=p.key==='pray'
    if(praying)actor.position.y=4.65
-   const bow=praying?T.MathUtils.smoothstep(Math.sin((time-p.at)*.66),.3,.91):0
+   const sweeping=p.key==='bersih'&&conversation?.r!==r
+   const phase=sweeping?t*(2.57+.081*p.slot)+1.69*p.slot:0
+   const bow=sweeping?.22+.063*Math.sin(phase):praying?T.MathUtils.smoothstep(Math.sin((model.at-p.at)*.66/timeScale),.3,.91):0
    const change=heading-actor.rotation.y
    actor.rotation.y=reset?heading:actor.rotation.y+Math.atan2(Math.sin(change),Math.cos(change))*(1-Math.exp(-8*dt))
-   const gesture=chatting||conversation?.r===r?1:p.key==='shop'?.56:0
+   const gesture=chatting||conversation?.r===r?1:p.key==='kumpul'?.4+.38*Math.sin(t*1.8+p.slot):p.key==='shop'?.56:0
    model.gesture=T.MathUtils.damp(model.gesture,gesture,7,dt)
    actor.surface=praying?null:floor
-   step(model.distance,model.walk,t+n%12,model.gesture,bow,model.bag.visible,model.run)
+   step(model.distance,model.walk,t+n%12,model.gesture,bow,model.bag.visible)
+   sweep(model,phase,sweeping)
   }
  }
  return {frame,visit,stop,greet}

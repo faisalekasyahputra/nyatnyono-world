@@ -3,7 +3,7 @@ import {walkingLeg} from './footwork.js'
 import {bone,face} from './psx.js'
 import {T,V,group,box,blob,pole,rod,mesh,texture,sin,cos,PI,scene,batch} from './kit.js'
 import {hip,label} from './ziarah.js'
-import {elevation} from './geo.js'
+import {elevation,foundation} from './geo.js'
 import {crossroads,shopFloor} from './umi.js'
 import {stairFloor} from './tangga.js'
 import {laneFloor} from './gang.js'
@@ -26,7 +26,7 @@ export function floor(x,z){
  return shopFloor(x,z,laneFloor(x,z,stairFloor(x,z,base)))
 }
 
-export function person(parent,staff=false,backpack=true){
+export function person(parent,staff=false,backpack=true,sleepwear=false){
  const pivot=group(parent),body=bone(pivot,'Pelvis'),spine=bone(body,'Spine'),neck=bone(spine,'Neck',0,1.402),head=bone(neck,'Head',0,.138)
  const skin=0xb8754e,hair=0x231d1b,pants=staff?0x705336:0x233444
  const shirt=new T.MeshLambertMaterial({color:staff?0xcdad74:0x187968})
@@ -44,8 +44,12 @@ export function person(parent,staff=false,backpack=true){
  }
  face(head,staff?3:0,1.12)
  blob(head,hair,0,.067,-.043,.156,.157,.13)
- pole(head,0x1d232c,0,.172,0,.174,.147).scale.z=.186
- pole(head,staff?brass:0x393d43,0,.127,0,.176,.02).scale.z=.188
+ if(sleepwear){
+  blob(head,hair,0,.131,-.002,.157,.087,.159)
+ }else{
+  pole(head,0x1d232c,0,.172,0,.174,.147).scale.z=.186
+  pole(head,staff?brass:0x393d43,0,.127,0,.176,.02).scale.z=.188
+ }
  for(let i=0;i<4;i++)blob(body,brass,0,1.23-i*.086,.157,.012,.012,.01)
  for(const m of [...body.children])if(m.isMesh)spine.add(m)
  const legs=[],arms=[]
@@ -56,8 +60,13 @@ export function person(parent,staff=false,backpack=true){
  round(knee,pants,0,-.19,0,.091,.256)
  blob(knee,pants,0,0,.005,.099,.107,.105)
  const shoe=bone(knee,'Foot'+side,0,-.403,0)
- blob(shoe,dark,0,.008,.044,.101,.075,.177)
- box(shoe,staff?dark:ivory,0,-.049,.05,.18,.037,.296)
+ if(sleepwear){
+  blob(shoe,skin,0,-.014,.05,.083,.058,.136)
+  blob(shoe,skin,0,-.033,.137,.082,.035,.075)
+ }else{
+  blob(shoe,dark,0,.008,.044,.101,.075,.177)
+  box(shoe,staff?dark:ivory,0,-.049,.05,.18,.037,.296)
+ }
  legs.push([leg,knee,shoe])
  const upper=bone(body,'UpperArm'+side,.256*i,1.293,0),lower=bone(upper,'Forearm'+side,0,-.279,0)
  upper.rotation.z=i*.107
@@ -181,10 +190,13 @@ export function balai(collect){
  return clerk
 }
 export function model(row,x,z,mapped){
- const g=group(scene,x,elevation(x,z),z)
+ const pad=mapped?null:foundation([[x-3,z-3],[x+3,z-3],[x+3,z+3],[x-3,z+3]])
+ const g=group(scene,x,pad?pad.floor:elevation(x,z),z)
  if(!mapped){
  const h=row.lantai*3.22
- box(g,palette[row.warna],0,h/2-1,0,6,h+2,6)
+ const depth=pad.floor-pad.bottom
+ box(g,0x88776a,0,-depth/2,0,6,depth,6)
+ box(g,palette[row.warna],0,h/2,0,6,h,6)
  hip(g,0,h+.19,0,7,7,2)
  for(let i=0;i<4;i++){
  const f=group(g,0,0,0,i*PI/2)

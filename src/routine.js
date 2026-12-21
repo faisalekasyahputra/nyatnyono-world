@@ -7,6 +7,7 @@ const shift=(p,x,z)=>({x:p.x+x,z:p.z+z})
 const shop={x:178.84,z:-129.48},mart={x:1015.77,z:-1090.53},mosque={x:-25.35,z:-95.4}
 const distance=(p,q)=>Math.hypot(q.x-p.x,q.z-p.z)
 export const wib=()=>((Date.now()/1000+25200)%86400)
+export const timeScale=30
 export function clockText(s){
  const m=Math.floor(s/60)
  return String(Math.floor(m/60)%24).padStart(2,'0')+'.'+String(m%60).padStart(2,'0')
@@ -61,8 +62,13 @@ export function routine(d,n){
  const stops=[home,work,market,prayer,home]
  const legs=stops.slice(1).map((to,i)=>walk(stops[i],to))
  const speed=1.15+(n%17)*.018
- const durations=legs.map(l=>l.length/speed)
  const begin=d.start*60,finish=begin+28800
+ // Give pedestrians real walking time on a fast clock. Reserve time for
+ // shopping and prayer, and keep long cross-village trips inside one day.
+ const walkTimes=legs.map(l=>l.length/speed)
+ const morning=Math.min(timeScale,(begin-600)/Math.max(1,walkTimes[0]))
+ const evening=Math.min(timeScale,(86400-finish-900)/Math.max(1,walkTimes[1]+walkTimes[2]+walkTimes[3]))
+ const durations=walkTimes.map((t,i)=>t*(i?evening:morning))
  const leave=begin-durations[0]
  const buy=finish+durations[1],paid=buy+190+n%155
  const pray=paid+durations[2],back=pray+300+n%90,arrive=back+durations[3]
@@ -79,11 +85,16 @@ export function routine(d,n){
    const p=e.key==='work'?work:e.key==='shop'?market:e.key==='pray'?prayer:home
    return {...p,...e,yaw:e.key==='pray'?-1.98:0,dist:0}
   }
-  const l=legs[e.leg],dist=Math.min(l.length,(t-e.at)*speed)
+  const l=legs[e.leg],dist=Math.min(l.length,(t-e.at)*speed/(e.leg?evening:morning))
   const edge=l.edges.find(q=>q.end>=dist)||l.edges.at(-1)
   if(!edge)return {...stops[e.leg+1],...e,dist:0,yaw:0}
   const k=(dist-edge.start)/(edge.end-edge.start)
   return {...e,x:edge.p.x+(edge.q.x-edge.p.x)*k,z:edge.p.z+(edge.q.z-edge.p.z)*k,dist,yaw:edge.yaw}
  }
- return {home,job,work,shopName,item:['roti','air mineral','buah','beras','teh','gula'][n%6],entries,legs,state,n,service,transport}
+ // Visible walkers advance along their own route at walking speed even
+ // when a long trip would otherwise be compressed to fit before midnight.
+ function advance(t,dt,leg){
+  return t+dt*(leg==null?timeScale:leg===0?morning:evening)
+ }
+ return {home,job,work,shopName,item:['roti','air mineral','buah','beras','teh','gula'][n%6],entries,legs,state,advance,speed,n,service,transport}
 }
