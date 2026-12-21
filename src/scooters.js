@@ -133,14 +133,24 @@ export function scooters({camera:worldCamera,actor,position,hit,sight,eaves,clea
  const terrainOnly={vehicle:()=>false}
  const pushes=pushPhysics(fleet,(v,q)=>v.car?fits(v,q,hit,terrainOnly):valid(q,v,true),align,(type,v,power)=>sound(type,v.node.position,power))
  let handoff=0,elapsed=0,passengerView=false,impact=0,lastBump=-2
- const ready=Promise.all(['beat','vespa'].map(async kind=>{
+ const garage=Object.fromEntries(['beat','vespa'].map(kind=>[kind,(async()=>{
  const bike=await rideBike(kind)
  const node=group(scene);node.add(bike.model)
  const b={...bike,kind,node,roll:0,steer:0,lean:0,speed:0,...(kind==='vespa'?parking:{x:189.8,z:-140.7,yaw:1.99647})}
  populate(b)
  if(!valid(b,b))Object.assign(b,kind==='beat'?{x:188.3,z:-140.3,yaw:1.99647}:parking)
  bikes.push(b);align(b)
- })).then(()=>true).catch(e=>{console.error('Motor',e);return false})
+ return true
+ })().catch(e=>{console.error('Motor',e);return false})]))
+ const ready=Promise.all(Object.values(garage)).then(list=>list.every(Boolean))
+ // On the web a model may still be on its way. Say so instead of ignoring the button.
+ async function arrive(id,model){
+  const tell=()=>{if(id===serial)notice('Kendaraan sedang dimuat…')}
+  const soon=setTimeout(tell,350),again=setInterval(tell,2400)
+  try{return await model}
+  catch(e){console.error('Kendaraan',e);return null}
+  finally{clearTimeout(soon);clearInterval(again)}
+ }
  function ownBike(kind){
   const existing=bikes.find(m=>!m.street&&m.kind===kind)
   if(existing||!motorcycles[kind])return existing
@@ -249,8 +259,8 @@ export function scooters({camera:worldCamera,actor,position,hit,sight,eaves,clea
  const selected=here?nearby():null
  if(here&&selected?.kind!==kind)return
  if(mpvs[kind]||kind==='l300'||kind.startsWith('bus')||kind.startsWith('truck')){
- await parked
- const b=selected||await loadCar(kind)
+ await arrive(id,parked)
+ const b=selected||await arrive(id,loadCar(kind))
  if(id!==serial||active)return
  if(!b)return notice('Kendaraan belum bisa dimuat')
  if(b.tumble)return notice('Tunggu kendaraan stabil')
@@ -270,10 +280,9 @@ export function scooters({camera:worldCamera,actor,position,hit,sight,eaves,clea
  if(!here)camBlend=1
  return
  }
- const loaded=await ready
- if(motorcycles[kind])await painted
+ const loaded=await arrive(id,garage[kind]||painted.then(()=>garage.beat))
  if(id!==serial||active)return
- if(!loaded&&!selected){notice('Motor gagal dimuat');return}
+ if(!loaded&&!selected){notice('Motor belum bisa dimuat');return}
  const b=selected||ownBike(kind)
  if(!b)return
  if(b.tumble)return notice('Tunggu motor stabil')
@@ -619,12 +628,12 @@ export function scooters({camera:worldCamera,actor,position,hit,sight,eaves,clea
  },
  async restoreParking(list){
   await ready
-  if(list.some(p=>Object.hasOwn(motorcycles,p.kind)))await painted
+  const drawn=list.some(p=>Object.hasOwn(motorcycles,p.kind))&&await painted.then(()=>true,()=>false)
   for(const p of list){
    if(Object.hasOwn(mpvs,p.kind)){
     const car=await loadCar(p.kind)
     if(car&&car!==active)park(car,{x:p.x,z:p.z,yaw:p.yaw})
-   }else if(Object.hasOwn(names,p.kind)){
+   }else if(Object.hasOwn(names,p.kind)&&(drawn||!Object.hasOwn(motorcycles,p.kind))){
     const b=ownBike(p.kind)
     if(b&&b!==active&&valid(p,b))placeBike(b,p)
    }

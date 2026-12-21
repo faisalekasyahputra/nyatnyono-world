@@ -15,6 +15,7 @@ Setelah mengedit berkas di `src/`, jalankan `npm run build` lagi. Periksa hasiln
 - Untuk fisika kendaraan, jalankan `node qa/push.mjs` dan `node qa/tumble.mjs`.
 - Untuk tata desa, jalankan `node qa/dunia.mjs`. Tes ini memeriksa jalan, pohon, parkir, teras, dan dinding yang tidak terlihat.
 - Jika tampilan berubah, perbarui foto README dengan `node qa/galeri.mjs`.
+- Muat model GLB baru lewat `loadModel()` di `src/load-model.js` supaya juga muncul di versi web. Periksa dengan `node qa/pages.mjs`.
 - Untuk semua tes sekaligus, jalankan `node qa/semua.mjs`. Tambahkan `--jobs 3` di komputer yang lebih lambat.
 - Sertakan langkah pengujian, hasilnya, dan batasan yang masih ada dalam deskripsi PR.
 

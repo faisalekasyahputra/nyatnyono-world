@@ -68,7 +68,7 @@ Pengajuan rumah disimpan di SQLite lokal (`data/nyatnyono.sqlite`). Ingatan warg
 
 ### Build web untuk Cloudflare Pages
 
-Setiap push ke `main` memicu build produksi dari GitHub. Cloudflare Pages menjalankan `npm run build:pages` dan menerbitkan isi `dist/`. Model GLB, tekstur, font, dan modul bersama memiliki nama berdasarkan isi berkas sehingga browser dapat menggunakan kembali aset yang sama. Build lokal `npm run build` tetap menghasilkan HTML mandiri untuk penggunaan offline.
+Setiap push ke `main` memicu build produksi dari GitHub. Cloudflare Pages menjalankan `npm run build:pages` dan menerbitkan isi `dist/`. Model GLB, tekstur, font, dan modul bersama memiliki nama berdasarkan isi berkas sehingga browser dapat menggunakan kembali aset yang sama. Layar muat menunggu semua gambar desa, lalu model kendaraan menyusul di latar belakang. Build lokal `npm run build` tetap menghasilkan HTML mandiri untuk penggunaan offline.
 
 Untuk menguji build web setelah `npm ci`, jalankan `npm run build:pages` lalu `node qa/pages.mjs` dengan Google Chrome terpasang. Gunakan server HTTP untuk membuka hasil di `dist/` karena versi ini memakai modul JavaScript.
 

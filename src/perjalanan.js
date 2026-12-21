@@ -120,7 +120,11 @@ export function perjalanan({camera,rides,position,mapUI,show,close,choice,warp,u
    state.motor=kind
    if(state.stage==='rumah')state.stage='sarapan'
    if(state.stage!=='selesai')route()
-  }else enter()
+  }else{
+   // Going back inside clears the note, so repeat why the ride did not start.
+   const why=el('rideNote').textContent
+   enter();if(why)rides.notice(why)
+  }
   save()
  }
  function rest(){

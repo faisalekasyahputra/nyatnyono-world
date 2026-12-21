@@ -72,7 +72,7 @@ export function garage(ride){
  for(const kind of local)choice.add(new Option(armada[kind],kind))
  choice.onchange=()=>show(choice.selectedIndex+4)
  let units,localReady=false
- painted.then(()=>{localReady=true;if(renderer&&index>=4)show(index)})
+ painted.then(()=>{localReady=true;if(renderer&&index>=4)show(index)}).catch(()=>{el('modelHint').textContent='Motor dan mobil belum bisa dimuat.'})
  function switchUnit(i){
  picker.selectedIndex=(i+fleetNames.length)%fleetNames.length
  if(!units)return

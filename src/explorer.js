@@ -12,6 +12,7 @@ import {martHit} from './mart.js'
 import {walking} from './jalan.js'
 import {gatePoint,gateYaw,itinerary} from './lintasan.js'
 import {visit} from './kunjungan.js'
+import {whenPainted} from './load-model.js'
 import {profiler} from '../qa/profile.mjs'
 const canvas=el('scene'),loading=el('load')
 const clamp=T.MathUtils.clamp
@@ -445,6 +446,6 @@ function start(){
  const [x0,z0,d0,p0,a0]=view,r0=d0*cos(p0)
  camera.position.set(x0+sin(a0)*r0,elevation(x0,z0)+sin(p0)*d0+2,z0+cos(a0)*r0);camera.lookAt(x0,elevation(x0,z0),z0);camera.updateMatrixWorld()
  for(const fn of animate)fn(0,camera)
- renderer.compileAsync(scene,camera).catch(()=>{}).then(()=>requestAnimationFrame(frame))
+ Promise.all([renderer.compileAsync(scene,camera).catch(()=>{}),whenPainted(loading)]).then(()=>requestAnimationFrame(frame))
 }
 try{start()}catch(e){loading.textContent='Peta 3D memerlukan WebGL 2. Aktifkan akselerasi grafis lalu muat ulang.';throw e}

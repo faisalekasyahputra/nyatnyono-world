@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs'
 import {extname} from 'node:path'
 import assert from 'node:assert/strict'
 const site=process.argv[2]
+// Test the current sources, never a stale dist/.
+if(!site)await import('../build-pages.mjs')
 const server=createServer((req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname
  const file=path==='/'?'index.html':path.slice(1)+(extname(path)?'':'.html')
@@ -24,14 +26,29 @@ try{
   if(r.status()>=400)errors.push(r.status()+' '+r.url())
   if(r.url().endsWith('.glb')&&r.ok())models.add(r.url())
  })
- for(const path of ['/#terminal','/peta#masjid','/isometrik','/ilustrasi']){
-  await page.goto(origin+path,{timeout:65000})
+ // Walls are black until their pictures arrive, so the game may not open before that.
+ // Hold the pictures back until the village is built, then let them through.
+ let release
+ const held=new Promise(ok=>release=ok)
+ await page.route('**/*.jpg',async route=>{await held;await route.continue().catch(()=>{})})
+ for(const path of ['/','/#terminal','/peta#masjid','/isometrik','/ilustrasi']){
+  await page.goto(origin+path,{timeout:65000,waitUntil:'commit'})
+  if(path==='/'){
+   await page.waitForFunction(()=>/%$/.test(document.querySelector('#loading')?.textContent),null,{timeout:40000})
+   await page.waitForTimeout(2500)
+   assert(await page.$('#loading'),'The game opened without its pictures')
+   release()
+  }
   await page.waitForSelector('canvas',{state:'attached',timeout:30000})
   await page.waitForFunction(()=>!document.querySelector('#loading,#load')||!document.querySelector('#loading,#load').offsetHeight,null,{timeout:40000})
+  const [wanted,arrived]=await page.evaluate(()=>[document.querySelectorAll('link[rel=preload][as=image]').length,
+   new Set(performance.getEntriesByType('resource').map(r=>r.name).filter(name=>name.endsWith('.jpg'))).size])
+  assert(path==='/ilustrasi'||wanted>=10,path+' does not ask for its pictures early')
+  assert(arrived>=wanted,path+' opened with '+arrived+' of '+wanted+' pictures')
   await page.waitForTimeout(1000)
   console.log(path,await page.title(),models.size)
   await page.screenshot({path:'qa/pages-'+(path.slice(1).split('#')[0]||'world')+'.jpg'})
  }
  assert.deepEqual(errors,[])
- assert(models.size>=3,'Expected all three vehicle assets')
+ assert(models.size>=4,'Expected all four vehicle assets')
 }finally{await browser.close();server.close()}

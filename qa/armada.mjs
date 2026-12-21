@@ -66,14 +66,14 @@ try{
   await snap('test-'+kind)
   await page.evaluate(()=>test.rides.switchCamera())
   if(kind==='a90')await snap('test-kabin')
-  const stopped=await page.evaluate(()=>{
+  const [stopped,why]=await page.evaluate(()=>{
    const {rides,camera,advance}=test
    rides.dismount(camera);advance(70)
-   const end=!rides.active
+   const end=[!rides.active,rides.phase+' · '+document.getElementById('rideNote').textContent]
    rides.end()
    return end
   })
-  assert.ok(stopped)
+  assert.ok(stopped,kind+' tidak bisa turun: '+why)
  }
  for(const [x,z] of [[1019,-1093],[1404,717],[-36,-94],[205,-222]]){
   await page.evaluate(([x,z])=>test.look(x,z,0),[x,z])

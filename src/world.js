@@ -1,4 +1,5 @@
 import {vehicleId} from './armada.js'
+import {whenPainted} from './load-model.js'
 import {cycle,quality} from './hari.js'
 import {perjalanan} from './perjalanan.js'
 import {dailyWorld} from './daily-world.js'
@@ -571,4 +572,4 @@ renderer.debug.checkShaderErrors=location.search.includes('shader')
 camera.position.set(position.x,floor(position.x,position.z)+2.2,position.z)
 camera.updateMatrixWorld();daylight(story.state.minutes,position.x,floor(position.x,position.z),position.z)
 for(const fn of animate)fn(0,camera)
-renderer.compileAsync(scene,camera).catch(()=>{}).then(()=>requestAnimationFrame(frame))
+Promise.all([renderer.compileAsync(scene,camera).catch(()=>{}),whenPainted(el('loading'))]).then(()=>requestAnimationFrame(frame))
