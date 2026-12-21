@@ -1,5 +1,7 @@
 # Nyatnyono World
 
+**Status proyek** · Versi pemain tunggal sudah bisa dimainkan di browser. Fokus berikutnya adalah mengukur performa di ponsel dan memeriksa rute utama. [Lihat roadmap dan pilih tugas pertama](ROADMAP.md)
+
 **Jelajahi Desa Nyatnyono, Ungaran Barat, Kabupaten Semarang, dalam game dunia terbuka 3D di browser.** Mulai dari gapura, susuri tanjakan dengan motor, lalu mampir ke Toko Umi. Kalau bertemu warga, tekan **G** untuk menyapa.
 
 **[Main sekarang di browser](https://nyatnyono-world.pages.dev/)** · [Peta 3D](https://nyatnyono-world.pages.dev/peta#peta) · [Isometrik](https://nyatnyono-world.pages.dev/isometrik) · [Ilustrasi](https://nyatnyono-world.pages.dev/ilustrasi)
