@@ -1,12 +1,13 @@
 import {evacuations} from './evacuation.js'
 import {say,react} from './expression.js'
 import {resident,remember} from './npc-memory.js'
-import {overlaps,touches,bodySize,brakingZone} from './contact.mjs'
+import {overlaps,blocks,touches,bodySize,brakingZone,bikeSize} from './contact.mjs'
 import {diameter,chooseLOD} from './vehicle-lod.mjs'
 import {fleet} from './bussid.js'
 import {omprengan} from './garasi.js'
 import {T,scene,animate,cos,sin} from './kit.js'
-import {makeCar,alignCar,fits} from './cars.js'
+import {makeCar,fits} from './cars.js'
+
 import {rideBike} from './ride-bike.js'
 import {passengers} from './passengers.js'
 import {rider} from './rider.js'
@@ -14,17 +15,25 @@ import {person,floor} from './warga.js'
 import {bays,walkers} from './parking.js'
 // Use the compact, uncut body at distance. The drivable model and any
 // passenger motion retain their local transforms while out of view.
-const thresholds=[154,54]
+const thresholds=[154,54],coupeThresholds=[48,25]
 function detail(b,camera,player){
- if(!b.car)return
+ if(!b.car){
+  if(b.exterior){
+   const d=camera.position.distanceToSquared(b.node.position)
+   b.exterior.visible=b!==player&&d>(b.exterior.visible?16:21)**2
+   b.model.visible=!b.exterior.visible
+  }
+  return
+ }
  const bounds=b.bounds
  bounds.center.copy(b.node.position)
  bounds.center.y+=b.height*.5
  const px=diameter(T,camera,bounds,innerHeight)
- const level=b===player?0:chooseLOD(px/bounds.radius,thresholds,b.level,.15)
+ const closeCoupe=b.mpv&&camera.position.distanceToSquared(bounds.center)<24**2
+ const level=b===player||closeCoupe?0:chooseLOD(px/bounds.radius,b.mpv?coupeThresholds:thresholds,b.level,.15)
  if(level===b.level)return
  b.level=level
- const distant=level===2&&!!b.exterior&&!b.dents?.length
+ const distant=(b.mpv?level>0:level===2)&&!!b.exterior&&!b.dents?.length
  if(b.exterior)b.exterior.visible=distant
  b.model.visible=!distant
  b.dash.root.visible=level===0
@@ -35,10 +44,16 @@ export function populate(b,staffed=false){
  b.staffed=staffed
  b.lifeKey=b.traffic?.key||(b.street?'bay-'+b.kind+'-'+b.x.toFixed(2)+'-'+b.z.toFixed(2):'garage-'+b.kind)
  if(staffed)b.driverLife=b.traffic?.life||resident(b.lifeKey,'Pengemudi','Parkiran '+b.kind,'Menunggu penumpang')
+ if(b.exterior)b.node.add(b.exterior)
  b.people=passengers(b,staffed)
+ if(b.traffic?.local){
+  b.driverLife.onBoard=true
+  if(b.car)for(const person of b.riders)person.onBoard=true
+ }
  b.people.update(0,b.car?1:0)
  if(b.car){
   b.bounds=new T.Sphere(new T.Vector3(),Math.hypot(b.length,b.height,b.width)*.53+.43)
+  if(b.mpv)return b
   const shell=b.bus||b.truck?fleet().then(models=>models[Number(b.kind.match(/\d+$/)?.[0]||0)].clone()):omprengan()
   shell.then(exterior=>{
    exterior.visible=false;b.node.add(exterior);b.exterior=exterior;b.level=undefined
@@ -63,12 +78,22 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
   pool.push(b)
   return b
  }
- const ready=Promise.all(bays.map(async p=>{
-  if(p.kind!=='beat'&&p.kind!=='vespa')return add(await makeCar(p.kind),p)
-  const bike=await rideBike(p.kind),node=new T.Group()
+ async function build(kind){
+  if(!bikeSize[kind])return makeCar(kind)
+  const bike=await rideBike(kind),node=new T.Group()
   node.add(bike.model)
-  return add({...bike,node,speed:0,steer:0,lean:0,roll:0},p)
- })).catch(e=>console.error('Parkir',e))
+  return {...bike,kind,node,speed:0,steer:0,lean:0,roll:0}
+ }
+ const ready=Promise.all(bays.map(async p=>add(await build(p.kind),p))).catch(e=>console.error('Parkir',e))
+ function retire(car){
+  const b=car.body
+  if(car.taken)return
+  waiting.delete(car)
+  if(!b)return
+  b.node.visible=false
+  const pool=b.car?cars:bikes,i=pool.indexOf(b)
+  if(i>=0)pool.splice(i,1)
+ }
  animate.push((t,camera)=>{
   camera.updateMatrixWorld()
   const player=driving()
@@ -89,8 +114,8 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
    Object.assign(car,{x,z,yaw})
    waiting.add(car)
   }
-  if(d<58&&!car.ready){
-   car.ready=makeCar(car.kind).then(model=>{
+  if((car.local||d<58)&&!car.ready){
+   car.ready=build(car.kind).then(model=>{
     waiting.delete(car)
     car.body=add(model,{x:car.x,z:car.z,yaw:car.yaw,staffed:true,traffic:car})
     car.body.speed=car.velocity
@@ -102,7 +127,13 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
   b.node.visible=d<220
   b.x=x;b.z=z;b.yaw=yaw
   b.speed=car.velocity
-  if(b.node.visible){b.roll+=dt*b.speed/b.radius;alignCar(b);if(b.level!==2)b.people.update(t)}
+  if(b.node.visible){
+   if(car.local){
+    const pool=b.car?cars:bikes
+    if(!pool.includes(b))pool.push(b)
+   }
+   b.roll+=dt*b.speed/b.radius;align(b);if(b.level!==2)b.people.update(t)
+  }
  }
  function brake(car,x,z,yaw,hard=false){
   const own=car.body||car
@@ -116,7 +147,13 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
    const ahead=dx*sin(yaw)+dz*cos(yaw),side=dx*cos(yaw)-dz*sin(yaw)
    if(hard?touches(position,v,.4):Math.abs(side)<v.width*.5+.72&&ahead>-v.length*.5-1&&ahead<v.length*.5+d+1)return true
   }
-  return some(own,other=>overlaps(zone,other,hard?.055:.17))
+  // Only what lies ahead can hold a driver back. A follower which has closed
+  // up to the rear bumper must not lock both vehicles in place.
+  return some(own,other=>{
+   const behind=(other.x-x)*sin(yaw)+(other.z-z)*cos(yaw)<0
+   if(!hard)return !behind&&overlaps(zone,other,.17)
+   return blocks(own,other,behind?-.03:.055,v)
+  })
  }
  const evacuate=evacuations(hit,some,position)
  function take(b){
@@ -132,6 +169,7 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
    b.traffic.taken=true;b.traffic.node.visible=false
    b.traffic=null
   }
+  if(b.driverLife)b.driverLife.onBoard=false
   b.staffed=false;b.people.driver(false)
  }
  // Keep each displaced driver alive independently of subsequent takeovers.
@@ -280,7 +318,8 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
    if(danger)w.wait=w.patience
    else if((w.wait-=dt)>0){dx=w.x;dz=w.z}
    else w.alert=false
-   const f=1-Math.exp(-(danger?w.reaction:4)*dt)
+   const ease=1-Math.exp(-(danger?w.reaction:4)*dt)
+   const f=w.daily?Math.min(ease,dt*(danger?1.45:.7)/Math.max(.001,Math.hypot(dx-w.x,dz-w.z))):ease
    w.x+=(dx-w.x)*f;w.z+=(dz-w.z)*f
    if(Math.abs(w.x)+Math.abs(w.z)<.005)continue
    const y=floor(point.x,point.z)
@@ -306,5 +345,5 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
   const own=car.body||car
   return fits(own,p,hit,{vehicle:()=>some(own,v=>overlaps(own,v,.19,p))})
  }
- return {ready,move,brake,take,unseat,handover,some,avoid,talk,clearLane}
+ return {ready,move,brake,take,unseat,handover,some,avoid,talk,clearLane,retire}
 }

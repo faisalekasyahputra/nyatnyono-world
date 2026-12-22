@@ -8,6 +8,10 @@ Pilihan lain dari folder proyek adalah `node server.mjs`. Tekan Ctrl+C di termin
 
 **World.html** yang dibuka sebagai berkas langsung memakai IndexedDB di profil browser, terpisah dari SQLite. Mode mandiri cocok untuk mencoba simulasi tanpa server. Pengajuan di mode ini tidak disinkronkan, tidak masuk antrean pengelola, dan dapat hilang jika data situs dibersihkan. Untuk menggunakan alur lengkap, pastikan sudut kanan bawah bertuliskan **SQLite lokal**.
 
+## Bangun di rumah Toko Umi
+
+Buka [permainan utama](http://127.0.0.1:4318/) untuk memulai atau melanjutkan progres di peramban yang sama. Tekan **E** atau ketuk **Bangun pagi** untuk mengaktifkan suara. Ambil BeAT di garasi, sarapan di warung terminal dan antar peziarah. Ketuk jam atau tekan **J** untuk melihat petunjuk tugas, menyimpan manual, mengatur grafis dan suara. Lihat [panduan perjalanan](docs/perjalanan.md) untuk alur lengkap.
+
 ## Mulai di gapura utama
 
 Saat [layar pembuka](http://127.0.0.1:4318/#selamat-datang) tampil, pilih **Mulai jelajah** untuk berjalan dari gapura, **Pilih tujuan** untuk memilih lokasi awal atau **Balai Desa** untuk langsung ke kantor. Gunakan tombol panah dan Enter untuk memilih. Esc melewati pembuka dan menuju kantor. Untuk memutar ulang, buka **Jelajah** lalu **Layar pembuka**.
@@ -21,7 +25,8 @@ Tekan **V** atau ketuk ikon kamera untuk beralih antara tampilan belakang, mata 
 | Menu | Penggunaan |
 | --- | --- |
 | **Peta** atau M | Buka peta tanpa memindahkan avatar. Bisa juga mengetuk peta kecil. |
-| **Tujuan** | Pilih **Situs** untuk ke kantor, terminal, gapura, Toko Umi atau tempat ziarah. Buka **Dusun** untuk 13 dusun desa dan **Sekitar** untuk empat permukiman lain. Gunakan menu ini jika tersangkut di gang sempit. Batas bangunan dan elevasi bersifat perkiraan. |
+| **Tujuan** | Pilih **Situs** untuk ke kantor, terminal, gapura, Toko Umi atau tempat ziarah. Buka **Dusun** untuk 13 dusun desa dan **Sekitar** untuk empat permukiman lain. Batas bangunan dan elevasi bersifat perkiraan. |
+| **Pengaturan** atau Esc | Jeda permainan, lalu atur grafis, suara, kontrol dan kepadatan lalu lintas. Tab **Tombol** memuat semua tombol. Pilih **Kembali ke jalan terdekat** jika avatar atau kendaraan tersangkut. |
 | **Jelajah** | Pilih **Kamera** untuk beralih sudut pandang. Gunakan **Arah kamera** untuk berganti antara mengikuti gerak avatar dan kamera bebas. Menu ini juga memuat **Toko Umi**, **Peta 3D**, **Garasi 3D** dan **Layar pembuka**. Di sekitar kantor dan toko tersedia **Street View** untuk membandingkan dengan panorama Google secara daring. |
 | **Warga** | Pilih **Avatar** untuk berganti warna pakaian, **Rumah saya** untuk melihat pengajuan atau **Tandai rumah di sini** saat berada di luar area kantor. |
 
@@ -93,9 +98,9 @@ Buka **Warga › Kabar warga**, cari nama, pekerjaan, atau tempat, lalu buka pro
 Setiap profil mempunyai satu rumah simulasi di bangunan peta dan tempat kerja. Nomor yang ditampilkan adalah ID bangunan OpenStreetMap. Penempatan penghuni dan pekerjaan bersifat fiktif. Tidak ada perubahan pada pendaftaran rumah warga.
 
 - **Kunjungi rumah** membawa pemain ke luar rumah. Penghuni berangkat dan pulang melalui titik depan bangunan. Saat di rumah, NPC berada di luar tampilan jalan. Interior rumah pribadi tidak disimulasikan.
-- **Temui sekarang** menggunakan jam WIB. Pilih waktu di profil untuk melihat perjalanan kerja, belanja di Toko Umi atau SM Mart, ibadah di selasar Masjid Subulussalam, dan perjalanan pulang. Jadwal ibadah hanya untuk simulasi. Gunakan **Berikutnya** untuk berpindah tahap dan **Kembali WIB** untuk mengakhiri pratinjau.
-- NPC yang berdekatan bisa menyapa dan menyimpan kenalan. Percakapan dan kenalan baru tercatat saat permainan berjalan pada waktu WIB. Jadwal pratinjau tidak menambah pengalaman sosial. Penumpang yang ikut pemain mengikuti kendaraan selama perjalanan.
-- Saat World ditutup, simulasi fisik berhenti. Saat dibuka kembali, game menghitung giliran kerja yang sudah berakhir dan posisi berdasarkan jam WIB. Kendaraan lalu lintas berjalan dengan sistem terpisah. Layanan pemain tetap tersedia di luar jam kerja.
+- **Temui sekarang** mengikuti jam simulasi. Pilih waktu di profil untuk melihat perjalanan kerja, belanja di Toko Umi atau SM Mart, ibadah di selasar Masjid Subulussalam, dan perjalanan pulang. Jadwal ibadah hanya untuk simulasi. Gunakan **Berikutnya** untuk berpindah tahap dan **Kembali ke game** untuk mengakhiri pratinjau.
+- NPC yang berdekatan bisa menyapa dan menyimpan kenalan selama permainan berlangsung. Jadwal pratinjau tidak menambah pengalaman sosial. Penumpang yang ikut pemain mengikuti kendaraan selama perjalanan.
+- Saat World ditutup, simulasi fisik berhenti. Posisi warga mengikuti jam permainan yang tersimpan. Riwayat interaksi dan jumlah giliran kerja tetap memakai waktu sebenarnya. Kendaraan lalu lintas berjalan dengan sistem terpisah. Layanan pemain tetap tersedia di luar jam kerja.
 
 Gunakan profil browser dan alamat permainan yang sama. Database IndexedDB `nyatnyono-life` tersimpan otomatis di perangkat. Mode privat, membersihkan data situs, mengganti port, atau pindah dari server ke berkas HTML bisa membuat ingatan lama tidak tersedia. Database rumah SQLite tetap terpisah.
 
@@ -103,10 +108,11 @@ Gunakan profil browser dan alamat permainan yang sama. Database IndexedDB `nyatn
 
 - **Motor**. Benturan langsung sekitar 32 km/jam terhadap penghalang diam bisa menjatuhkan pengendara dan pembonceng. Serempetan pada kecepatan yang sama bisa lebih ringan. Kamera berpindah ke luar dan kontrol berkendara berhenti selama sekitar empat detik. Setelah bangun, tekan **T** atau ketuk **Motor** untuk naik lagi.
 - **L300, bus dan truk**. Panel berubah bentuk di sekitar titik benturan. Besar penyok mengikuti kekuatan benturan. Putar kamera untuk melihat kerusakan. Kendaraan menyimpan sampai tujuh penyok selama sesi bermain. Muat ulang halaman untuk kembali ke kondisi awal. Batas tabrakan tetap mengikuti ukuran asli kendaraan.
+- **Bersenggolan**. Kendaraan yang bersentuhan selalu bisa menjauh atau menyusuri kendaraan lain. Jika terjepit dari depan dan belakang, tunggu lalu lintas bergerak atau pilih **Kembali ke jalan terdekat** di menu jeda.
 - **Suara**. Pilih **Jelajah**, lalu **Suara benturan** untuk mengaktifkan atau mematikan efek. Pilihan tersimpan di browser. Suara baru bisa diputar setelah kamu mengetuk layar atau menekan tombol.
 - [Contoh BeAT menabrak L300](Tabrakan-BeAT.mp4) direkam dari simulasi dengan posisi awal yang disiapkan untuk pengujian.
 
-Untuk langsung naik di Jl. Hasan Munadi dekat Toko Umi, buka [Vespa](World.html#naik-vespa) atau [Honda BeAT](World.html#naik-beat). Di lokasi lain, tekan **B** atau buka **Jelajah**, pilih **Pilih kendaraan**, pilih motor di garasi lalu **Kendarai**. Di area Balai Desa motor disiapkan di jalan depan kantor. Jika tempatnya terlalu sempit, berjalanlah ke area terbuka.
+Untuk langsung naik di Jl. Hasan Munadi dekat Toko Umi, buka [Vespa](World.html#naik-vespa) atau [Honda BeAT](World.html#naik-beat). Di lokasi lain, tekan **B** atau buka **Jelajah**, pilih **Pilih kendaraan**, pilih motor di garasi lalu **Kendarai**. Di area Balai Desa motor menunggu di tepi jalan depan pangkalan ojek, L300 di samping kantor, dan bus di pelataran terminal. Semuanya menghadap jalan yang kosong. Jika tempatnya terlalu sempit, berjalanlah ke area terbuka.
 
 | Aksi | Keyboard | Layar sentuh |
 | --- | --- | --- |
@@ -129,7 +135,7 @@ Pilih **Jelajah** lalu **Garasi 3D** untuk memeriksa kendaraan. Tautan langsung 
 
 ## Pengajuan rumah
 
-1. Berjalan ke sekitar rumah, buka **Warga** dan pilih **Tandai rumah di sini**. Avatar berpindah ke loket sambil membawa titik tersebut. Untuk memilih titik di formulir, dekati pintu tengah kantor lalu pilih **Ke loket warga**, atau buka **Warga**, pilih **Rumah saya** lalu **Ke loket Balai Desa**. Tombol E menjalankan aksi sesuai posisi avatar.
+1. Berjalan ke sekitar rumah, buka **Warga** dan pilih **Tandai rumah di sini**. Peta menunjukkan jalan ke Balai Desa. Berdiri tepat di depan pintu tengah, tekan **E** untuk masuk, lalu tekan **E** di depan loket untuk mengisi formulir. Pilihan **Warga › Rumah saya › Ke loket Balai Desa** juga menunjukkan rute.
 2. Di dekat petugas pilih **Daftarkan rumah**. Geser atau klik peta hingga pin menunjuk ke bangunan. Gunakan tombol + dan − atau masukkan lintang dan bujur. Lengkapi alamat, dusun, RT, RW, warna, dan jumlah lantai.
 3. Setelah memeriksa izin dan lokasi, pilih **Ajukan rumah**. Pin kuning menandakan pengajuan yang menunggu keputusan. Di **Warga**, pilih **Rumah saya** untuk melihat status dan **Lihat di desa** untuk mengunjungi titik. Untuk memperbaiki data, hapus pengajuan sendiri lalu ajukan kembali. Penghapusan memerlukan dua ketukan.
 4. Model rumah perkiraan muncul di lahan yang cukup lapang. Di dekat jalan, aliran air, atau bangunan lain, aplikasi menggunakan penanda agar model tambahan tidak menutup akses. Lingkungan yang sudah dibuat tangan tetap dipertahankan.

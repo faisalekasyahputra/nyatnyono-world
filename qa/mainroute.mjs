@@ -110,8 +110,9 @@ try{
  await page.click('#endWalk')
  await page.waitForSelector('#walkGate')
  await snap('gerbang-ponsel')
+ // The page reloads itself on a new hash, so arrive from elsewhere instead.
+ await page.goto('about:blank')
  await page.goto(pathToFileURL(resolve('index.html')).href+'#ke-terminal')
- await page.reload()
  await page.waitForSelector('#load',{state:'detached'})
  assert.match(await page.textContent('#legTitle'),/05.*Kantor Desa.*Terminal bus/)
  assert.equal(await coords(),compare[4].get('origin'))

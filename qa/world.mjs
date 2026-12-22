@@ -73,7 +73,15 @@ try{
  await snap('joystick')
  await page.mouse.move(190,380);await page.mouse.down();await page.mouse.move(309,395);await page.mouse.up();await page.waitForTimeout(350);await snap('turn')
  await page.click('#jump');await page.locator('#destList .choice').nth(1).click();await page.waitForTimeout(500);await snap('mosque')
- await page.click('#options');await page.click('#markHome');await page.waitForTimeout(600);await page.click('#action');await page.waitForSelector('#request')
+ await page.click('#options');await page.click('#markHome');await page.waitForTimeout(600)
+ assert.equal(await page.locator('#request').count(),0)
+ await page.click('#jump');await page.getByRole('button',{name:'Kantor Desa / Balai Desa',exact:true}).click()
+ await page.keyboard.down('w')
+ try{await page.waitForFunction(()=>document.querySelector('#action').textContent==='Ke loket warga')}
+ finally{await page.keyboard.up('w')}
+ await page.keyboard.press('e')
+ await page.waitForFunction(()=>document.querySelector('#action').textContent==='Daftarkan rumah')
+ await page.keyboard.press('e');await page.waitForSelector('#request')
  await snap('phone-form');await fill();await page.reload();await ready();await page.click('#options');await page.click('#my');await page.waitForSelector('.card')
  await snap('phone-mine')
  if(errors.length)throw errors[0];console.log('passed')

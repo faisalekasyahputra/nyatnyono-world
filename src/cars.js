@@ -2,15 +2,34 @@ import {onEdge} from './tumble.mjs'
 import {T,V,PI,sin,cos} from './kit.js'
 import {floor,inside} from './warga.js'
 import {driveVan} from './drive-van.js'
+import {driveMPV,mpvs,painted} from './armada.js'
 import {driveTruck} from './drive-truck.js'
 import {driveBus} from './drive-bus.js'
 import {rearView} from './mirror.js'
 import {cockpit} from './cockpit.js'
 const {clamp,smoothstep,lerp,damp}=T.MathUtils
-const stops={
- l300:{x:195.02,z:-139.79,yaw:1.99647},
- bus:{x:206.5,z:-237.4,yaw:.3835}
+// Own vehicles wait on level ground: the L300 at the kerb beside the village hall,
+// the coach on its apron. Both have an open way ahead and never stand on a lane.
+// Later entries are used when somebody already stands on the first one.
+export const spots={
+ l300:[[206,-148,2],[176.5,-137.5,1.79],[210,-140,-1.15],[215.5,-143,-.97]],
+ bus:[[214.28,-239.71,-2.19],[213.05,-240.58,-2.19],[191.19,-242.58,.95],[185.39,-238.71,-.62]]
 }
+// No tree, hedge or post may grow into the ground where these vehicles stand.
+export function bayAt(x,z,r=0){
+ for(const [kind,list] of Object.entries(spots)){
+  const w=(kind==='bus'?2.55:1.7)/2+r+.2,l=(kind==='bus'?11.9:4.5)/2+r+.2
+  for(const [X,Z,yaw] of list){
+   const dx=x-X,dz=z-Z
+   if(Math.abs(dx)>l+w||Math.abs(dz)>l+w)continue
+   const c=Math.cos(yaw),s=Math.sin(yaw)
+   if(Math.abs(c*dx-s*dz)<w&&Math.abs(s*dx+c*dz)<l)return true
+  }
+ }
+ return false
+}
+const first=([x,z,yaw])=>({x,z,yaw})
+const stops={l300:first(spots.l300[0]),bus:first(spots.bus[0])}
 export function at(p,x,z){
  const c=cos(p.yaw),s=sin(p.yaw)
  return {x:p.x+c*x+s*z,z:p.z-s*x+c*z}
@@ -54,14 +73,15 @@ export function entry(b,hit,occupied){
  }
 }
 export async function makeCar(kind){
+ if(mpvs[kind])await painted
  const bus=kind.startsWith('bus'),truck=kind.startsWith('truck'),id=Number(kind.match(/\d+$/)?.[0])||0
- const parts=truck?await driveTruck(id):bus?await driveBus(id):await driveVan()
+ const parts=mpvs[kind]?driveMPV(kind):truck?await driveTruck(id):bus?await driveBus(id):await driveVan()
  const node=new T.Group()
  node.add(parts.model)
  const b={...parts,node,car:true,bus,truck,kind,...stops[bus||truck?'bus':'l300'],roll:0,speed:0,steer:0,lean:0,wheelbase:parts.front-parts.rear}
  b.dash=cockpit(b)
  b.mirror=rearView(b)
- node.name=truck?'Truk · Pengemudi':bus?'Bus · Pengemudi':'L300 · Pengemudi'
+ node.name=(mpvs[kind]||(truck?'Truk':bus?'Bus':'L300'))+' · Pengemudi'
  alignCar(b)
  return b
 }
@@ -126,7 +146,23 @@ export function driveStep(b,dt,gas,steer,brake,hit,occupied,onImpact){
  if(!fits(b,p,hit,occupied)){b.speed=0;onImpact?.(p,speed);return Math.abs(speed)}
  Object.assign(b,p);b.roll+=ds/b.radius
 }
-export function carCamera(b,camera,{progress,pov,follow,freeYaw,tilt,zoom,hit,reduce}){
+// With a wall close behind, the camera rises a little and swings round to a side
+// with room, instead of moving into the back of the vehicle. In order of preference,
+// in radians: how far up and how far round.
+const ways=[[0,0],[.22,0],[.1,.6],[.1,-.6],[0,1.1],[0,-1.1],[.05,1.55],[.05,-1.55],[.7,0],[.95,0]]
+export function overlook(b,reach,want,dt,free=true){
+ let best=0,goal=ways[0]
+ // Stay on the side which was chosen before.
+ const side=b.swing<-.08?-1:1
+ if(free)for(const [lift,swing] of ways){
+  const room=reach(lift,swing*side)
+  if(room>best+.25){best=room;goal=[lift,swing*side]}
+  if(best>=want)break
+ }
+ b.climb=damp(b.climb||0,goal[0],4,dt);b.swing=damp(b.swing||0,goal[1],4,dt)
+ return reach(b.climb,b.swing)
+}
+export function carCamera(b,camera,{progress,pov,follow,freeYaw,tilt,zoom,sight,eaves,reduce,dt}){
  const narrow=camera.aspect<1,v=Math.abs(b.speed)
  if(pov){
   const eye=V(...b.eyes)
@@ -143,15 +179,19 @@ export function carCamera(b,camera,{progress,pov,follow,freeYaw,tilt,zoom,hit,re
  const target=cab.lerp(V(b.x,b.node.position.y+b.height*.56,b.z),t)
  const angle=follow-PI+freeYaw+(1-t)*1.21
  const dist=lerp((b.bus?4.75:3.98)*(narrow?1.24:1),zoom*(narrow?1.28:1),t)
- const elev=lerp(.13,clamp(tilt+.302-b.grade*.57,.075,1.12),t)
- const dir=V(sin(angle)*cos(elev),sin(elev),cos(angle)*cos(elev))
- let radius=dist
- for(let d=.6;d<dist;d+=.22){
-  const x=target.x+dir.x*d,z=target.z+dir.z*d,y=target.y+dir.y*d
-  if(floor(x,z)>y-.26||(d>(t>.88?b.length*.5:.65)&&hit(x,z)&&y<floor(x,z)+3.1)){
-   radius=Math.max(t>.88?b.length*.55+.74:1.28,d-.23);break
+ const base=lerp(.13,clamp(tilt+.302-b.grade*.57,.075,1.12),t),dir=V()
+ const reach=(lift,swing)=>{
+  const e=Math.min(1.35,base+lift),a=angle+swing
+  dir.set(sin(a)*cos(e),sin(e),cos(a)*cos(e))
+  // A swung camera looks along the side of the body, so it may come closer to its middle.
+  const body=t>.88?lerp(b.length*.5,b.width*.5,Math.abs(sin(swing+freeYaw))):.65
+  for(let d=.6;d<dist;d+=.22){
+   const x=target.x+dir.x*d,z=target.z+dir.z*d,y=target.y+dir.y*d,ground=floor(x,z)
+   if(ground>y-.26||d>body&&(y<ground+5.2&&sight(x,z)||y>ground+2.9&&y<ground+5.2&&eaves(x,z)))return Math.max(t>.88?body*1.1+.74:1.28,d-.23)
   }
+  return dist
  }
+ const radius=overlook(b,reach,dist*.8,dt,t>.88)
  camera.position.copy(target).addScaledVector(dir,radius)
  camera.lookAt(target)
  return (narrow?70:55)+v*.35

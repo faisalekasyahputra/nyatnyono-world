@@ -6,8 +6,33 @@ export const rand=(a=0,b=1)=>a+(b-a)*((seed=Math.imul(1664525,seed)+1013904223>>
 export const pick=list=>list[Math.floor(rand(0,list.length))]
 export const V=(...p)=>new T.Vector3(...p), C=c=>new T.Color(c)
 export const scene=new T.Scene(), land=new T.Group(), animate=[]
+// Residents, buses and their passengers add up to thousands of parts, most of them
+// out of sight. Three.js recomputes all of them every frame, which is the largest
+// single cost on a phone. Walk only what can be seen. A hidden branch is brought up
+// to date in the frame which shows it again.
+scene.matrixAutoUpdate=false
+const everyNode=T.Object3D.prototype.updateMatrixWorld
+function refresh(o,moved){
+ // Cameras and skinned meshes keep further matrices of their own.
+ if(o.updateMatrixWorld!==everyNode)return o.updateMatrixWorld(moved)
+ if(o.matrixAutoUpdate)o.updateMatrix()
+ if(o.matrixWorldNeedsUpdate||moved){
+  o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix)
+  o.matrixWorldNeedsUpdate=false;moved=true
+ }
+ for(const c of o.children)if(c.visible)refresh(c,moved);else if(moved)c.matrixWorldNeedsUpdate=true
+}
+scene.updateMatrixWorld=()=>{for(const c of scene.children)if(c.visible)refresh(c,false)}
 export function group(parent,x=0,y=0,z=0,turn=0){
  const g=new T.Group();parent.add(g);g.position.set(x,y,z);g.rotation.y=turn;return g
+}
+// Lamp heads which belong to a hand-built place. Street lighting (lampu.js) makes
+// them glow at dusk together with its own lamps.
+export const lanterns=[]
+export function lantern(g,x,y,z,{pool=true,post}={}){
+ g.updateWorldMatrix(true,false)
+ const at=(...p)=>{const v=g.localToWorld(V(...p));return {x:v.x,y:v.y,z:v.z}}
+ lanterns.push({...at(x,y,z),pool,post:post&&at(...post)})
 }
 // Soft ambient occlusion is painted into a single world-aligned ground map.
 export const groundMap=texture(1536,1536,(ctx,w)=>{
@@ -55,6 +80,8 @@ export function rod(g,c,a,b,r,taper=false){
 }
 // Static pieces sharing a geometry use per-instance transforms and colours.
 export function batch(root=land,parent=scene,cell=42){
+ // Batched scenery never moves again, so its matrix is computed once.
+ const place=m=>{m.updateMatrix();m.matrixAutoUpdate=false;parent.add(m)}
  root.updateMatrixWorld(true)
  const sets=new Map(),base=new T.MeshLambertMaterial()
  root.traverse(m=>{
@@ -66,11 +93,11 @@ export function batch(root=land,parent=scene,cell=42){
  })
  for(const parts of sets.values()){
  const m=parts[0],mat=m.material
- if(parts.length===1){m.matrixWorld.decompose(m.position,m.quaternion,m.scale);parent.add(m);continue}
+ if(parts.length===1){m.matrixWorld.decompose(m.position,m.quaternion,m.scale);place(m);continue}
  const tint=!(mat.name||mat.map||mat.vertexColors||mat.transparent||mat.isMeshBasicMaterial)
  const inst=new T.InstancedMesh(m.geometry,tint?base:mat,parts.length)
  parts.forEach((part,i)=>{inst.setMatrixAt(i,part.matrixWorld);if(tint)inst.setColorAt(i,part.material.color)})
- inst.castShadow=m.castShadow;inst.receiveShadow=true;parent.add(inst)
+ inst.castShadow=m.castShadow;inst.receiveShadow=true;place(inst)
  }
  root.clear()
 }

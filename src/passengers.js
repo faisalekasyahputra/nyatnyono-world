@@ -96,7 +96,7 @@ function seated(parts,b,[x,y,z],id,driver=false,life){
  const phase=id*2.49+(driver?.5:0)+Math.sin(b.x*3+b.z)*2
  const curiosity=.12+.09*(1+sin(phase))
  let alert=0,previous=0,panic=0
- const lean=bike&&driver?.132:bike?.012:.023
+ const lean=b.mpv?-.045:bike&&driver?.132:bike?.012:.023
  const shoulder=y+.385
  const neck=joint(x,y+.61,z+lean,(g,t)=>{
    const dt=Math.min(.2,Math.max(0,t-previous));previous=t
@@ -154,7 +154,7 @@ function seated(parts,b,[x,y,z],id,driver=false,life){
    const hip=V(x+s*.084,y,z)
    const knee=bike?V(s*(driver?.188:.258),y-.166,z+(driver?.355:.284)):V(x+s*.09,y-.038,z+.306)
    const foot=bike?driver?V(s*b.feet[0],b.feet[1]+.049,b.feet[2]-.028):V(s*.253,.359,-.419)
-     :V(x+s*.096,y-.427,z+.354)
+     :V(x+s*.096,b.mpv?.27:y-.427,z+(b.mpv?.575:.354))
    limb(pants,hip,knee,.146)
    limb(pants,knee,foot,.123)
    ball(pants,knee.x,knee.y,knee.z,.145,.14,.144)
@@ -201,7 +201,11 @@ function seated(parts,b,[x,y,z],id,driver=false,life){
 }
 
 function seats(b){
- if(b.grips)return [[0,b.kind==='vespa'?.883:.944,-.707]]
+ if(b.mpv){
+  const [x,y,z]=b.seat
+  return [[-x,y,z]]
+ }
+ if(b.grips)return [[0,b.rearSeat??(b.kind==='vespa'?.883:.944),b.seat[2]-.435]]
  if(b.bus||b.length>10&&b.doorWidth===.84){
    const deck=b.length>12?1.45:b.length>11.7?1.06:1.29
    const start=b.doorZ-.52,span=start+b.length/2-.34-.4
@@ -218,7 +222,7 @@ function seats(b){
 function pillionRack(b,root){
  const rack=new T.Group(),parts=batch(rack)
  rack.name='Pijakan boncengan'
- if(b.kind==='vespa'){
+ if(b.kind==='vespa'||b.kind==='cub'){
    // The classic has a single front saddle. Add the rear carrier and pad.
    parts.box(ink,0,.748,-.699,.309,.095,.36)
    parts.box(0x756659,0,.696,-.699,.315,.018,.367)
@@ -239,7 +243,7 @@ export function passengers(b,driver=false){
  people.name=b.grips?'Pembonceng':'Penumpang'
  pilot.name='Pengemudi'
  b.node.add(people,pilot)
- if(b.grips)pillionRack(b,b.node)
+ if(b.grips)pillionRack(b,people)
  const group=batch(people),positions=seats(b)
  if(b.bus){
    const deck=positions[0][1]-.519
@@ -274,6 +278,7 @@ export function passengers(b,driver=false){
    driver:showDriver,
    detail(near){people.visible=near&&!b.grips;pilot.visible=near&&!!b.staffed},
    update(time,progress=1){
+     if(b.mpv&&b.exterior.visible&&!b.evacuating){people.visible=pilot.visible=false;return}
      people.visible=b.grips?!!b.pillion&&progress>.9:!!b.evacuating||!!b.traffic||b.riders.some(r=>r.onBoard||!r.day)
      if(people.visible&&Math.abs(time-last)>=.05){group.update(time);last=time}
      if(pilot.visible)driverParts.update(time)

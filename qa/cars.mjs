@@ -11,9 +11,10 @@ page.on('console',m=>{if(m.type()==='error'){console.log(m.text().slice(0,200));
 const snap=async name=>page.screenshot({path:'qa/car-'+name+'.jpg',quality:92})
 const key=k=>page.keyboard.press(k)
 const phase=async value=>{
- await page.waitForFunction(s=>document.body.dataset.ride===s||!document.querySelector('#rideNote').hidden,value)
- const actual=await page.evaluate(()=>document.body.dataset.ride)
- assert.equal(actual,value,await page.textContent('#rideNote'))
+ // Passing drivers may talk meanwhile. Only the phase decides.
+ await page.waitForFunction(s=>document.body.dataset.ride===s,value,{timeout:15000}).catch(async()=>{
+  throw Error('Fase '+value+' tidak tercapai: '+await page.evaluate(()=>document.body.dataset.ride+' · '+document.querySelector('#rideNote').textContent))
+ })
 }
 try{
  for(const kind of (process.argv.length>2?process.argv.slice(2):['l300','bus'])){

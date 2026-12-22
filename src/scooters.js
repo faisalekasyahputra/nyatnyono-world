@@ -6,25 +6,31 @@ import {impactAt} from './impact.js'
 import {dent} from './dents.js'
 import {spill} from './fall.js'
 import {crashSound} from './crash-sound.js'
-import {touches,overlaps} from './contact.mjs'
+import {touches,overlaps,blocks} from './contact.mjs'
 import {streetFleet,populate} from './street-fleet.js'
-import {makeCar,doorPoint,contains,alignCar,entry,driveStep,carCamera,fits} from './cars.js'
+import {makeCar,doorPoint,contains,alignCar,entry,driveStep,carCamera,overlook,fits,spots} from './cars.js'
 import {fleetNames} from './bussid.js'
 import {T,scene,group,V,PI,sin,cos} from './kit.js'
 import {floor,inside} from './warga.js'
 import {data,elevation} from './geo.js'
 import {coversRoad} from './roadside.js'
-import {rideBike} from './ride-bike.js'
+import {rideBike,localBike} from './ride-bike.js'
+import {armada,motorcycles,mpvs,painted} from './armada.js'
 import {rider} from './rider.js'
 import {el} from './registry-ui.js'
+import {settings} from './setelan.js'
 const {clamp,smoothstep,lerp,damp}=T.MathUtils
 const angle=a=>Math.atan2(sin(a),cos(a))
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-const names={beat:'Honda BeAT',vespa:'Vespa'}
-const vehicleName=b=>b.truck?'Truk '+fleetNames[+b.kind.slice(5)]:b.bus?'Bus '+fleetNames[Number(b.kind.slice(3))||0]:b.car?'L300 Starwagon':names[b.kind]
+
+const names={beat:'Honda BeAT',vespa:'Vespa',l300:'L300 Starwagon',...armada}
+const vehicleName=b=>b.truck?'Truk '+fleetNames[+b.kind.slice(5)]:b.bus?'Bus '+fleetNames[Number(b.kind.slice(3))||0]:names[b.kind]
 const step=1/90
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
-const office={x:183.524,z:-132.13,yaw:-1.35515}
+const still=()=>reduce.matches||!settings.goyang
+// Motorcycle stand on the verge in front of the ojek shelter. Getting on or off
+// here never blocks the lane.
+const office={x:190.4,z:-131.4,yaw:-1.15}
 const turn=-Math.atan2(48,67.8)
 const parking={x:202.9-12.25*cos(turn)+1.93*sin(turn),z:-249.6+12.25*sin(turn)+1.93*cos(turn),yaw:turn+1.11}
 function offset(p,x,z){
@@ -46,7 +52,7 @@ function roadHeading(p,heading){
  return heading
 }
 
-export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,shadow}){
+export function scooters({camera:worldCamera,actor,position,hit,sight,eaves,clear,onFoot,shadow}){
  const rig=rider(actor),cars=[],cache=new Map(),bikes=[],held=new Set()
  let active=null,side=1,progress=0,phase='',pool=0,freeYaw=0,tilt=0,zoom=4.35,pov=false,follow=0
  let walkingBlend=1,timeout,serial=0,camBlend=1,camFrom=V(),rotFrom=new T.Quaternion(),fovFrom=56
@@ -78,8 +84,11 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  return fleet.some(except,v=>touches(p,v,margin))
  }
  occupied.vehicle=(b,p)=>fleet.some(b,v=>overlaps(b,v,.045,p))
- function valid(p,b,terrainOnly=false){
- if(!terrainOnly&&occupied.vehicle(b,p))return false
+ // While driving, a vehicle which already touches another one may still leave it.
+ const rolling=(...a)=>occupied(...a)
+ rolling.vehicle=(b,p)=>fleet.some(b,v=>blocks(b,v,.045,p))
+ function valid(p,b,terrainOnly=false,space=occupied){
+ if(!terrainOnly&&space.vehicle(b,p))return false
  const q=inside(p.x,p.z)
  if(Math.abs(q.x)<8.6&&Math.abs(q.z)<6)return false
  const y=floor(p.x,p.z)
@@ -124,28 +133,73 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  const terrainOnly={vehicle:()=>false}
  const pushes=pushPhysics(fleet,(v,q)=>v.car?fits(v,q,hit,terrainOnly):valid(q,v,true),align,(type,v,power)=>sound(type,v.node.position,power))
  let handoff=0,elapsed=0,passengerView=false,impact=0,lastBump=-2
- const ready=Promise.all(['beat','vespa'].map(async kind=>{
+ const garage=Object.fromEntries(['beat','vespa'].map(kind=>[kind,(async()=>{
  const bike=await rideBike(kind)
  const node=group(scene);node.add(bike.model)
- const b={...bike,kind,node,roll:0,steer:0,lean:0,speed:0,...(kind==='vespa'?parking:{x:190.25,z:-136.1,yaw:1.99647})}
+ const b={...bike,kind,node,roll:0,steer:0,lean:0,speed:0,...(kind==='vespa'?parking:{x:189.8,z:-140.7,yaw:1.99647})}
  populate(b)
- if(!valid(b,b))Object.assign(b,kind==='beat'?{x:191.014,z:-137.976,yaw:1.99647}:parking)
+ if(!valid(b,b))Object.assign(b,kind==='beat'?{x:188.3,z:-140.3,yaw:1.99647}:parking)
  bikes.push(b);align(b)
- })).then(()=>true).catch(e=>{console.error('Motor',e);return false})
+ return true
+ })().catch(e=>{console.error('Motor',e);return false})]))
+ const ready=Promise.all(Object.values(garage)).then(list=>list.every(Boolean))
+ // On the web a model may still be on its way. Say so instead of ignoring the button.
+ async function arrive(id,model){
+  const tell=()=>{if(id===serial)notice('Kendaraan sedang dimuat…')}
+  const soon=setTimeout(tell,350),again=setInterval(tell,2400)
+  try{return await model}
+  catch(e){console.error('Kendaraan',e);return null}
+  finally{clearTimeout(soon);clearInterval(again)}
+ }
+ function ownBike(kind){
+  const existing=bikes.find(m=>!m.street&&m.kind===kind)
+  if(existing||!motorcycles[kind])return existing
+  const bike=localBike(kind),node=new T.Group()
+  node.add(bike.model)
+  return populate({...bike,node,kind,...office,roll:0,steer:0,lean:0,speed:0})
+ }
+ function placeBike(b,p){
+  if(!bikes.includes(b)){bikes.push(b);scene.add(b.node)}
+  Object.assign(b,{x:p.x,z:p.z,yaw:p.yaw})
+  align(b)
+ }
  function loadCar(kind){
  if(!cache.has(kind))cache.set(kind,makeCar(kind).then(b=>populate(b)).catch(e=>{console.error(kind,e);cache.delete(kind);return null}))
  return cache.get(kind)
  }
- function park(b){
- const old=cars.find(c=>!c.street&&(c.bus||c.truck)===(b.bus||b.truck))
+ function park(b,departure){
+  if(b.mpv){
+   const center=departure||position,yaw=departure?.yaw??roadHeading(center,b.yaw)
+   const points=departure?[departure]:[]
+   for(const d of [0,3,-3,6,-6,10,-10])for(const x of [0,1.4,-1.4,3,-3]){
+    points.push({...offset({...center,yaw},x,d),yaw})
+   }
+   const previous={x:b.x,z:b.z,yaw:b.yaw}
+   for(const p of points){
+    if(!fits(b,p,hit,occupied))continue
+    Object.assign(b,p);alignCar(b)
+    if(!entry(b,hit,occupied))continue
+    if(!cars.includes(b)){cars.push(b);scene.add(b.node)}
+    return true
+   }
+   Object.assign(b,previous);alignCar(b)
+   return false
+  }
+ const old=cars.find(c=>!c.street&&!c.mpv&&(c.bus||c.truck)===(b.bus||b.truck))
  if(old===b)return true
  if(old){scene.remove(old.node);cars.splice(cars.indexOf(old),1)}
- if(!fits(b,b,hit,occupied)){
-  if(old){cars.push(old);scene.add(old.node)}
-  return false
+ // Use the usual place, or the next free one when it is taken.
+ const home={x:b.x,z:b.z,yaw:b.yaw}
+ for(const p of [home,...spots[b.bus||b.truck?'bus':'l300'].map(([x,z,yaw])=>({x,z,yaw}))]){
+  if(!fits(b,p,hit,occupied))continue
+  Object.assign(b,p);alignCar(b)
+  if(!entry(b,hit,occupied))continue
+  cars.push(b);scene.add(b.node)
+  return true
  }
- cars.push(b);scene.add(b.node)
- return true
+ Object.assign(b,home);alignCar(b)
+ if(old){cars.push(old);scene.add(old.node)}
+ return false
  }
  const parked=Promise.all(['l300','bus'].map(loadCar)).then(list=>{
  for(const b of list)if(b)park(b)
@@ -189,9 +243,9 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  function nearby(){
  if(active)return null
  const near=cars.filter(b=>!b.tumble&&Math.abs(b.speed)<.15&&!contains(b,position,.05)&&
-  (gap(doorPoint(b),position)<1.95||b.staffed&&contains(b,position,2.1)))
+  gap(doorPoint(b),position)<.88)
   .sort((a,b)=>gap(doorPoint(a),position)-gap(doorPoint(b),position))[0]
- const bike=bikes.filter(b=>!b.tumble&&gap(b,position)<2.05).sort((a,b)=>gap(a,position)-gap(b,position))[0]
+ const bike=bikes.filter(b=>!b.tumble&&Math.abs(b.speed)<.15&&gap(b,position)<1.18).sort((a,b)=>gap(a,position)-gap(b,position))[0]
  if(!near||bike&&gap(bike,position)<gap(doorPoint(near),position))return bike
  return near
  }
@@ -199,18 +253,18 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  camFrom.copy(camera.position);rotFrom.copy(camera.quaternion);fovFrom=camera.fov
  camBlend=reduce.matches?1:0
  }
- async function mount(kind,heading,camera,here=false,start=false){
+ async function mount(kind,heading,camera,here=false,start=false,departure=null){
  if(active)return
  const id=++serial
  const selected=here?nearby():null
  if(here&&selected?.kind!==kind)return
- if(kind==='l300'||kind.startsWith('bus')||kind.startsWith('truck')){
- await parked
- const b=selected||await loadCar(kind)
+ if(mpvs[kind]||kind==='l300'||kind.startsWith('bus')||kind.startsWith('truck')){
+ await arrive(id,parked)
+ const b=selected||await arrive(id,loadCar(kind))
  if(id!==serial||active)return
  if(!b)return notice('Kendaraan belum bisa dimuat')
  if(b.tumble)return notice('Tunggu kendaraan stabil')
- if(!selected&&!park(b))return notice('Tempat parkir kendaraan terhalang')
+ if(!selected&&!park(b,departure||(start?office:null)))return notice('Tempat parkir kendaraan terhalang')
  const landing=entry(b,hit,occupied)
  if(!landing)return notice('Pintu sopir terhalang')
  clear()
@@ -226,10 +280,10 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  if(!here)camBlend=1
  return
  }
- const loaded=await ready
+ const loaded=await arrive(id,garage[kind]||painted.then(()=>garage.beat))
  if(id!==serial||active)return
- if(!loaded&&!selected){notice('Motor gagal dimuat');return}
- const b=selected||bikes.find(v=>!v.street&&v.kind===kind)
+ if(!loaded&&!selected){notice('Motor belum bisa dimuat');return}
+ const b=selected||ownBike(kind)
  if(!b)return
  if(b.tumble)return notice('Tunggu motor stabil')
  let place=null
@@ -250,7 +304,8 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
   }
  }
  }else{
- if(start)test(office,1)
+ if(departure)test(departure,1)
+ if(start&&!place)test(office,1)
  const nearOffice=gap(position,office)<12
  if(!place&&nearOffice)test(office,1)
  if(!place){
@@ -276,8 +331,8 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  fall.hideGuest()
  b.pillion=pillion.getAttribute('aria-pressed')==='true'
  choosePassenger(false)
- active=b;Object.assign(b,{x:place.x,z:place.z,yaw:place.yaw})
- align(b);position.x=b.x;position.z=b.z
+ active=b;placeBike(b,place)
+ position.x=b.x;position.z=b.z
  follow=b.yaw;pool=progress=freeYaw=tilt=0;zoom=4.35;pov=false
  el('rideCamera').textContent='POV'
  el('dismount').textContent='Turun'
@@ -336,7 +391,7 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  if(b.exitLocked){b.speed=0;return 0}
  contact=null
  const struck=(p,speed)=>{
-  if(Math.abs(speed)<=.8&&!occupied.vehicle(b,p))return
+  if(Math.abs(speed)<=.8&&!rolling.vehicle(b,p))return
   contact=impactAt(b,p,speed,fleet,hit)
   if(pushes.strike(b,p,contact,step))return
   if(Math.abs(speed)<=.8)return
@@ -344,12 +399,12 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
   if(Math.abs(contact.side)<.72)return
   const {n}=contact,dx=p.x-b.x,dz=p.z-b.z,along=dx*n.x+dz*n.z
   const q={x:p.x-n.x*along*1.06,z:p.z-n.z*along*1.06,yaw:b.yaw}
-  if(b.car?fits(b,q,hit,occupied):valid(q,b)){
+  if(b.car?fits(b,q,hit,rolling):valid(q,b,false,rolling)){
    Object.assign(b,q)
    b.speed=speed*(.97-.15*(1-Math.abs(contact.side)))
   }
  }
- if(b.car)return driveStep(b,step,accel,steer,braking,hit,occupied,struck)
+ if(b.car)return driveStep(b,step,accel,steer,braking,hit,rolling,struck)
  const old=b.speed
  const oppose=old*accel<0
  const power=braking?10:oppose?7:Math.abs(accel)>.06?0:1.75+Math.abs(old)*.14
@@ -365,7 +420,7 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  // The bicycle model advances its rear axle. Return to the mesh centre for collisions.
  const p={x:b.x+ds*sin(mid)+.5*b.wheelbase*(sin(b.yaw+da)-sin(b.yaw)),
  z:b.z+ds*cos(mid)+.5*b.wheelbase*(cos(b.yaw+da)-cos(b.yaw)),yaw:b.yaw+da}
- if(!valid(p,b)){b.speed=0;struck(p,v);return Math.abs(v)}
+ if(!valid(p,b,false,rolling)){b.speed=0;struck(p,v);return Math.abs(v)}
  Object.assign(b,p);b.roll+=ds/b.radius
  }
 
@@ -375,46 +430,53 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  follow+=angle(b.yaw-follow)*(1-Math.exp(-dt*9))
  let fov
  if(passengerView){
- const from=b.truck?V(b.seat[0]+.06,b.eyes[1],b.seat[2]+.21):
+ const from=b.mpv?V(-.14,b.eyes[1]+.064,.265):b.truck?V(b.seat[0]+.06,b.eyes[1],b.seat[2]+.21):
  b.bus?V(0,b.sill+1.82,b.doorZ-.29):
  b.car?V(0,1.61,1.47):V(1.6,1.42,1.5)
- const to=b.truck?V(-b.seat[0],b.eyes[1]-.145,b.seat[2]):
+ const to=b.mpv?V(-b.seat[0],b.eyes[1]-.082,b.seat[2]):b.truck?V(-b.seat[0],b.eyes[1]-.145,b.seat[2]):
  b.bus?V(0,from.y-.3,-1.9):b.car?V(0,1.34,-.65):V(0,1.13,-.25)
  camera.position.copy(from.applyQuaternion(b.node.quaternion).add(b.node.position))
  camera.lookAt(to.applyQuaternion(b.node.quaternion).add(b.node.position))
  camera.rotateY(freeYaw);camera.rotateX(-tilt)
  fov=mobile?97:77
- }else if(b.car)fov=carCamera(b,camera,{progress,pov,follow,freeYaw,tilt,zoom,hit,reduce:reduce.matches})
+ }else if(b.car)fov=carCamera(b,camera,{progress,pov,follow,freeYaw,tilt,zoom,sight,eaves,reduce:still(),dt})
  else if(pov){
  const [,,seatZ]=b.seat
  const eyes=V(0,b.seat[1]+.787,seatZ+.056)
- if(!reduce.matches)eyes.y+=.004*Math.min(1,speed*.15)*sin(b.roll*1.8)
+ if(!still())eyes.y+=.004*Math.min(1,speed*.15)*sin(b.roll*1.8)
  camera.position.copy(eyes.applyQuaternion(b.node.quaternion).add(b.node.position))
  const pitch=(b.kind==='vespa'?.425:.37)+tilt-b.grade
  camera.rotation.set(-pitch,b.yaw+PI+freeYaw,-b.lean*.38,'YXZ')
- fov=(mobile?92:79)+speed*.42
+ fov=(mobile?92:79)+(still()?0:speed*.42)
  }else{
  const orbit=reduce.matches?0:side*1.03*(1-smoothstep(progress,.3,1))
  const a=follow+PI+freeYaw-orbit
  const d=zoom+(mobile?.55:0)-.84*(1-progress)
- const elevation=clamp(.217+tilt-.65*b.grade,.055,.92)
+ const base=clamp(.217+tilt-.65*b.grade,.055,.92)
  const target=b.node.position.clone().add(V(0,1.02,0))
- let radius=d
- for(let t=.45;t<d;t+=.16){
- const x=b.x+t*sin(a)*cos(elevation),z=b.z+t*cos(a)*cos(elevation)
- if(hit(x,z)||floor(x,z)>target.y+t*sin(elevation)-.25){radius=Math.max(.65,t-.18);break}
+ const reach=(lift,swing)=>{
+  const e=Math.min(1.35,base+lift)
+  for(let t=.45;t<d;t+=.16){
+   const x=b.x+t*sin(a+swing)*cos(e),z=b.z+t*cos(a+swing)*cos(e),y=target.y+t*sin(e),ground=floor(x,z)
+   if(sight(x,z)||ground>y-.25||y>ground+2.5&&eaves(x,z))return Math.max(.65,t-.18)
+  }
+  return d
  }
- camera.position.copy(target).addScaledVector(V(sin(a)*cos(elevation),sin(elevation),cos(a)*cos(elevation)),radius)
+ const radius=overlook(b,reach,Math.min(d,2.9),dt),elevation=Math.min(1.35,base+b.climb),round=a+b.swing
+ // Too close to show the rider without looking into the backpack.
+ if(radius<1.05)actor.pivot.visible=false
+ camera.position.copy(target).addScaledVector(V(sin(round)*cos(elevation),sin(elevation),cos(round)*cos(elevation)),radius)
  camera.position.y+=.37
  camera.lookAt(target)
  camera.rotateZ(-b.lean*.14)
- fov=(mobile?70:55)+speed*.54
+ fov=(mobile?70:55)+(still()?0:speed*.54)
  }
  if(camBlend<1){
  camBlend=Math.min(1,camBlend+dt*2.65)
  const f=smoothstep(camBlend,0,1)
  camera.position.lerp(camFrom,1-f);camera.quaternion.slerp(rotFrom,1-f);fov=lerp(fovFrom,fov,f)
  }
+ if(!pov&&!passengerView)fov+=settings.pandang
  if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix()}
  }
  function frame(dt,camera,keys,joyX,joyY,dragging){
@@ -511,7 +573,7 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  if(b.car){rig.drive(b,progress,pov||passengerView);b.mirror.show(pov&&!passengerView)}
  else rig.pose(b,progress,side,b.steer,b.lean,pov&&!passengerView,b.speed)
  cameraRig(b,camera,dt,dragging)
- if(!reduce.matches&&impact>.01){
+ if(!still()&&impact>.01){
   impact*=Math.exp(-dt*10)
   camera.translateZ(-.115*impact);camera.rotateX(-.028*impact)
  }
@@ -550,6 +612,33 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  if(active?.car&&pov&&!passengerView)active.mirror.draw(renderer,t)
  }
  return {fleet,drawMirror,lookInside,walkingCamera,mount,nearby,end,frame,dismount,switchCamera,stopInput,notice,
+ get bike(){return active&&!active.car?active:null},
+ get vehicle(){return active?.kind},
+ get vehicleBody(){return active},
+ choosePassenger,
+ dropPassenger(){
+  if(!active?.pillion)return
+  active.pillion=false
+  for(const r of active.riders){r.onBoard=false;remember(r,'ride','Tiba di kawasan ziarah')}
+  active.people.update(elapsed,progress)
+  el('rideStatus').textContent=vehicleName(active)
+ },
+ parking(){
+  return [...bikes,...cars.filter(b=>b.mpv)].filter(b=>!b.street).map(({x,z,yaw,kind})=>({x,z,yaw,kind}))
+ },
+ async restoreParking(list){
+  await ready
+  const drawn=list.some(p=>Object.hasOwn(motorcycles,p.kind))&&await painted.then(()=>true,()=>false)
+  for(const p of list){
+   if(Object.hasOwn(mpvs,p.kind)){
+    const car=await loadCar(p.kind)
+    if(car&&car!==active)park(car,{x:p.x,z:p.z,yaw:p.yaw})
+   }else if(Object.hasOwn(names,p.kind)&&(drawn||!Object.hasOwn(motorcycles,p.kind))){
+    const b=ownBike(p.kind)
+    if(b&&b!==active&&valid(p,b))placeBike(b,p)
+   }
+  }
+ },
  quickMotor(camera,heading){
   const bike=nearby()
   return bike&&!bike.car?mount(bike.kind,heading,camera,true):mount('beat',heading,camera)
@@ -561,7 +650,7 @@ export function scooters({camera:worldCamera,actor,position,hit,clear,onFoot,sha
  blocksView:p=>cars.some(b=>contains(b,p,.08)),
  parked:()=>[...cars,...bikes].filter(b=>b!==active&&!b.traffic).map(b=>({
   ...(b.car?doorPoint(b):offset(b,.84*(sideFor(b,b,1)||1),0)),title:vehicleName(b),
-  short:b.bus?'Bus':b.truck?'Truk':b.car?'L300':b.kind==='beat'?'BeAT':'Vespa',
+  short:b.bus?'Bus':b.truck?'Truk':b.mpv?mpvs[b.kind].split(' ').at(-1):motorcycles[b.kind]?.split(' ')[1]||(b.car?'L300':b.kind==='beat'?'BeAT':'Vespa'),
   group:3,symbol:b.car?'Bus':'Motor',parking:true
  })),
  orbit(dx,dy){freeYaw=clamp(freeYaw-dx*.0055,pov?-1.28:-PI,pov?1.28:PI);tilt=clamp(tilt+dy*.004,pov?-.68:-.24,.65)},

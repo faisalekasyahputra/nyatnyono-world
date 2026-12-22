@@ -1,12 +1,17 @@
+import {buildHouses,layout,rooms,stairs} from './rumah.js'
+import {lots,built,lotIndex,inside} from './tapak.js'
+import {shape,groundAt,ground,footing,left,top,right,bottom} from './medan.js'
 import {archHeight} from './tangga.js'
 import {fieldDetails,observedPaving} from './field.js'
-import {martGrade,createMart} from './mart.js'
-import {T,scene,land,V,C,Patch,mesh,stone,blob,pole,box,texture,rand,pick,cos,sin,min,max,abs,animate} from './kit.js'
-import {tar,soil,clay,ziarah,compound,pilgrim,scooter,label} from './ziarah.js'
+import {martGrade,martHold,createMart} from './mart.js'
+import {T,scene,land,mesh,stone,blob,pole,texture,rand,pick,cos,sin,min,max,abs,animate} from './kit.js'
+import {tar,soil,rock,ziarah,pilgrim,scooter,label} from './ziarah.js'
 import {approach,gatePoint,stairBase,stairRise,stepsAt} from './lintasan.js'
 import {buildCoast,coastShader,edgeDistance,forestWidth} from './coast.js'
 import raw from './map.json'
 import {buildings,widths as streets,coversRoad} from './roadside.js'
+import {nearestRoad} from './tapak.js'
+import {streams} from './air.js'
 export const data={...raw,buildings}
 const {heights,size,dx,offsetX,offsetZ,ways,areas}=data
 const X0=offsetX-dx*(size-1)/2,Z0=offsetZ-dx*(size-1)/2
@@ -26,8 +31,11 @@ function lotEdge(x,z){
 }
 // Local landings blend into the sampled DEM at the approaches.
 const springFrame=(x,z)=>[(x+249)*Math.cos(1.94)-(z+144)*Math.sin(1.94),(x+249)*Math.sin(1.94)+(z+144)*Math.cos(1.94)]
+let hold=0
+const held=k=>{if(k>hold)hold=k;return k}
 function grade(x,z,y){
- const blend=(r,v)=>{y+=(v-y)*(1-T.MathUtils.smoothstep(r,0,10))}
+ hold=0
+ const blend=(r,v)=>{y+=(v-y)*held(1-T.MathUtils.smoothstep(r,0,10))}
  if(x>95&&x<235&&z> -342&&z< -203){
  blend(lotEdge(x,z),-46.5)
  // Small paved forecourt on the uphill side, away from the service lane.
@@ -39,7 +47,7 @@ function grade(x,z,y){
  if(x>163&&x<207&&z>-170&&z< -125){
  const u=x-185,v=z+153
  const edge=max(abs(u)-11,-v-6,v-11+.36*u)
- y+=(-33.31-y)*(1-T.MathUtils.smoothstep(edge,0,5))
+ y+=(-33.31-y)*held(1-T.MathUtils.smoothstep(edge,0,5))
  }
  // Continuous street grade across the junction. Keep the porch level and the
  // pavement below its sill up to the west gate. Rise more quickly past it.
@@ -49,12 +57,12 @@ function grade(x,z,y){
  const lane=max(0,z+128)*.066*T.MathUtils.smoothstep(x,176,181)
  const grade=-32.686+rise+lane
  const edge=max(160-x,x-194,-137-z,z+120)
- y+=(grade-y)*(1-T.MathUtils.smoothstep(edge,0,10))
+ y+=(grade-y)*held(1-T.MathUtils.smoothstep(edge,0,10))
  // Small level shoulder below the orange tiles of the musala.
  const along=(x-173.4)*cos(1.18)-(z+115.81)*sin(1.18)
  const depth=(x-173.4)*sin(1.18)+(z+115.81)*cos(1.18)
  const apron=max(abs(along)-5.42,abs(depth-1.28)-1.58)
- y+=(-31.914-y)*(1-T.MathUtils.smoothstep(apron,0,2.15))
+ y+=(-31.914-y)*held(1-T.MathUtils.smoothstep(apron,0,2.15))
  // Bench below the shop, terrace, gate and motorbike.
  const buffer=max(168.58-x,x-178.79,-128.84-z,z+121.6)
  y-=max(0,y+32.19)*(1-T.MathUtils.smoothstep(buffer,0,1.9))
@@ -71,11 +79,27 @@ function grade(x,z,y){
  blend(max(abs(x+144)-14,abs(z+74)-13),21)
  if(x>-139&&x<-123&&z<=-32&&z>=-64){
  const edge=max((abs(x+131)-2)/5, (z+36)/4,(-z-60)/4)
- y+=(stairBase+stairRise*stepsAt(z)-y)*(1-T.MathUtils.smoothstep(edge,0,1))
+ y+=(stairBase+stairRise*stepsAt(z)-y)*held(1-T.MathUtils.smoothstep(edge,0,1))
  }
+ held(martHold(x,z))
  return martGrade(x,z,y)
 }
-export function elevation(x,z){return grade(x,z,sample(x,z))}
+// One height for everything: feet, wheels, houses, trees and the drawn mesh.
+let shaped=false
+function prepare(){
+ shaped=true
+ shape({post:ht,spacing:dx,originX:X0,originZ:Z0,size,plain:sample,
+  grade:(x,z,y)=>({y:grade(x,z,y),hold}),
+  zones:[[90,-346,240,-198],[148,-176,212,-98],[-306,-200,-8,-14],[985,-1123,1050,-1060]]})
+}
+export function elevation(x,z){
+ if(!shaped)prepare()
+ return groundAt(x,z)??sample(x,z)
+}
+export function foundation(p){
+ if(!shaped)prepare()
+ return footing(p)
+}
 function sample(x,z){
  const u=(x-X0)/dx,v=(z-Z0)/dx,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j
  if(i<0||j<0||i>=size-1||j>=size-1)return 0
@@ -83,8 +107,8 @@ function sample(x,z){
  const B=ht(i+1,j),D=ht(i,j+1)
  return a+b<1?ht(i,j)*(1-a-b)+B*a+D*b:ht(i+1,j+1)*(a+b-1)+B*(1-b)+D*(1-a)
 }
-const zone={residential:'#b5c184',meadow:'#b1cb58',orchard:'#739e3c',farmland:'#bad455',wood:'#417c46',forest:'#376941',scrub:'#709444',water:'#55bac5',parking:'#c2bca4',industrial:'#b3aa93',recreation_ground:'#8ebf60',aquaculture:'#69b6ab',cemetery:'#92b888'}
-const widths={...streets,stream:4.6}
+const zone={residential:'#93a861',meadow:'#94b150',orchard:'#6f9340',farmland:'#a3bd4c',wood:'#4c7640',forest:'#406a3b',scrub:'#6c8c43',water:'#4f97a0',parking:'#c2bca4',industrial:'#b3aa93',recreation_ground:'#84ad54',aquaculture:'#62a096',cemetery:'#86a874',farmyard:'#a49a68',village_green:'#86ad55'}
+const widths={...streets,stream:4.6,river:6.8}
 const paths=ways.map(([id,type,pts])=>({id,type,pts,path:line(pts),w:widths[type]||3}))
 // Paved forecourts and the pedestrian approach are visual additions.
 paths.push({type:'plaza',w:5.52,path:line([[177,-130.23],[182.62,-130.44],[181.81,-124.14]])},{type:'plaza',w:10.84,path:line([[180,-143.6],[184,-145.1],[191,-147.61]])},{type:'plaza',w:4.25,path:line(approach)},{type:'plaza',w:10.4,path:line([[-249,-144],[-218,-156],[-211.5,-159.5]])},
@@ -108,11 +132,11 @@ export function updateStreets(x,z,d){
  c.scale(6,6);c.translate(128-x,128-z)
  c.lineCap=c.lineJoin='round'
  c.fillStyle='#797774';c.fill(busLot);c.fill(apron);c.fill(forecourt)
- for(const water of [true,false])for(const border of [true,false]){
+ for(const border of [true,false]){
  for(const {type,path,w} of paths){
- if(water!==(type==='stream'))continue
- c.lineWidth=w+(border?(water?3:1.9):0)
- c.strokeStyle=water?(border?'#477d54':'#518a8d'):border?'#a39a87':w<3?'#ecd5a8':w<5?'#817f78':'#777676';c.stroke(path)
+ if(type==='stream'||type==='river')continue
+ c.lineWidth=w+(border?1.9:0)
+ c.strokeStyle=border?'#a39a87':w<3?'#ecd5a8':w<5?'#817f78':'#777676';c.stroke(path)
  }
  }
  c.fillStyle='#8b8982';c.fill(forecourt)
@@ -136,108 +160,108 @@ export function updateStreets(x,z,d){
  fine.needsUpdate=true;focus.set(.5+x/span,.5-(z+400)/span)
 }
 export const warm={value:0}
-function surface(world){
+// Way from each front step to its street. Trees and props keep off all of them.
+export const approaches=lots.map(r=>{
+ const p=nearestRoad(r.step.x,r.step.z,30)
+ if(!p||p.d<.2)return null
+ const k=(p.s.half-.1)/p.d,end=[p.x+(r.step.x-p.x)*k,p.z+(r.step.z-p.z)*k]
+ return {r,gap:p.gap,line:[[r.x+r.nx*r.d/2,r.z+r.nz*r.d/2],[r.step.x,r.step.z],end]}
+}).filter(Boolean)
+// The short, clear ones are paved.
+export const walks=approaches.filter(({r,gap,line:[,a,b]})=>{
+ if(gap>17||(b[0]-a[0])*r.nx+(b[1]-a[1])*r.nz<-.4)return false
+ const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.6)
+ for(let i=1;i<n;i++){
+  const x=a[0]+(b[0]-a[0])*i/n,z=a[1]+(b[1]-a[1])*i/n
+  if(lotIndex.at(x,z,.5).some(o=>inside(o,x,z,.4)))return false
+ }
+ return true
+}).map(w=>w.line)
+const walkPath=line2=>{const path=new Path2D();for(const p of line2)p.forEach(([x,z],i)=>i?path.lineTo(x,z):path.moveTo(x,z));return path}
+const yard=(r,m)=>{
+ const ux=r.nz,uz=-r.nx,a=r.w/2+m,b=r.d/2+m
+ return [[-a,b+m*.5],[a,b+m*.5],[a,-b],[-a,-b]].map(([s,t])=>[r.x+ux*s+r.nx*t,r.z+uz*s+r.nz*t])
+}
+let sheet
+// Extra painting on the ground sheet, in village metres, before first use.
+export function ground2d(draw){
+ const c=sheet.image.getContext('2d')
+ c.save();c.setTransform(1,0,0,1,0,0);c.scale(4096/span,4096/span);c.translate(span/2,span/2+400)
+ draw(c);c.restore();sheet.needsUpdate=true
+}
+function paint(){
  const res=4096
- const map=texture(res,res,(c,w)=>{
+ return texture(res,res,(c,w)=>{
  c.scale(w/span,w/span);c.translate(span/2,span/2+400)
- c.fillStyle='#8fb851';c.fillRect(-2000,-2400,4000,4000)
- const mask=document.createElement('canvas');mask.width=mask.height=1824
- const m=mask.getContext('2d',{willReadFrequently:true})
- m.scale(.5,.5);m.translate(span/2,span/2+400)
- c.lineCap=m.lineCap=c.lineJoin=m.lineJoin='round'
+ c.fillStyle='#86aa4e';c.fillRect(-2000,-2400,4000,4000)
+ c.lineCap=c.lineJoin='round'
  for(const [,type,p] of areas){
- const path=line(p);c.fillStyle=zone[type]||'#88b64c';c.fill(path)
- m.fillStyle=({residential:'#440000',orchard:'#aa0000',wood:'#ff0000',forest:'#ff0000',scrub:'#990000'})[type]||'#000';m.fill(path)
+ const path=line(p);c.fillStyle=zone[type]||'#83ab4b';c.fill(path)
+ // Feather the hard edge between two kinds of land.
+ c.strokeStyle=c.fillStyle;c.globalAlpha=.35;c.lineWidth=7;c.stroke(path);c.globalAlpha=1
  if(['farmland','orchard','meadow'].includes(type)){
- const angles=rand(-1,1),k=type==='orchard'?6:3
- c.save();c.clip(path);c.rotate(angles);c.fillStyle='#456b2333'
+ const angles=rand(-1,1),k=type==='orchard'?8.5:3
+ c.save();c.clip(path);c.rotate(angles);c.fillStyle=type==='farmland'?'#4f762f55':'#456b2326'
  const xs=p.map(([x,z])=>cos(angles)*x+sin(angles)*z),zs=p.map(([x,z])=>cos(angles)*z-sin(angles)*x)
  for(let z=min(...zs);z<max(...zs);z+=k)c.fillRect(min(...xs),z,max(...xs)-min(...xs),k*.28)
  c.restore()
  }
  }
- for(let j=0;j<18000;j++){
- const x=rand(-1700,1700),z=rand(-1800,950)
- c.fillStyle=pick(['#43733d10','#5570400e','#fae62811'])
- c.beginPath();c.ellipse(x,z,rand(6,29),rand(4,19),x,0,6.29);c.fill()
+ for(let j=0;j<21000;j++){
+ const x=rand(-1700,1700),z=rand(-1950,900)
+ c.fillStyle=pick(['#33602f16','#5a6f2f14','#d8d86414','#6f5a3410','#2f5a2c12'])
+ c.beginPath();c.ellipse(x,z,rand(4,27),rand(3,17),x,0,6.29);c.fill()
  }
- for(const [,p] of buildings){
- const path=line(p)
- m.lineWidth=6;m.fillStyle=m.strokeStyle='#000';m.fill(path);m.stroke(path)
- for(const [size,col] of [[6,'#3546262a'],[3,'#33270f44']]){
- c.lineWidth=size;c.strokeStyle=col;c.stroke(path)
+ // Swept yards: packed earth around the walls, fading into the grass.
+ for(const [m,col] of [[3.1,'#a89a6430'],[2.1,'#ab9a6a55'],[1.2,'#b3a27a8c']]){
+ c.fillStyle=col
+ for(const r of [...lots,...built])c.fill(line(yard(r,m)))
  }
+ for(const [width,col] of [[3.2,'#2f36241f'],[1.5,'#2d281d3d']]){
+ c.lineWidth=width;c.strokeStyle=col
+ for(const r of [...lots,...built]){const path=line(r.q);path.closePath();c.stroke(path)}
  }
+ c.lineWidth=1.5;c.strokeStyle='#a8a391';c.stroke(walkPath(walks))
  for(const water of [true,false])for(const pass of [0,1]){
  for(const {type,path,w} of paths){
- if(water!==(type==='stream'))continue
- if(pass===0){m.lineWidth=w+6;m.strokeStyle='#000';m.stroke(path)}
+ if(water!==(type==='stream'||type==='river'))continue
  c.lineWidth=pass?w:w+(water?3:1.9)
- c.strokeStyle=water?(pass?'#518a8d':'#477d54'):pass?(w<3?'#ecd5a8':w<5?'#817f78':'#777676'):'#a39a87';c.stroke(path)
+ // Beds are damp earth. The water itself is a mesh of its own, see air.js.
+ c.strokeStyle=water?(pass?'#6a7152':'#6f7c4c'):pass?(w<3?'#dcc79a':w<5?'#817f78':'#777676'):'#a39a87';c.stroke(path)
  }
  }
  c.fillStyle='#7f7d78';c.fill(busLot);c.fill(apron);c.fill(forecourt)
- const pixels=m.getImageData(0,0,1824,1824).data
- for(let j=0;j<85000;j++){
- const x=rand(-1620,1620),z=rand(-2025,835),i=Math.floor((x+1824)/2),k=Math.floor((z+2224)/2)
- const p=(k*1824+i)*4,dist=Math.hypot(x,z+120)
- const weight=pixels[p+3]?pixels[p]/255:.15
- if(rand()>weight*(dist<650?1:.52))continue
- if(x>157&&x<199&&z> -163&&z< -107)continue
- if(Math.hypot(x-gatePoint[0],z-gatePoint[1])<43)continue
- if(x> -126&&x< -14&&z< -42&&z> -122||Math.hypot(x+144,z+74)<23||Math.hypot(x+241,z+147)<39)continue
- const r=rand(2.1,5.4),y=elevation(x,z)
- const color=pick([0x32683f,0x265b38,0x4b782f,0x587a32,0x436831,0x819143,0x406d39])
- if(world&&edgeDistance(x,z)>0)continue
- if(lotEdge(x,z)<r||apronContains(x,z,r)||coversRoad(x,z,r))continue
- c.fillStyle='#233f2477';c.beginPath();c.ellipse(x+r*.28,z,r*1.16,r,.1,0,6.29);c.fill()
- world?.trunk(x,z,dist<550?r*.13:r*.69)
- stone(land,color,x,y+r*.97,z,r,r*1.32,r)
- if(dist<550){
- blob(land,color,x+r*.51,y+r*1.57,z,r*.71,r*.89,r*.77)
- pole(land,0x835331,x,y+r*.49,z,r*.13,r*1.52)
- }
- }
  })
- map.anisotropy=8
+}
+// Survey triangles outside the detailed village, for the wide map only.
+function horizon(material){
  const pos=[],uv=[],idx=[]
  for(let j=0;j<size;j++)for(let i=0;i<size;i++){
  const x=X0+i*dx,z=Z0+j*dx,n=j*size+i
- pos.push(x,ht(i,j),z);uv.push(.5+x/span,.5-(z+400)/span)
- if(world&&edgeDistance(x,z)>forestWidth+dx*1.42)continue
- if(i&&j&&!(x>990&&x<=1050&&z> -1130&&z<= -1070)&&!(x>90&&x<=240&&z> -350&&z<= -200)&&!(x>150&&x<=210&&z> -200&&z<= -80)&&!(x> -330&&x<=30&&z> -230&&z<=10))idx.push(n-size-1,n-1,n-size,n-1,n,n-size)
- }
- for(let z=-1130;z<=-1070;z++)for(let x=990;x<=1050;x++){
- const n=pos.length/3
- pos.push(x,elevation(x,z),z);uv.push(.5+x/span,.5-(z+400)/span)
- if(z> -1130&&x>990)idx.push(n-62,n-1,n-61,n-1,n,n-61)
- }
- for(let z=-350;z<=-200;z+=2)for(let x=90;x<=240;x+=2){
- const n=pos.length/3
- pos.push(x,elevation(x,z),z);uv.push(.5+x/span,.5-(z+400)/span)
- if(z> -350&&x>90)idx.push(n-77,n-1,n-76,n-1,n,n-76)
- }
- for(let z=-200;z<=-80;z++)for(let x=150;x<=210;x++){
- const n=pos.length/3
- pos.push(x,elevation(x,z),z);uv.push(.5+x/span,.5-(z+400)/span)
- if(z> -200&&x>150)idx.push(n-62,n-1,n-61,n-1,n,n-61)
- }
- for(let z=-230;z<=10;z+=2)for(let x=-330;x<=30;x+=2){
- const n=pos.length/3
- pos.push(x,elevation(x,z),z);uv.push(.5+x/span,.5-(z+400)/span)
- if(z> -230&&x> -330)idx.push(n-182,n-1,n-181,n-1,n,n-181)
+ pos.push(x,ht(i,j),z)
+ if(i&&j&&!(x>left&&x<=right&&z>top&&z<=bottom))idx.push(n-size-1,n-1,n-size,n-1,n,n-size)
  }
  const geo=new T.BufferGeometry()
- geo.setIndex(idx);geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
+ geo.setIndex(idx);geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.computeVertexNormals()
+ const m=mesh(scene,geo,material);m.castShadow=false;m.name='Medan sekitar'
+}
+function surface(world){
+ const map=sheet=paint()
+ map.anisotropy=8
  map.wrapS=map.wrapT=T.ClampToEdgeWrapping
  const mat=new T.MeshLambertMaterial({map})
+ mat.name='Tanah Nyatnyono'
  mat.onBeforeCompile=s=>{
- s.uniforms.tar={value:tar.map};s.uniforms.soil={value:soil.map}
+ s.uniforms.tar={value:tar.map};s.uniforms.soil={value:soil.map};s.uniforms.talud={value:rock.map}
  s.uniforms.localTex={value:fine};s.uniforms.focus={value:focus}
- s.fragmentShader='uniform sampler2D tar,soil;uniform vec2 focus;uniform sampler2D localTex;\n'+s.fragmentShader
+ // The ground sheet is projected from above, so the mesh needs no UVs.
+ s.vertexShader='varying vec3 land;varying float steep;\n'+s.vertexShader.replace('#include <uv_vertex>',`
+ vMapUv=vec2(.5+position.x/${span}.,.5-(position.z+400.)/${span}.);`)
+ .replace('#include <begin_vertex>','#include <begin_vertex>\n land=position;steep=1.-normal.y;')
+ s.fragmentShader='uniform sampler2D tar,soil,talud;uniform vec2 focus;uniform sampler2D localTex;varying vec3 land;varying float steep;\n'+s.fragmentShader
  s.fragmentShader=(world?coastShader:'')+s.fragmentShader.replace('#include <map_fragment>',`
  ${world?`
- vec2 localPos=(vMapUv-.5)*vec2(${span}.,-${span}.)-vec2(0.,400.);
+ vec2 localPos=land.xz;
  float outwards=margin(localPos);
  if(outwards>${forestWidth}.)discard;
  `:`
@@ -247,9 +271,18 @@ function surface(world){
  vec2 uv2=(vMapUv-focus)*14.25;
  vec4 ink=texture2D(localTex,uv2+.5);
  float fade=1.-smoothstep(.39,.49,max(abs(uv2.x),abs(uv2.y)));
- vec3 road=ink.rgb*(.32+7.2*texture2D(tar,vMapUv*565.).rgb);
+ // Two turned layers of tarmac, mixed in broad patches: no repeating crack.
+ vec2 lay=vMapUv*565.;
+ float mend=smoothstep(.36,.64,.5+.27*sin(land.x*.137+1.9*sin(land.z*.061))+.27*sin(land.z*.119+1.7*sin(land.x*.073)));
+ vec3 grit=mix(texture2D(tar,lay).rgb,texture2D(tar,mat2(.79,.61,-.61,.79)*lay*.73+.37).rgb,mend);
+ vec3 road=ink.rgb*(.32+7.2*grit);
  vec3 base=texture2D(map,vMapUv).rgb;
- base*=mix(vec3(1.),.52+texture2D(soil,vMapUv*480.).rrr*3.,.64);
+ float blade=texture2D(soil,vMapUv*480.).r,broad=texture2D(soil,vMapUv*61.).g;
+ base*=mix(1.,.5+blade*3.1,.7)*mix(1.,.62+broad*2.4,.42);
+ // Cut banks show stone lining. Steeper means more stone, less grass.
+ float bank=smoothstep(.13,.3,steep+(blade-.16)*.5);
+ vec3 wall=texture2D(talud,vec2(land.x+land.z,land.y*1.25)*.31).rgb*vec3(1.45,1.32,1.08);
+ base=mix(base,mix(wall,base,.28),bank*.86);
  vec3 ground=mix(base,road,ink.a*fade);
  ${world?`
  vec3 cover=mix(vec3(.073,.157,.043),vec3(.41,.32,.14),smoothstep(90.,99.,outwards));
@@ -259,83 +292,63 @@ function surface(world){
  diffuseColor.rgb*=mix(ground,cover,smoothstep(0.,7.,outwards));
  `:`diffuseColor.rgb*=mix(ground,vec3(.058,.203,.098),t);`}`)
  }
- mat.customProgramCacheKey=()=>world?'village-coast':'village-map'
- const t=mesh(scene,geo,mat);t.castShadow=false
- return t
+ mat.customProgramCacheKey=()=>world?'desa-pesisir':'desa-peta'
+ const terrain=ground(scene,mat,world?{keep:(x,z,r)=>edgeDistance(x,z)<=forestWidth+r}:{})
+ if(!world)horizon(mat)
+ animate.push((t,camera)=>terrain.update(camera))
+ return terrain
 }
-const wallArt=texture(256,128,(c,w,h)=>{
- c.fillStyle='#fff';c.fillRect(0,0,w,h)
- c.fillStyle='#999187';c.fillRect(0,112,w,16)
- c.fillStyle='#85624c';c.fillRect(27,36,56,61);c.fillRect(152,35,50,93)
- c.fillStyle='#375160';c.fillRect(31,41,48,52)
- c.fillStyle='#f4dec0';c.fillRect(52,41,5,52);c.fillRect(29,56,52,4)
- const fade=c.createLinearGradient(0,0,0,80);fade.addColorStop(0,'#301e19a6');fade.addColorStop(1,'#29132100');c.fillStyle=fade;c.fillRect(0,0,w,80)
-})
-const roofArt=texture(128,128,c=>{
- c.fillStyle='#fff';c.fillRect(0,0,128,128)
- for(let i=0;i<16;i++){c.fillStyle='#662c182e';c.fillRect(i*8,0,2,128);c.fillStyle='#502e1824';c.fillRect(0,i*8,128,1)}
-})
-const facade=new T.MeshLambertMaterial({side:T.DoubleSide,map:wallArt,vertexColors:true})
-facade.onBeforeCompile=s=>{
- s.uniforms.warm=warm
- s.fragmentShader='uniform float warm;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`
- vec2 w=fract(vMapUv);
- if(w.x>.12 && w.x<.325 && w.y>.271 && w.y<.68) totalEmissiveRadiance += warm*vec3(1.,.56,.105);
- `)
-}
-const tile=new T.MeshLambertMaterial({side:T.DoubleSide,map:roofArt,vertexColors:true})
-const terracotta=[0xa6543c,0xad6947,0x8d5341,0x955641,0xb06845,0x734435,0x943e26,0x995337,0x86563d,0x797f82]
-tile.onBeforeCompile=s=>{
- s.uniforms.tiles={value:clay}
- s.fragmentShader='uniform sampler2D tiles;\n'+s.fragmentShader.replace('#include <map_fragment>',`
- float shade=texture2D(tiles,vMapUv).r;
- diffuseColor.rgb*=.53+shade*4.3;`)
-}
-function blocks(world){
- const cells=new Map()
- for(const [id,p] of buildings){
- if([1396579682,1396579655,1396589308,1396589281,1396589280].includes(id))continue
- if([535722211,1085741481,1411612518,1411612521,1411612524,1396579653].includes(id))continue
- if(id===1411615081||id===1396579624||id===1396579637)continue
- if(compound(id,p,elevation))continue
- if(p.length<3||[1396579728,1396579666,1396579665,1396579722,1396579660,1396579661,1396579662].includes(id))continue
- const [cx,cz]=p[0],key=Math.floor(cx/370)+','+Math.floor(cz/370)
- const base=p.map(([x,z])=>elevation(x,z))
- const low=min(...base)-.55,H=max(...base)+rand(3.25,4.45)+(id%7===0?2.81:0)
- const color=pick([0xffe8b6,0xf2c694,0xffeed1,0xd7f0cc,0xd2e6e3,0xffdda0])
- const roof=pick(terracotta)
- if(world&&edgeDistance(cx,cz)>0)continue
- world?.polygon(p)
- if(!cells.has(key))cells.set(key,[new Patch(),new Patch()])
- const [walls,roofs]=cells.get(key)
- let u=1,v=0,length=0
- for(let i=0;i<p.length;i++){
- const [x,z]=p[i],[X,Z]=p[(i+1)%p.length],l=Math.hypot(X-x,Z-z)
- walls.quad([x,low,z],[X,low,Z],[X,H,Z],[x,H,z],color,max(1,Math.round(l/6)),H-low>7?2:1)
- if(l>length){length=l;u=(X-x)/l;v=(Z-z)/l}
+// Verandas and front steps the player can walk on, in 12 m cells.
+const decks=new Map(),deckKey=(x,z)=>Math.floor(x/12)*100003+Math.floor(z/12)
+export function deckFloor(x,z,base){
+ const list=decks.get(deckKey(x,z))
+ if(list)for(const d of list){
+  const u=(x-d.x)*d.ux+(z-d.z)*d.uz,v=(x-d.x)*d.vx+(z-d.z)*d.vz
+  if(u>=d.l&&u<=d.r&&v>=d.a&&v<=d.b)return max(base,d.y)
  }
- const local=p.map(([x,z])=>[(x-cx)*u+(z-cz)*v,(z-cz)*u-(x-cx)*v])
- const xs=local.map(a=>a[0]),zs=local.map(a=>a[1]),a=min(...xs),b=max(...xs),c=min(...zs),d=max(...zs)
- const pt=(x,z,y)=>[cx+x*u-z*v,y,cz+x*v+z*u]
- const peak=H+min(4.6,(d-c)*.34,(b-a)*.34),mid=(c+d)/2
- if(p.length===4&&Math.abs(T.ShapeUtils.area(local.map(x=>new T.Vector2(...x))))>.935*(b-a)*(d-c)){
- const f=min((b-a)*.44,(d-c)*.43),A=pt(a-.36,c-.36,H),B=pt(b+.36,c-.36,H),D=pt(a-.36,d+.36,H),E=pt(b+.36,d+.36,H)
- const L=pt(a+f,mid,peak),R=pt(b-f,mid,peak)
- roofs.quad(B,A,L,R,roof,length/4,(d-c)/7,f/4);roofs.quad(D,E,R,L,roof,length/4,(d-c)/7,f/4)
- roofs.tri(A,D,L,roof);roofs.tri(E,B,R,roof)
- }else{
- const tris=T.ShapeUtils.triangulateShape(p.map(a=>new T.Vector2(...a)),[])
- const P=p.map(([x,z])=>[x,H,z])
- for(const [i,j,k] of tris)roofs.tri(P[i],P[j],P[k],roof)
- }
- }
- for(const [wall,roof] of cells.values()){wall.build(scene,facade);roof.build(scene,tile)}
+ return base
 }
-export function buildGeo(world){
- blocks(world)
- createMart(pilgrim,scooter,world)
- fieldDetails(elevation,label,world?.collect)
- const terrain=surface(world)
- if(world)buildCoast({T,scene,animate,elevation,coversRoad,polygon:world.polygon})
- ziarah(elevation,world?.collect);return terrain
+// Generated houses: one entry per rectangle of the site plan.
+function blocks({polygon,coast}){
+ const sites=[]
+ for(const r of lots){
+ if(coast&&edgeDistance(r.x,r.z)>-6)continue
+ const site={...layout(r),bottom:r.bottom,floor:r.floor},{q,w,d}=site
+ const ux=(q[1][0]-q[0][0])/w,uz=(q[1][1]-q[0][1])/w,vx=(q[3][0]-q[0][0])/d,vz=(q[3][1]-q[0][1])/d
+ const at=(x,z)=>[q[0][0]+ux*x+vx*z,q[0][1]+uz*x+vz*z]
+ const outline=([l,e,a,b])=>[at(l,a),at(e,a),at(e,b),at(l,b)]
+ site.plan=rooms(site)
+ for(const part of site.plan.solid)polygon(outline(part))
+ for(const part of site.plan.open)polygon(outline(part),true)
+ const drop=(u,v)=>{const [a,b]=at(u,v);return r.floor-elevation(a,b)}
+ const [sx,sz]=at(site.plan.door[0],0),street=nearestRoad(sx,sz,5)
+ site.rise=max(0,drop(site.plan.door[0],-.55))
+ site.stairs=stairs(site.plan,r.floor,w,street?street.gap-.08:5,drop)
+ const levels=[...site.plan.open.map(([l,e,a,b])=>({l,r:e,a,b,y:r.floor})),...site.stairs.map(k=>({...k}))]
+ for(const k of levels){
+  Object.assign(k,{x:q[0][0],z:q[0][1],ux,uz,vx,vz})
+  const xs=[],zs=[]
+  for(const [x,z] of [at(k.l,k.a),at(k.r,k.a),at(k.r,k.b),at(k.l,k.b)]){xs.push(x);zs.push(z)}
+  for(let i=Math.floor(min(...xs)/12);i<=Math.floor(max(...xs)/12);i++)for(let j=Math.floor(min(...zs)/12);j<=Math.floor(max(...zs)/12);j++){
+   const id=i*100003+j
+   if(!decks.has(id))decks.set(id,[])
+   decks.get(id).push(k)
+  }
+ }
+ sites.push(site)
+ }
+ return sites
+}
+export function buildGeo({polygon,collect,coast=false}){
+ if(!shaped)prepare()
+ const sites=blocks({polygon,coast})
+ createMart(pilgrim,scooter,coast)
+ fieldDetails(elevation,label,collect)
+ const terrain=surface(coast)
+ buildHouses(scene,sites,warm,animate,{stream:coast})
+ if(typeof QA!=='undefined'&&QA)window.housing={sites,terrain}
+ if(coast)buildCoast({T,scene,animate,elevation})
+ const flowing=streams({polygon,keep:(x,z)=>!coast||edgeDistance(x,z)<forestWidth-4})
+ if(typeof QA!=='undefined'&&QA)window.housing.streams=flowing
+ ziarah(elevation,{collect,world:coast});return terrain
 }

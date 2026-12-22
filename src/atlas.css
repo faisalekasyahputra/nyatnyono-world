@@ -2,6 +2,7 @@
 body[data-world] #dock{padding:6px;gap:5px}
 body[data-world] #dock button{min-width:0;padding:0 13px 0 8px;gap:7px;font-size:13px;height:41px}
 body[data-world] #dock :is(#mapKey,#camKey,#fullKey){width:42px;justify-content:center;padding:0}
+body[data-world] #dock [hidden]{display:none}
 #dock #mapKey{margin-left:5px;color:#ffe96a}
 #radar{cursor:pointer;border:4px solid #102e27;box-shadow:0 0 0 2px #e8eed4,0 6px 24px #00181280}
 #guidance{position:fixed;left:var(--gap);top:calc(var(--gap) + clamp(78px,7.2vw,106px));border-radius:13px;background:#071f1bee;box-shadow:0 3px 12px #04191355;padding:8px 14px 8px 8px;height:auto;text-align:left;gap:11px;max-width:310px}
@@ -144,4 +145,74 @@ body[data-world][data-ride=fall] :is(#keys,#rideHud,#pedals,#stick,#radar){displ
 body.drivingCar.ridePov #keys,body.drivingCar:is([data-ride=mount],[data-ride=exit]) :is(#rideHud,#pedals,#stick,#keys){display:none!important}
 @media(min-width:841px) and (min-height:511px){
  body.drivingCar:not(.ridePov) #rideHud{left:var(--gap);transform:none;bottom:calc(var(--gap) + 142px)}
+}
+
+/* A single watch opens the journal and local save controls. */
+#journey{position:fixed;z-index:2;top:calc(var(--gap) + 69px);right:var(--gap);gap:11px;border-radius:13px;height:40px;background:#0b2824ee;color:#fff8e2;font-size:12px;padding:0 15px;box-shadow:0 3px 10px #1114}
+#loading{z-index:10}
+#journey strong{font:18px Fraunces,serif;font-variant-numeric:tabular-nums;color:#ffe084}
+#journey span{padding-left:11px;border-left:1px solid #fffb}
+body.atHome :is(#travel,#guidance,#strideKeys,#mapKey,#camKey,#quickMotor,#rideChooser,#pillion,#leap,#run,#markHome,#viewCars,#greetNpc,#beacon,#credit,#dayPreview),body.arriving #journey{display:none!important}
+body.panorama #cta.mission:not([hidden]){display:block}
+body.atHome #action{font-weight:600;min-width:183px}
+body.atHome #prompt{color:#fff7dc}
+@media(max-width:780px),(max-height:530px){
+ #journey{top:67px;right:12px;font-size:11px;padding:0 11px;gap:7px;height:36px}
+ #journey strong{font-size:16px}
+ #journey span{padding-left:7px}
+}
+@media(max-width:750px) and (min-height:531px){
+ #journey{top:139px}
+ body.atHome #journey{top:139px}
+}
+@media(max-width:400px){
+ #journey span{max-width:94px;line-height:1.22}
+ #journey{height:41px}
+}
+@media(max-width:350px){
+ #journey span{display:none}
+}
+
+body.waking{background:#20140e}
+body.waking :is(#stick,#keys){display:none}
+body.waking #cta{bottom:clamp(24px,6.5vh,74px)}
+body.waking #action{min-width:166px}
+body.wakeShot :is(#prompt,#dock,#journey,header){display:none!important}
+body.wakeShot #cta{left:auto;right:var(--gap);bottom:var(--gap);transform:none;min-width:0}
+body.wakeShot #action{font-size:12px;height:36px;min-width:120px;padding:0 16px;color:#fff7dc;background:#13251ccb;border:1px solid #fff7dc88}
+
+/* Settings and pause screens */
+#panel #content .setTabs{display:flex;gap:5px;margin:14px 0 6px;padding:4px;background:#10382f;border-radius:12px;overflow-x:auto;scrollbar-width:none}
+#panel #content .setTabs button{flex:1 0 auto;height:36px;padding:0 11px;background:none;border:0;box-shadow:none;color:#cfe3d3;font-size:12px;border-radius:9px}
+#panel #content .setTabs [aria-selected=true]{background:linear-gradient(#ffea66,#ffd41a);color:#0b2c21}
+.setRow{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:50px;padding:7px 2px;border-bottom:1px solid #18433720;font-size:13px}
+.setRow>span{flex:1;min-width:0;line-height:1.35}
+.setRow em{display:block;font-style:normal;font-size:11px;color:#5a7468;margin-top:3px}
+.setPick{display:flex;gap:4px;padding:3px;border-radius:11px;background:#dfe8d3;flex:none}
+#panel #content .setPick button{height:33px;padding:0 11px;font-size:12px;background:none;color:#24493d;border:0;box-shadow:none}
+#panel #content .setPick [aria-pressed=true]{background:#155442;color:#fff8df;box-shadow:0 2px 5px #17352c40}
+#panel #content .setSwitch{position:relative;flex:none;width:92px;height:34px;padding:0 13px 0 38px;font-size:12px;text-align:left;justify-content:flex-start;background:#c8d3c0;color:#3c574b;border:0;border-radius:18px;box-shadow:none}
+#panel #content .setSwitch:before{content:'';position:absolute;left:5px;top:5px;width:24px;height:24px;border-radius:50%;background:#fffdf4;box-shadow:0 1px 4px #1235}
+#panel #content .setSwitch[aria-checked=true]{background:#155442;color:#fff8df;padding:0 38px 0 13px}
+#panel #content .setSwitch[aria-checked=true]:before{left:auto;right:5px;background:#ffdc3c}
+.setSlide{display:flex;align-items:center;gap:10px;flex:none;width:min(210px,50%)}
+.setSlide input{flex:1;min-width:0;margin:0;padding:0;border:0;background:none;accent-color:#155442;height:30px}
+.setSlide output{width:42px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+.setRows kbd{font:600 12px Jakarta;background:#10382f;color:#ffe68a;border-radius:7px;padding:6px 10px;box-shadow:0 2px 0 #071d15}
+#panel .setRows .choice{margin-top:12px}
+#panel .setRows .choice.danger{background:#f6ddd3;color:#8f2f1d}
+#panel .choice.main{background:linear-gradient(#ffea66,#ffd41a);font-weight:600}
+/* On a phone held sideways the pause menu fits without scrolling. */
+@media(max-height:480px){
+ #panel #content:has(>.choice.main){display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
+ #panel #content>.choice.main{grid-column:1/-1}
+}
+#fps{position:fixed;left:50%;top:6px;transform:translateX(-50%);font:600 12px Jakarta;font-variant-numeric:tabular-nums;color:#ffe98a;background:#0b2824d9;border-radius:8px;padding:4px 9px;pointer-events:none;z-index:9}
+#fps[hidden],body.quietKeys #keys{display:none}
+body.atHome #setKey{display:flex}
+@media(max-width:750px){
+ body[data-world] #setKey{display:none!important}
+ .setRow{gap:10px;font-size:12px}
+ #panel #content .setPick button{padding:0 8px;font-size:11px}
+ #panel #content .setTabs button{padding:0 7px;font-size:11px}
 }

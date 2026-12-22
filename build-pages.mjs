@@ -32,10 +32,17 @@ function font(name){
 const view=read('src/view.html')
 const fonts=view.split('<style>')[1].split('*{box-sizing')[0]
 const fraunces=font('fraunces'),jakarta=font('plus-jakarta-sans')
+// Every picture a page draws starts downloading with the page, not after its scripts have run.
+function pictures(file,seen=new Set()){
+ for(const {path} of metafile.outputs[file]?.imports||[])if(!seen.has(path)){seen.add(path);pictures(path,seen)}
+ return [...seen].filter(path=>path.endsWith('.jpg'))
+}
+const early=path=>'<link rel="preload" as="image" crossorigin href="/'+path.slice(out.length+1)+'">'
 function page(entry,template,extra=''){
  const file=Object.keys(metafile.outputs).find(key=>metafile.outputs[key].entryPoint==='src/'+entry+'.js')
  if(!file)throw Error('Missing entry '+entry)
  return routes(template)
+  .replace('</title>',()=>'</title>'+pictures(file).map(early).join(''))
   .replace('/*STYLE*/',()=>fonts+read('src/world.css')+read('src/atlas.css'))
   .replace('</style>',()=>extra+read('src/console.css')+'</style>')
   .replace('data:font/woff2;base64,FRAUNCES',fraunces)

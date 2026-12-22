@@ -16,7 +16,7 @@ const key=(id,label,symbol)=>'<button id="'+id+'" aria-label="'+label+'" title="
 export function atlas({position,clear,rides,hit,records,faceRoute}){
  const marks=waymarks()
  const dock=el('dock')
- dock.insertAdjacentHTML('beforeend',key('mapKey','Peta dan rute (M)','Peta Desa')+key('camKey','Ganti kamera (V)','camera')+key('fullKey','Layar penuh (F)','full'))
+ dock.insertAdjacentHTML('beforeend',key('mapKey','Peta dan rute (M)','Peta Desa')+key('camKey','Ganti kamera (V)','camera')+key('fullKey','Layar penuh (F)','full')+key('setKey','Jeda dan pengaturan (Esc)','gear'))
  document.body.insertAdjacentHTML('beforeend',`
  <button id="guidance" hidden title="Lihat rute"><i><b class="chev up"></b></i><span><strong></strong><small></small></span></button>
  <dialog id="atlas" aria-label="Peta dan rute">
@@ -134,6 +134,8 @@ export function atlas({position,clear,rides,hit,records,faceRoute}){
  radar.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();open()}}
  el('camKey').onclick=()=>el('camera').click()
  const full=el('fullKey')
+ // The Android app already fills the screen, and iPhones offer no such mode.
+ full.hidden=!(document.fullscreenEnabled||document.webkitFullscreenEnabled)
  function fullState(){
   const enabled=!!(document.fullscreenElement||document.webkitFullscreenElement)
   full.innerHTML=icon(enabled?'exit':'full');full.setAttribute('aria-pressed',enabled)
@@ -151,7 +153,7 @@ export function atlas({position,clear,rides,hit,records,faceRoute}){
  document.addEventListener('fullscreenchange',fullState);document.addEventListener('webkitfullscreenchange',fullState)
  window.addEventListener('keydown',e=>{
   if(e.altKey||e.metaKey||e.ctrlKey||e.repeat||e.target===input)return
-  if(e.code==='KeyM'){e.preventDefault();open()}
+  if(e.code==='KeyM'&&!document.body.classList.contains('atHome')){e.preventDefault();open()}
   if(e.code==='KeyF'&&!document.querySelector('dialog[open]')){e.preventDefault();full.click()}
  })
  function update(yaw){
@@ -184,5 +186,10 @@ export function atlas({position,clear,rides,hit,records,faceRoute}){
   }
   paint({canvas:radar,center:position,scale:rides.active?.92:1.58,position,yaw,points:[...rides.parked(),...main],trail,goal,records:records(),mini:true})
  }
- return {update,get open(){return modal.open}}
+ return {update,get open(){return modal.open},get goal(){return goal},
+  navigate(p){
+   if(!p)return finish()
+   goal=p;drive=rides.active;trail=route(position,p,{drive});update(heading)
+  }
+ }
 }

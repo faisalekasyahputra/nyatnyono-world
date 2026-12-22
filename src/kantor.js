@@ -1,4 +1,4 @@
-import {T,PI,rod,box,pole,group,mesh,blob,Patch,texture} from './kit.js'
+import {T,PI,rod,box,pole,group,mesh,blob,Patch,texture,lantern} from './kit.js'
 import {label,scooter,clay,wood} from './ziarah.js'
 const wall=0xefd28e,light=0xffedc5,rose=0xbb6860,trim=0x974c3c,metal=0x645752,frame=0x6e3621
 const glass=0x352f29
@@ -106,6 +106,7 @@ export function office(g){
  pole(g,0x77756c,4.16,2.82,9.619,.043,6.38)
  rod(g,metal,[4.16,5.995,9.619],[4.16,6.23,9.023],.043)
  box(g,darkGrey,4.16,6.24,8.91,.31,.073,.55)
+ lantern(g,4.16,6.17,8.86,{post:[4.16,0,9.619]})
  const mast=group(g,3.7,0,-4.56)
  for(let s of [-1,1])pole(mast,metal,.23*s,8.2,0,.022,16.4)
  for(let i=0;i<26;i++)rod(mast,metal,[(i%2-.5)*.46,i*.62,0],[(.5-i%2)*.46,(i+1)*.62,0],.012)

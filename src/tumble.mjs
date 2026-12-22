@@ -19,7 +19,7 @@ export function impulse(v,contact,deltaV){
  const angle=lateralSpeed>threshold?-side*(lateralSpeed>threshold*1.17?PI:PI/2):0
  return {spin,angle}
 }
-export function tumbleSystem(fleet,clear,align,sound,overlaps){
+export function tumbleSystem(fleet,clear,align,sound,blocks){
  const moving=new Set()
  function launch(v,c,dv){
   if(dv<1.2||v.exitLocked)return
@@ -42,7 +42,7 @@ export function tumbleSystem(fleet,clear,align,sound,overlaps){
    if(abs(a.spin)>.01){
     const yaw=v.yaw+a.spin*dt
     const p={x:v.x,z:v.z,yaw}
-    if(clear(v,p)&&!fleet.some(v,w=>overlaps(v,w,.045,p))){
+    if(clear(v,p)&&!fleet.some(v,w=>blocks(v,w,.045,p))){
      v.yaw=yaw
     }
     a.spin=sign(a.spin)*max(0,abs(a.spin)-dt*(v.car?1.9:3.1))

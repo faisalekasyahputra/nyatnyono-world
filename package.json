@@ -8,6 +8,8 @@
   },
   "scripts": {
     "build:pages": "node build-pages.mjs",
+    "build:apk": "node build-apk.mjs",
+    "build:pc": "node build-pc.mjs",
     "build": "node build.mjs && node build.mjs --art && node build-world.mjs",
     "start": "node server.mjs",
     "test": "node qa/check.mjs"

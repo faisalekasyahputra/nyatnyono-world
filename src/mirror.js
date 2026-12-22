@@ -10,7 +10,7 @@ export function rearView(b){
  const panel=group(b.model)
  const material=new T.MeshBasicMaterial({map:buffer.texture,side:T.DoubleSide})
  let glass
- if(b.bus||b.truck){
+ if(b.bus||b.truck||b.mpv){
   // The dash-mounted camera display keeps the driver's blind side visible.
   panel.position.set(b.seat[0]-.398,b.eyes[1]-.19,b.seat[2]+.489)
   panel.rotation.y=-.47

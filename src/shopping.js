@@ -14,7 +14,15 @@ function read(){
 }
 export function shopping(show,onSale){
  let wallet=read()
- return function open(shop=true){
+ open.balance=()=>wallet.money
+ open.change=amount=>{
+  if(!Number.isSafeInteger(amount)||wallet.money+amount<0)return false
+  wallet.money+=amount
+  try{localStorage.setItem(key,JSON.stringify(wallet))}catch{}
+  return true
+ }
+ return open
+ function open(shop=true){
   const box=show(shop?'SM Mart':'Tas bekal')
   const cart=goods.map(()=>0)
   box.innerHTML='<div class="funds"><span>Saldo permainan</span><strong></strong></div><p class="micro"></p><div class="merch"></div><div class="checkout" role="status"></div><button class="primary"></button>'

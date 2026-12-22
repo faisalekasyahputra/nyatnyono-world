@@ -1,6 +1,10 @@
 node_modules/
 /dist/
 /.wrangler/
+/*.apk
+/*.exe
+*.jks
+*.keystore
 .env
 .env.*
 !.env.example

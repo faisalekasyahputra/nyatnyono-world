@@ -1,17 +1,20 @@
-import {T,land,box,blob,pole,rod,group,Patch} from './kit.js'
+import {T,land,box,blob,pole,rod,group} from './kit.js'
 import {coversRoad,widths} from './roadside.js'
+import {lotIndex,distanceTo} from './tapak.js'
 import data from './map.json'
 import {checks} from './survey-data.json'
 
+// Most streets are nowhere near a photo. Their outline already says so.
+const outlines=data.ways.map(([,,path])=>[path.map(p=>p[0]),path.map(p=>p[1])].flatMap(v=>[Math.min(...v),Math.max(...v)]))
 // The camera can be on a neighbouring road. Associate a short treatment
 // with the closest segment only when both distance and bearing agree.
 function locate(q){
  const x=(q.lon-data.lon)*data.sx,z=(data.lat-q.lat)*data.sz
  let range=6,site
  const yaw=q.heading*Math.PI/180
- for(const [id,type,path] of data.ways){
-  const w=widths[type]
-  if(!w)continue
+ for(const [n,[id,type,path]] of data.ways.entries()){
+  const w=widths[type],[west,east,north,south]=outlines[n]
+  if(!w||x<west-range||x>east+range||z<north-range||z>south+range)continue
   for(let i=1;i<path.length;i++){
    const [a,b]=path[i-1],[c,d]=path[i],u=c-a,v=d-b,l=Math.hypot(u,v)
    if(!l)continue
@@ -68,25 +71,6 @@ export function observedPaving(c,x,z,paths){
 }
 
 const cream=0xf7ecd2,red=0xb4322f,iron=0x393d3b,wood=0x795337
-function bananas(g){
- for(let j=0;j<3;j++){
-  const h=[2.86,2.2,1.57][j],x=[0,.75,-.57][j]
-  const plant=group(g,x,0,-.22*j)
-  pole(plant,0x778748,0,h*.5-.14,0,.126,h+.31)
-  const leaves=new Patch()
-  for(let k=0;k<8;k++){
-   const a=k*2.4+j,r=h*.65
-   const pt=(i,w)=>{
-    const t=i/6,m=w*Math.sin(Math.PI*t)*.29
-    return [Math.cos(a)*t*r+Math.sin(a)*m,h+(1.75*t-2.1*t*t)*r-.09*Math.abs(w),Math.sin(a)*t*r-Math.cos(a)*m]
-   }
-   for(let i=0;i<6;i++)for(const s of [-1,1]){
-    leaves.quad(pt(i,0),pt(i+1,0),pt(i+1,s),pt(i,s),s<0?0x52803c:k%2?0x659938:0x89a23b)
-   }
-  }
-  leaves.build(plant)
- }
-}
 function laundry(g){
  for(const x of [-1.36,1.36])pole(g,iron,x,.84,0,.035,2.04)
  rod(g,cream,[-1.36,1.73,0],[1.36,1.73,0],.013)
@@ -117,14 +101,8 @@ export function fieldDetails(H,label,collect){
   if(!p)return
   const s=Math.sin(p.turn),c=Math.cos(p.turn),w=side*(p.w*.5+extra)
   const x=p.x+along*s+c*w,z=p.z+along*c-s*w
-  if(!coversRoad(x,z,.48))draw(at(x,z,p.turn-side*Math.PI/2))
- }
- // Local +X points left in the direction of travel.
- for(const [pano,side] of [['w4NCdqKP0xTk3Bh9OgL2xg',1],['yVh89lejOhHDM3qXmC8wdQ',1],['Iw5xjSqAmm4Po_xPvFhsug',1],
-  ['NATWQubrO0rh59510qsqCg',-1],['NATWQubrO0rh59510qsqCg',1],['_LLMBoR_PNtg_C4YWHL4aA',-1],
-  ['frYCZ_kfUNoOr96VwJ2Iog',-1],['tEC1Gvw0c4R8mX68UY72kg',1],['Y0d-qlzidGyyPNoaCqZ_SQ',1],
-  ['i24KSK43byfUyh7Fir1Maw',1],['d9Fv8G2MiJUwZEm4-1ksSg',-1],['xTBaxKmoAKz_TfhO7-qx-Q',-1],['orbzYwBR3Vit56m7lRVxNA',1],['8Qamdt4JmY69ULwSv2pFYA',-1]]){
-  roadside(pano,side,5,bananas,2.1)
+  // Skip a prop when its spot belongs to a road or to somebody's house.
+  if(!coversRoad(x,z,.48)&&!lotIndex.at(x,z,.9).some(r=>distanceTo(r,x,z)<.8))draw(at(x,z,p.turn-side*Math.PI/2))
  }
  // Sogo, Jl. Kalasan and the narrow alleys to the east.
  for(const [pano,side] of [['IhIbxiH24SVmaPszWHbXCg',-1],['_LLMBoR_PNtg_C4YWHL4aA',1],

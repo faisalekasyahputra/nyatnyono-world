@@ -1,4 +1,5 @@
 import {data} from './geo.js'
+import {roofs} from './tapak.js'
 import {validate,covered} from '../registry.mjs'
 import {inside} from './warga.js'
 const server=document.body.hasAttribute('data-server')
@@ -37,7 +38,7 @@ async function api(method='GET',input){
 }
 // Reuse the same projected metre coordinates for the minimap and the location picker.
 const shapes=[]
-for(const [id,t,p] of [...data.buildings.map(([id,p])=>[id,'roof',p]),...data.ways]){
+for(const [id,t,p] of [...roofs.map(([id,p])=>[id,'roof',p]),...data.ways]){
  const path=new Path2D()
  for(let i=0;i<p.length;i++)i?path.lineTo(...p[i]):path.moveTo(...p[i])
  const xx=p.map(v=>v[0]),zz=p.map(v=>v[1])

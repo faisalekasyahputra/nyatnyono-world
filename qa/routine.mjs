@@ -14,12 +14,16 @@ try{
  await page.goto('http://localhost/test#terminal')
  await page.waitForFunction(()=>window.residents?.size>=270&&residents.get('mart').day)
  const report=await page.evaluate(()=>{
- let bad=[],blocked=0,points=0,legs=0,sites=new Map()
+ let bad=[],blocked=0,points=0,legs=0,sites=new Map(),peak=0
  const ids=new Set()
  for(const r of residents.values()){
   const d=r.day
   if(ids.has(d.home.id)||d.entries.some((e,i)=>e.at<0||e.at>86400||i&&e.at<d.entries[i-1].at)||d.state(86399).id!==d.home.id)bad.push(r.id)
   ids.add(d.home.id)
+  for(const entry of d.entries)if(entry.leg!=null){
+   const a=d.state(entry.at),b=d.state(d.advance(entry.at,.1,entry.leg))
+   if(b.leg===entry.leg)peak=Math.max(peak,(b.dist-a.dist)/.1)
+  }
   for(const l of d.legs){
    legs++
    for(const e of l.edges)for(let j=0;j<e.end-e.start;j+=.65){
@@ -29,10 +33,11 @@ try{
    }
   }
  }
- return {bad,legs,homes:ids.size,blocked,points,sites:[...sites].sort((a,b)=>b[1]-a[1]).slice(0,10)}
+ return {bad,legs,homes:ids.size,blocked,points,peak,sites:[...sites].sort((a,b)=>b[1]-a[1]).slice(0,10)}
  })
  console.log(report)
  assert.equal(report.blocked,0)
+ assert(report.peak>1.15&&report.peak<1.45)
  if(!process.argv.includes('--check')){
  assert.equal(report.bad.length,0)
  await page.click('#options');await page.click('#directory');await page.fill('.life input','Kasir')

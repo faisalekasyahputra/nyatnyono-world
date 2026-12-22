@@ -1,7 +1,6 @@
 import {T,PI,sin,cos,box,pole,rod,group,blob,Patch} from './kit.js'
 import {label,wood,hip,scooter,screen} from './ziarah.js'
 import {ceramic,patina,roofPlane} from './umi-surface.js'
-import {elevation} from './geo.js'
 
 const lime=0x97c356,mint=0xc0ed9b,white=0xfffaeb,grey=0x94968c,teak=0x713e28,glass=0x233032
 const yaw=1.18,origin=[173.4,-31.59,-115.81]
@@ -64,7 +63,7 @@ function prayerHall(root){
  box(g,lime,i,3.223,.985,.215,.311,1.97)
  box(g,lime,i,3.004,.616,.165,.163,1.211)
  }
- box(g,lime,5.835,1.055,1.403,.136,2.82,2.54)
+ box(g,lime,5.835,1.055,1.02,.136,2.82,1.78)
  box(g,0x65704d,5.839,2.475,1.354,.232,.065,2.771)
  box(g,lime,5.731,2.914,1.268,.241,.859,2.595)
  box(g,lime,5.003,1.386,.47,1.12,2.772,.23)
@@ -89,10 +88,6 @@ function prayerHall(root){
  blob(horn,0x433930,0,0,.321,.163,.163,.091)
  pole(cap,grey,0,8.892,0,.034,1.067)
  blob(cap,0xcdd3d0,0,8.688,0,.308,.249,.315)
- for(const [a,b,c] of [[-2.927,2.89,0x2c2d34],[3.59,2.914,0x92342a]]){
- const y=elevation(origin[0]+a*cos(yaw)+b*sin(yaw),origin[2]-a*sin(yaw)+b*cos(yaw))
- scooter(g,a,y-origin[1]+.038,b,-.57,c)
- }
  const annex=group(g,-7.4,-.058,0)
  box(annex,0x32998d,0,1.13,-2.569,3.68,4.985,5.137)
  box(annex,white,.5,1.42,.052,1.55,2.83,.164)
@@ -109,14 +104,24 @@ function prayerHall(root){
 }
 
 function houseAcross(root){
- // The smaller of the two gables shelters the entrance.
- const h=group(root,184.63,-31.91,-115.45,-1.742)
- box(h,patina(0xe4e9e4,.75,.43,.38,2),0,.72,-4.02,7.65,4.77,8.047)
+ // The smaller of the two gables shelters the entrance. The plot lies between
+ // two streets: the veranda stops at the verge and the rear wall clears the lane.
+ const h=group(root,187.38,-31.91,-116.09,-1.742)
+ box(h,patina(0xe4e9e4,.75,.43,.38,2),0,.72,-2.87,7.65,4.77,5.75)
+ for(const side of [-1,1]){
+ const wall=group(h,side*3.825,0,-2.87,side*PI/2)
+ box(wall,grey,0,.3,.02,5.75,.86,.05)
+ for(const x of [-1.45,1.45]){
+ box(wall,wood,x,1.72,.03,1.34,1.36,.1);box(wall,glass,x,1.72,.085,1.18,1.2,.04)
+ for(const k of [-.29,0,.29])box(wall,white,x+k,1.72,.11,.04,1.2,.04)
+ box(wall,white,x,1,.1,1.5,.09,.24)
+ }
+ }
  box(h,grey,0,-.714,1.303,7.74,1.431,2.711)
  box(h,wood,1.62,1.147,.03,2.07,2.294,.119)
  box(h,white,-1.804,1.537,1.214,3.984,3.074,2.457)
  box(h,glass,-1.838,1.516,2.447,1.64,1.021,.101)
- for(const [x,y,z,w,d] of [[0,3.11,2.83,4.249,11.6],[1.786,2.942,3.446,2.435,4.492]]){
+ for(const [x,y,z,w,d] of [[0,3.11,2.83,4.249,9.25],[1.786,2.942,3.446,2.435,4.492]]){
  const p=new Patch()
  p.tri([x-w,y,z],[x+w,y,z],[x,y+w*.583,z],0xe9ede2);p.build(h)
  for(const s of [-1,1]){
@@ -135,7 +140,7 @@ function houseAcross(root){
 export function neighborhood(root,collect){
  const row=new T.Group()
  prayerHall(row);houseAcross(row)
- const garage=group(row,197.68,-33.19,-130.72,-2.743)
+ const garage=group(row,198.23,-33.19,-130.95,-2.743)
  box(garage,0xd2d9da,0,1.119,-2.647,5.84,4.54,5.327)
  box(garage,0xa32c29,0,3.025,.141,6.053,.319,.301)
  box(garage,0x584f4b,0,3.608,-.014,5.827,.817,.186)

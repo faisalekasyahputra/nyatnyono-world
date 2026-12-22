@@ -1,14 +1,16 @@
 import {tumbleSystem} from './tumble.mjs'
-import {overlaps} from './contact.mjs'
+import {blocks,separation} from './contact.mjs'
 const {sin,cos,abs,min,max,hypot}=Math
 // Approximate loaded masses (kg). Motion is horizontal; align() owns suspension.
 const mass=v=>v.bus?10500:v.truck?4900:v.car?1650:185
 const gap=.045
 export function pushPhysics(fleet,clear,align,sound=()=>{}){
- const tumble=tumbleSystem(fleet,clear,align,sound,overlaps)
+ const tumble=tumbleSystem(fleet,clear,align,sound,blocks)
  const sliding=new Map()
  function movable(v){
-  return v.node&&!v.exitLocked&&!v.evacuating?.walk
+  // Traffic reserves its place before the model has loaded. Without wheels there
+  // is nothing to roll or align yet, so it simply holds its ground.
+  return v.node&&v.radius&&!v.exitLocked&&!v.evacuating?.walk
  }
  // Stage an entire chain before moving anything. A wall vetoes the whole step.
  function plan(source,p,n,d,protectedBody){
@@ -17,7 +19,7 @@ export function pushPhysics(fleet,clear,align,sound=()=>{}){
    if(!clear(v,q))return
    const blocked=fleet.some(v,w=>{
     if(poses.has(w))return false
-    if(!overlaps(v,w,gap,q))return false
+    if(!blocks(v,w,gap,q))return false
     if(w===protectedBody||!movable(w))return true
     poses.set(w,{x:w.x+n.x*d,z:w.z+n.z*d,yaw:w.yaw})
     return false
@@ -26,7 +28,9 @@ export function pushPhysics(fleet,clear,align,sound=()=>{}){
   }
   for(const [v,q] of poses)for(const [w,r] of poses){
    if(v===w)continue
-   if(overlaps(v,{...r,width:w.width,length:w.length},gap-1e-7,q))return
+   // Neighbours which already touch may stay that close, but never closer.
+   const room=separation(v,{...r,width:w.width,length:w.length},q)
+   if(room<gap-1e-7&&room<separation(v,w)-1e-6)return
   }
   return poses
  }

@@ -138,10 +138,12 @@ export function rider(actor){
    const board=smooth(t,.32,.66),slide=smooth(t,.51,.82),sit=smooth(t,.65,.86)
    const opened=pull?pull.open:smooth(t,.1,.33)*(1-smooth(t,.77,.988))*(base.swing??1)
    b.door(opened);b.cabin(pov)
-   const pitch=(pull?.lean||0)+.025+.235*sin(PI*board)+.091*sit
+   const pitch=(pull?.lean||0)+.025+.235*sin(PI*board)+(b.mpv?-.17:.091)*sit
    const turn=(pull?.turn||0)+1.06*(1-smooth(t,.43,.79))
    const tx=base.x+(outside-.095-base.x)*board+(sx-outside+.095)*slide
-   const ty=.886+base.y+(.45*b.sill-base.y)*board+(sy-.886-.45*b.sill)*sit-.066*sin(PI*board)
+   // Lower into the coupe before sliding under the roof rail.
+   const drop=b.mpv?smooth(t,.27,.55):sit
+   const ty=.886+base.y+(.45*b.sill-base.y)*board+(sy-.886-.45*b.sill)*drop-.066*sin(PI*board)
    const tz=base.z+(b.doorZ-base.z)*board+(sz-b.doorZ)*slide
    body.rotation.set(pitch,turn,0,'YXZ')
    body.position.set(tx+(pull?.x||0),ty,tz+(pull?.z||0)).sub(offset.copy(hip).applyQuaternion(body.quaternion))
@@ -158,7 +160,7 @@ export function rider(actor){
     target.set(base.x+(outside+inset-base.x)*first,
      soleHeight+base.y+(b.sill*((b.bus||b.sill>1)?.5:1)-base.y)*first+.125*sin(PI*first),
      start+(tread-start)*first)
-    target.lerp(offset.set(sx+sign*.117,sy-.406,sz+.345),second)
+    target.lerp(offset.set(sx+sign*.117,b.mpv?.29:sy-.406,sz+(b.mpv?.575:.345)),second)
     target.y+=.13*sin(PI*second)
     pole.set(1.06*(1-slide)+sign*.13,0,.42+.58*slide)
     palm.setFromEuler(footAngle.set(-.16*second,turn,0,'YXZ'))

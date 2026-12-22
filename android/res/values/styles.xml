@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="village">#134b3b</color>
+  <color name="cream">#fffbed</color>
+  <style name="GameBase" parent="android:Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@drawable/opening</item>
+    <item name="android:windowFullscreen">true</item>
+    <item name="android:colorAccent">#ffbd0d</item>
+  </style>
+  <style name="Game" parent="GameBase"/>
+</resources>
