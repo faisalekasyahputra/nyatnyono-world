@@ -4,15 +4,17 @@ import {lotIndex,distanceTo} from './tapak.js'
 import data from './map.json'
 import {checks} from './survey-data.json'
 
+// Most streets are nowhere near a photo. Their outline already says so.
+const outlines=data.ways.map(([,,path])=>[path.map(p=>p[0]),path.map(p=>p[1])].flatMap(v=>[Math.min(...v),Math.max(...v)]))
 // The camera can be on a neighbouring road. Associate a short treatment
 // with the closest segment only when both distance and bearing agree.
 function locate(q){
  const x=(q.lon-data.lon)*data.sx,z=(data.lat-q.lat)*data.sz
  let range=6,site
  const yaw=q.heading*Math.PI/180
- for(const [id,type,path] of data.ways){
-  const w=widths[type]
-  if(!w)continue
+ for(const [n,[id,type,path]] of data.ways.entries()){
+  const w=widths[type],[west,east,north,south]=outlines[n]
+  if(!w||x<west-range||x>east+range||z<north-range||z>south+range)continue
   for(let i=1;i<path.length;i++){
    const [a,b]=path[i-1],[c,d]=path[i],u=c-a,v=d-b,l=Math.hypot(u,v)
    if(!l)continue

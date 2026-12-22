@@ -13,6 +13,8 @@ import {settings,settingsScreen} from './setelan.js'
 import {sites,shops} from './pintasan.js'
 
 const key='nyatnyono-perjalanan-v1',dawn=340
+// Present inside the Android and Windows apps only.
+const app=window.NyatnyonoApp
 const food={...warungView(true),title:'Warung terminal'}
 const umi={...umiDoor,title:'Toko Umi'}
 const mosque=sites.find(p=>p.site===0)
@@ -227,7 +229,7 @@ export function perjalanan({camera,rides,position,mapUI,show,close,choice,warp,u
      choice(box,'Tidur sampai besok pagi',rest)
     }
    }else choice(box,'Tunjukkan rute · '+target().title,route)
-   choice(box,'Simpan sekarang',()=>rides.notice(save()?'Tersimpan di peramban ini':'Belum bisa menyimpan'))
+   choice(box,'Simpan sekarang',()=>rides.notice(save()?'Permainan tersimpan':'Belum bisa menyimpan'))
   }else choice(box,'Buka permainan utama',()=>{location.hash='rumah-umi'})
   const event=eventAt(state.day,state.minutes)
   choice(box,event?eventNames[event]+' · Balai Desa':'Jadwal kegiatan warga',()=>{
@@ -263,8 +265,9 @@ export function perjalanan({camera,rides,position,mapUI,show,close,choice,warp,u
   choice(box,'Pengaturan',options)
   choice(box,'Perjalanan dan tugas',menu)
   if(!indoors)choice(box,'Peta dan rute',()=>el('mapKey').click())
-  if(playing)choice(box,'Simpan permainan',()=>rides.notice(save()?'Tersimpan di peramban ini':'Belum bisa menyimpan'))
+  if(playing)choice(box,'Simpan permainan',()=>rides.notice(save()?'Permainan tersimpan':'Belum bisa menyimpan'))
   if(!indoors)choice(box,'Kembali ke jalan terdekat',unstick)
+  if(app)choice(box,'Keluar dari game',()=>{save();app.keluar()})
  }
  el('setKey').onclick=pause
  badge.onclick=menu

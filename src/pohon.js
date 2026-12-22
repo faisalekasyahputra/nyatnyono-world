@@ -254,15 +254,49 @@ export function forest({renderer,coast,occupied,trunk,elevation,mode=()=>'Otomat
  animate.push(update)
  return {trees,trodden:plan.trodden,inland:plan.inland,why:plan.why,hedges:garden.rows,shrubs:garden.shrubs,near,far,tufts,hedge}
 }
-// Soft pool of shade under each crown on the ground sheet.
+// Soft pool of shade under each crown on the ground sheet. Crowns that touch share one
+// shade. The pixels are filled in here, square by square: as one drawn shape, 80,000
+// crowns keep an Android phone busy for minutes.
 function shade(trees){
+ const size=512,squares=new Map(),tile=document.createElement('canvas')
+ tile.width=tile.height=size
+ const paper=tile.getContext('2d'),image=paper.createImageData(size,size),pixels=new Uint32Array(image.data.buffer)
+ const pools=[[1.02,.13],[.66,.17]].map(([reach,alpha])=>({reach,alpha:alpha/255,cover:new Uint8Array(size*size)}))
  ground2d(c=>{
-  c.fillStyle='#22371f'
-  for(const [k,alpha] of [[1.02,.13],[.66,.17]]){
-   c.globalAlpha=alpha;c.beginPath()
-   for(const t of trees){const r=t.r*k;c.moveTo(t.x+r*1.18,t.z);c.ellipse(t.x+r*.18,t.z,r,r*.94,0,0,6.29)}
-   c.fill()
+  const {a:scale,e:left,f:top}=c.getTransform()
+  for(const t of trees){
+   const x=t.x*scale+left,y=t.z*scale+top,r=t.r*scale,m=r*1.3+1
+   for(let i=Math.floor((x-m)/size);i<=(x+m)/size;i++)for(let j=Math.floor((y-m)/size);j<=(y+m)/size;j++){
+    const key=i*4096+j
+    if(!squares.has(key))squares.set(key,{x:i*size,y:j*size,crowns:[]})
+    squares.get(key).crowns.push(x-i*size,y-j*size,r)
+   }
   }
-  c.globalAlpha=1
+  c.setTransform(1,0,0,1,0,0)
+  for(const {x:X,y:Y,crowns} of squares.values()){
+   for(const {reach,cover} of pools){
+    cover.fill(0)
+    for(let n=0;n<crowns.length;n+=3){
+     const r=crowns[n+2]*reach,x=crowns[n]+r*.18-.5,y=crowns[n+1]-.5,low=r*.94
+     for(let v=Math.max(0,Math.floor(y-low));v<=Math.min(size-1,y+low+1);v++){
+      const b=(v-y)/low
+      for(let u=Math.max(0,Math.floor(x-r));u<=Math.min(size-1,x+r+1);u++){
+       const a=(u-x)/r,edge=(1-Math.sqrt(a*a+b*b))*low+.5
+       if(edge<=0)continue
+       const k=v*size+u,full=edge>=1?255:edge*255
+       if(full>cover[k])cover[k]=full
+      }
+     }
+    }
+   }
+   const [wide,dense]=pools
+   for(let k=0;k<pixels.length;k++){
+    const a=1-(1-wide.cover[k]*wide.alpha)*(1-dense.cover[k]*dense.alpha)
+    // #22371f, stored as alpha, blue, green, red.
+    pixels[k]=a?(Math.round(a*255)<<24|0x1f3722)>>>0:0
+   }
+   paper.putImageData(image,0,0)
+   c.drawImage(tile,X,Y)
+  }
  })
 }

@@ -13,6 +13,9 @@
 .cap.triangle:before{width:14px;height:13px;background:#50ef9a;clip-path:polygon(50% 0,100% 100%,0 100%,50% 0,50% 33%,24% 85%,76% 85%,50% 33%)}
 body:has(#dock)>:is(nav,.right,#guide,#modes),body:has(#dock) header :is(.top,.links){display:none}
 body.arriving>:not(canvas,#welcome,#shortcuts,#load,#loading){visibility:hidden}
+/* Keeps turning while the processor builds the village, so a slow phone never looks stuck. */
+:is(#loading,#load):after{content:'';justify-self:center;width:30px;height:30px;margin-top:22px;border:4px solid #8fb79c55;border-top-color:#ffbd0d;border-radius:50%;will-change:transform;animation:tunggu 1s linear infinite}
+@keyframes tunggu{to{transform:rotate(1turn)}}
 body.walking:not(.indoors)>dialog#shortcuts[open]{display:block!important}
 body:has(#shortcuts[open]) #location{visibility:hidden}
 #dock,#walkActions,#journey,#location,#angles,#steps{background:linear-gradient(168deg,#163e33f7,#061c17f7);color:var(--white);border:2px solid #091712;border-radius:15px;box-shadow:inset 0 1px 0 #ffffff51,0 3px 0 #04120e,0 8px 20px #03120e54}

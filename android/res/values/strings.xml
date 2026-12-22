@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Nyatnyono World</string>
+  <string name="old_title">Perlu pembaruan kecil</string>
+  <string name="old_text">Game ini digambar oleh Android System WebView, dan versi di ponsel ini terlalu lama. Perbarui lewat Play Store, lalu buka game lagi.</string>
+  <string name="old_update">Buka Play Store</string>
+  <string name="old_try">Coba saja</string>
+  <string name="tired_title">Memori ponsel penuh</string>
+  <string name="tired_text">Desa Nyatnyono butuh memori lebih banyak daripada yang tersisa. Tutup aplikasi lain, lalu coba lagi. Permainanmu tetap tersimpan.</string>
+  <string name="tired_again">Coba lagi</string>
+  <string name="tired_leave">Keluar</string>
+  <string name="no_browser">Tidak ada peramban untuk membuka tautan ini</string>
+</resources>

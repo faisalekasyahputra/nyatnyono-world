@@ -26,6 +26,20 @@ try{
   if(r.status()>=400)errors.push(r.status()+' '+r.url())
   if(r.url().endsWith('.glb')&&r.ok())models.add(r.url())
  })
+ // Android needs minutes for a 2D shape with a million points, where a computer does not
+ // even notice. Count what the pages pile up in one shape.
+ await page.addInitScript(()=>{
+  window.longest=0
+  const weight={moveTo:1,lineTo:1,rect:5,quadraticCurveTo:2,bezierCurveTo:3,arc:9,ellipse:9}
+  for(const {prototype:P} of [CanvasRenderingContext2D,Path2D]){
+   const points=new WeakMap(),begin=P.beginPath
+   for(const [name,n] of Object.entries(weight)){
+    const draw=P[name]
+    P[name]=function(...a){const sum=(points.get(this)||0)+n;points.set(this,sum);if(sum>longest)longest=sum;return draw.apply(this,a)}
+   }
+   if(begin)P.beginPath=function(){points.set(this,0);return begin.call(this)}
+  }
+ })
  // Walls are black until their pictures arrive, so the game may not open before that.
  // Hold the pictures back until the village is built, then let them through.
  let release
@@ -43,10 +57,12 @@ try{
   await page.waitForFunction(()=>!document.querySelector('#loading,#load')||!document.querySelector('#loading,#load').offsetHeight,null,{timeout:40000})
   const [wanted,arrived]=await page.evaluate(()=>[document.querySelectorAll('link[rel=preload][as=image]').length,
    new Set(performance.getEntriesByType('resource').map(r=>r.name).filter(name=>name.endsWith('.jpg'))).size])
+  const longest=await page.evaluate(()=>window.longest)
+  assert(longest<60000,path+' draws '+longest+' points in one shape')
   assert(path==='/ilustrasi'||wanted>=10,path+' does not ask for its pictures early')
   assert(arrived>=wanted,path+' opened with '+arrived+' of '+wanted+' pictures')
   await page.waitForTimeout(1000)
-  console.log(path,await page.title(),models.size)
+  console.log(path,await page.title(),models.size,'· longest shape',longest)
   await page.screenshot({path:'qa/pages-'+(path.slice(1).split('#')[0]||'world')+'.jpg'})
  }
  assert.deepEqual(errors,[])

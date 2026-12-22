@@ -134,6 +134,8 @@ export function atlas({position,clear,rides,hit,records,faceRoute}){
  radar.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();open()}}
  el('camKey').onclick=()=>el('camera').click()
  const full=el('fullKey')
+ // The Android app already fills the screen, and iPhones offer no such mode.
+ full.hidden=!(document.fullscreenEnabled||document.webkitFullscreenEnabled)
  function fullState(){
   const enabled=!!(document.fullscreenElement||document.webkitFullscreenElement)
   full.innerHTML=icon(enabled?'exit':'full');full.setAttribute('aria-pressed',enabled)

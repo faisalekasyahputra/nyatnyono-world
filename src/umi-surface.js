@@ -7,9 +7,8 @@ function grain(c,w,h,scale,streak=1){
  const b=document.createElement('canvas')
  b.width=Math.ceil(w/scale);b.height=Math.ceil(h/(scale*streak))
  const ctx=b.getContext('2d'),d=ctx.createImageData(b.width,b.height)
- for(let i=0;i<d.data.length;i+=4){
- const v=255*rnd()
- d.data.set([v,v,v,255],i)
+ for(let i=0,p=d.data;i<p.length;i+=4){
+ p[i]=p[i+1]=p[i+2]=255*rnd();p[i+3]=255
  }
  ctx.putImageData(d,0,0)
  c.drawImage(b,0,0,w,h)

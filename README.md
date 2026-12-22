@@ -66,6 +66,17 @@ Buka **[Nyatnyono World](http://127.0.0.1:4318/)** di komputer yang menjalankan 
 
 Pengajuan rumah disimpan di SQLite lokal (`data/nyatnyono.sqlite`). Ingatan warga tersimpan di IndexedDB pada browser yang kamu gunakan. Data permainan tidak otomatis dibagikan ke pemain lain.
 
+### Pasang sebagai aplikasi
+
+| Perangkat | Berkas | Cara membuatnya |
+| --- | --- | --- |
+| Android 7 ke atas | `Nyatnyono-World.apk` | `npm run build:apk` |
+| Windows 10 dan 11 | `Nyatnyono-World-Setup.exe` | `npm run build:pc` |
+
+Seluruh game ada di dalam berkas itu, jadi bisa dimainkan tanpa internet. Di Android, salin APK ke ponsel, ketuk, lalu izinkan pemasangan dari sumber tersebut. Di Windows, klik dua kali lalu pilih **Pasang** atau **Main tanpa memasang**. Simpanan permainan di aplikasi terpisah dari simpanan di browser.
+
+Pembuatan APK memakai alat dari [Android Studio](https://developer.android.com/studio) secara langsung, tanpa Gradle. APK ditandatangani dengan kunci uji di komputer pembuatnya, dan pembaruan harus memakai kunci yang sama. Untuk kunci sendiri, atur `NYATNYONO_KEYSTORE` dan `NYATNYONO_KEYSTORE_PASS`. Versi Windows dibuat dengan kompiler bawaan Windows dan digambar oleh WebView2, yang sudah ada di Windows 11.
+
 ### Build web untuk Cloudflare Pages
 
 Setiap push ke `main` memicu build produksi dari GitHub. Cloudflare Pages menjalankan `npm run build:pages` dan menerbitkan isi `dist/`. Model GLB, tekstur, font, dan modul bersama memiliki nama berdasarkan isi berkas sehingga browser dapat menggunakan kembali aset yang sama. Layar muat menunggu semua gambar desa, lalu model kendaraan menyusul di latar belakang. Build lokal `npm run build` tetap menghasilkan HTML mandiri untuk penggunaan offline.

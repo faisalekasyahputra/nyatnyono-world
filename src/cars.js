@@ -20,7 +20,9 @@ export function bayAt(x,z,r=0){
  for(const [kind,list] of Object.entries(spots)){
   const w=(kind==='bus'?2.55:1.7)/2+r+.2,l=(kind==='bus'?11.9:4.5)/2+r+.2
   for(const [X,Z,yaw] of list){
-   const dx=x-X,dz=z-Z,c=Math.cos(yaw),s=Math.sin(yaw)
+   const dx=x-X,dz=z-Z
+   if(Math.abs(dx)>l+w||Math.abs(dz)>l+w)continue
+   const c=Math.cos(yaw),s=Math.sin(yaw)
    if(Math.abs(c*dx-s*dz)<w&&Math.abs(s*dx+c*dz)<l)return true
   }
  }

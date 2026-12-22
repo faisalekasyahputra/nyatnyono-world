@@ -2,6 +2,7 @@
 body[data-world] #dock{padding:6px;gap:5px}
 body[data-world] #dock button{min-width:0;padding:0 13px 0 8px;gap:7px;font-size:13px;height:41px}
 body[data-world] #dock :is(#mapKey,#camKey,#fullKey){width:42px;justify-content:center;padding:0}
+body[data-world] #dock [hidden]{display:none}
 #dock #mapKey{margin-left:5px;color:#ffe96a}
 #radar{cursor:pointer;border:4px solid #102e27;box-shadow:0 0 0 2px #e8eed4,0 6px 24px #00181280}
 #guidance{position:fixed;left:var(--gap);top:calc(var(--gap) + clamp(78px,7.2vw,106px));border-radius:13px;background:#071f1bee;box-shadow:0 3px 12px #04191355;padding:8px 14px 8px 8px;height:auto;text-align:left;gap:11px;max-width:310px}
@@ -201,6 +202,11 @@ body.wakeShot #action{font-size:12px;height:36px;min-width:120px;padding:0 16px;
 #panel .setRows .choice{margin-top:12px}
 #panel .setRows .choice.danger{background:#f6ddd3;color:#8f2f1d}
 #panel .choice.main{background:linear-gradient(#ffea66,#ffd41a);font-weight:600}
+/* On a phone held sideways the pause menu fits without scrolling. */
+@media(max-height:480px){
+ #panel #content:has(>.choice.main){display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
+ #panel #content>.choice.main{grid-column:1/-1}
+}
 #fps{position:fixed;left:50%;top:6px;transform:translateX(-50%);font:600 12px Jakarta;font-variant-numeric:tabular-nums;color:#ffe98a;background:#0b2824d9;border-radius:8px;padding:4px 9px;pointer-events:none;z-index:9}
 #fps[hidden],body.quietKeys #keys{display:none}
 body.atHome #setKey{display:flex}

@@ -70,7 +70,22 @@ function graph(){
  }
  }
  for(const e of edges)e.drive&&=!!e.a.drive
- return {size:nodes.size,edges:edges.filter(e=>e.a.walk)}
+ return indexed({size:nodes.size,edges:edges.filter(e=>e.a.walk)})
+}
+// Edges by the square they cross, so the nearest one is found without visiting them all.
+const square=64
+function indexed(network){
+ const squares=network.squares=new Map()
+ network.edges.forEach((edge,order)=>{
+ const {a,b}=edge;edge.order=order
+ for(let i=Math.floor(Math.min(a.x,b.x)/square);i<=Math.max(a.x,b.x)/square;i++)
+ for(let j=Math.floor(Math.min(a.z,b.z)/square);j<=Math.max(a.z,b.z)/square;j++){
+ const key=i*4096+j
+ if(!squares.has(key))squares.set(key,[])
+ squares.get(key).push(edge)
+ }
+ })
+ return network
 }
 
 export function footAccess(p){
@@ -80,13 +95,24 @@ export function footAccess(p){
 }
 function snap(p,drive){
  let best=Infinity,result
- for(const edge of network.edges){
+ const near=edges=>{
+ for(const edge of edges){
  if(drive&&!edge.drive)continue
  const {a,b,length}=edge,dx=b.x-a.x,dz=b.z-a.z
  const t=Math.min(1,Math.max(0,((p.x-a.x)*dx+(p.z-a.z)*dz)/(length*length)))
  const x=a.x+t*dx,z=a.z+t*dz,d=(x-p.x)**2+(z-p.z)**2
- if(d<best){best=d;result={x,z,edge}}
+ // Streets often meet at the nearest point. The first of them wins, as listed.
+ if(d<best||d===best&&edge.order<result.edge.order){best=d;result={x,z,edge}}
  }
+ }
+ // Squares in widening rings, until nothing further out can be nearer.
+ const i=Math.floor(p.x/square),j=Math.floor(p.z/square)
+ for(let ring=0;ring<16;ring++){
+ if(((ring-1)*square)**2>best&&ring)return result
+ for(let u=-ring;u<=ring;u++)for(let v=-ring;v<=ring;v+=Math.abs(u)===ring||!ring?1:2*ring)
+ near(network.squares.get((i+u)*4096+j+v)||[])
+ }
+ near(network.edges)
  return result
 }
 

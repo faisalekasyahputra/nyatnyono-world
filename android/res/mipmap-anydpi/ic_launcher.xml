@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 7. Newer versions use the adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="48dp" android:height="48dp" android:viewportWidth="64" android:viewportHeight="64">
+  <path android:fillColor="#fffbed" android:pathData="M15 1h34a14 14 0 0 1 14 14v34a14 14 0 0 1-14 14H15A14 14 0 0 1 1 49V15A14 14 0 0 1 15 1z"/>
+  <path android:fillColor="#ffbd0d" android:pathData="M22 7a9 9 0 1 0 8 14A9 9 0 0 1 22 7Z"/>
+  <path android:fillColor="#101716" android:pathData="M40 7l12 14h-6l13 11h-7v13H13v-6H6l16-15 6 6 7-8h-7z"/>
+  <path android:fillColor="#00a65a" android:pathData="M4 47l18-9h30l8 9H4zM8 50h48v3a11 11 0 0 1-10 6H18A11 11 0 0 1 8 53Z"/>
+  <path android:fillColor="#ffffff" android:pathData="M25 34l2-4 2 4 4 1-4 2-2 4-2-4-4-2zM35 34l2-4 2 4 4 1-4 2-2 4-2-4-4-2zM45 34l2-4 2 4 4 1-4 2-2 4-2-4-4-2z"/>
+</vector>
