@@ -1,5 +1,5 @@
 import {say,react} from './expression.js'
-import {T,scene,box,group} from './kit.js'
+import {T,scene,box,group,animate} from './kit.js'
 import {pilgrim} from './ziarah.js'
 import {floor} from './warga.js'
 import {residents,remember} from './npc-memory.js'
@@ -15,6 +15,28 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
  const hud=document.getElementById('dayPreview'),[caption,next,exit]=hud.children
  let preview=null,lastSocial=0,lastMessage=0
  const pool=[],actors=new Map()
+ // Whoever was placed at the bus terminal spends the working hours right there.
+ const menunggu=walkers.filter(w=>/^(lot|terminal)-/.test(w.life.id))
+ for(const w of menunggu){w.life.station=w.actor;w.cincin=w.life.id.split('-').map(Number);w.hadap=w.actor.rotation.y;w.isyarat=0}
+ let lensa
+ animate.push((t,camera)=>lensa=camera)
+ const titik=new T.Vector3(),arah=new T.Vector3()
+ const terlihat=o=>!!lensa&&o.getWorldPosition(titik).sub(lensa.position).lengthSq()<70*70&&titik.dot(lensa.getWorldDirection(arah))>0
+ // Waiting in a ring: everyone breathes and blinks, one at a time does the talking.
+ let giliran=0
+ function mengobrol(t){
+  // Half of them each frame: breathing needs no more, and still bones cost the graphics card nothing.
+  giliran^=1
+  for(const [i,w] of menunggu.entries()){
+   const {actor,origin,life,cincin}=w
+   if((i&1)!==giliran||!origin||!life.now||!actor.visible||!actor.parent.visible||near(life.now,position)>26)continue
+   const dt=Math.min(.1,t-(w.lalu??t)),disapa=conversation?.r===life;w.lalu=t
+   w.isyarat=T.MathUtils.damp(w.isyarat,disapa||Math.floor(t/4.3+cincin.at(-2))%5===cincin.at(-1)?.8:0,4,dt)
+   const putar=(disapa?Math.atan2(position.x-life.now.x,position.z-life.now.z)-actor.parent.rotation.y:w.hadap)-actor.rotation.y
+   actor.rotation.y+=Math.atan2(Math.sin(putar),Math.cos(putar))*(1-Math.exp(-5*dt))
+   actor.pose(i*.91,0,t+i*3.1,w.isyarat)
+  }
+ }
  const button=document.getElementById('greetNpc')
  let nearest,conversation,lastTime,lastPreview
  function greet(){
@@ -43,7 +65,8 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
    preview={r,index,start:performance.now(),at:entry.at+(index===10?-3*timeScale:.05)}
    hud.hidden=false
   }
-  const p=index===-1&&r.now?.slot!=null?r.now:day.state(preview?.at??(index===0?0:timeOfDay()))
+  let p=index===-1&&r.now?.slot!=null?r.now:day.state(preview?.at??(index===0?0:timeOfDay()))
+  if(p.key==='work'&&r.station&&!day.service){r.station.getWorldPosition(titik);p={...p,x:titik.x,z:titik.z}}
   let spot
   for(const range of [3.6,2.8,2,1.2])for(let j=0;j<16&&!spot;j++){
    const a=p.yaw+Math.PI*.36+j*Math.PI/8
@@ -118,12 +141,22 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
    }
    const activity=meeting.activity(r)
    if(model&&r.now?.slot!==activity?.slot){model.at=time;model.last=null;model.w.x=model.w.z=0}
-   const p=r.now=activity||r.day.state(model?.at??time)
+   let p=activity||r.day.state(model?.at??time)
+   // Work with a body of its own: that is where this resident is, not at a building.
+   const pos=!r.day.service&&r.station
+   if(pos){
+    const hadir=p.key==='work'&&!r.onBoard
+    // Nobody pops up or vanishes in front of the player.
+    if(pos.visible!==hadir&&(seek||!terlihat(pos)))pos.visible=hadir
+    if(hadir){pos.getWorldPosition(titik);p={...p,x:titik.x,z:titik.z}}
+    r.day.job=r.data.location
+   }
+   r.now=p
    const gap=near(position,p)
-   if(!rides.active&&!r.onBoard&&(gap<range||preview?.r===r&&gap<4.8)&&!['pray','home'].includes(p.key)&&!(r.id.startsWith('route-')&&p.key==='work')){
+   if(!rides.active&&!r.onBoard&&(gap<range||preview?.r===r&&gap<4.8)&&!['pray','home'].includes(p.key)&&!(/^(route|terminal)-/.test(r.id)&&p.key==='work')){
     range=preview?.r===r?0:gap;nearest=r
    }
-   r.skip=r.onBoard||p.key==='home'||(p.key==='work'&&(r.day.service||r.id.startsWith('route-')&&preview?.r!==r))
+   r.skip=r.onBoard||p.key==='home'||(p.key==='work'&&(r.day.service||!!pos||r.id.startsWith('route-')&&preview?.r!==r))
    if(!preview){
     const previous=r.lastStage
     if(previous&&previous!==p.key){
@@ -149,8 +182,9 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
    if(button.textContent!==label)button.textContent=label
   }
   if(!preview&&now-lastSocial>=1){lastSocial=now;exchange(list,now)}
-  for(const w of walkers)if(w.life?.day&&!w.daily)w.actor.visible=false
-  for(const r of residents.values())if(r.station&&r.now&&r.id!=='mart')r.station.visible=r.now.key==='work'
+  for(const w of walkers)if(w.life?.day&&!w.daily&&w.life.station!==w.actor)w.actor.visible=false
+  const pemilik=residents.get('umi');if(pemilik?.station&&pemilik.now)pemilik.station.visible=pemilik.now.key==='work'
+  mengobrol(t)
   const cashier=residents.get('mart');if(cashier?.station&&cashier.now?.key!=='work')cashier.station.visible=false
   clerk.pivot.visible=!residents.get('hall')?.now||residents.get('hall').now.key==='work'
   visible.sort((a,b)=>a===preview?.r?-1:b===preview?.r?1:near(position,a.now)-near(position,b.now))
