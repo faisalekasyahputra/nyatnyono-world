@@ -104,6 +104,13 @@ Data dan tekstur
 Data peta © OpenStreetMap contributors, ODbL 1.0
 https://www.openstreetmap.org/copyright
 https://opendatacommons.org/licenses/odbl/1-0/
+Jalan dan bangunan memakai salinan data tertanggal 25 Desember 2026 di
+qa/osm-jalan-bangunan.json.gz, dengan lisensi yang sama.
+Lebar, garis, kerb, selokan dan dinding jalan utama ditaksir dari foto KartaView.
+© Grab and KartaView Contributors, CC BY-SA 4.0
+https://kartaview.org
+https://creativecommons.org/licenses/by-sa/4.0/
+Nomor foto tercantum di src/lebar.js. Fotonya tidak disertakan.
 Elevasi Mapzen Terrain Tiles, petak Skadi S08E110, termasuk NASA SRTM
 https://registry.opendata.aws/terrain-tiles/
 https://github.com/tilezen/joerd/blob/master/docs/attribution.md
