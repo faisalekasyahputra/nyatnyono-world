@@ -27,7 +27,7 @@ export function villager(parent,x,z,yaw,outfit,cloth,woman=false,style=0){
   let baru=busana(siapa,polos)
   if(actor.duduk)baru=ubah(baru,'d')
   if(baru===look)return
-  if(baru.muka!==look.muka){head.remove(wajah);tubuh.muka=wajah=face(head,baru.muka);wajah.visible=tubuh.tingkat<3}
+  if(baru.muka!==look.muka){head.remove(wajah);tubuh.muka=wajah=face(head,baru.muka);wajah.visible=tubuh.tingkat<3;wajah.jarak(tubuh.tingkat)}
   tubuh.ganti(look=baru)
  }
  const feet=legs.map((chain,i)=>walkingLeg(chain,i?1:-1))
@@ -86,5 +86,6 @@ export function villager(parent,x,z,yaw,outfit,cloth,woman=false,style=0){
   pose(tau*distance/(reach*actor.scale.y),walk,sway,gesture,bow,carry,run)
  }
  pose(0)
+ actor.pose=pose
  return {actor,pose,step,torso,arms,hands,legs,head,forearms,rok:tubuh.rok}
 }

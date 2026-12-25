@@ -99,6 +99,8 @@ def keping(S,lod,bobot,cermin=False,bayang=None,balik=None,uv=None,terbuka=False
  return dict(S=S,lod=lod,bobot=bobot,cermin=cermin,bayang=bayang,balik=balik,uv=uv,terbuka=terbuka)
 # One part is one colour slot made of pieces; mirrored pieces appear on both sides.
 PEMAIN={'leher','rambut_topi','rambut_pendek','tangan','genggam','celana','sepatu','kemeja','kerah_kemeja','plaket_kemeja','plaket_kemeja_kancing','saku','lengan_pendek','lengan_bawah','helm','helm_kaca','ransel','ransel_tali','ransel_saku'}
+# Coarse levels cut corners, so thin layers over a shirt stand off a little further there.
+LAPIS={'celemek','sorban','ransel_tali','dasi','plaket_koko','plaket_kemeja','plaket_wanita'}
 def tambah(nama,slot,pieces,tetangga=(),ciri=None):
  lods={}
  for q in range(0 if nama in PEMAIN else 1,4):
@@ -106,7 +108,9 @@ def tambah(nama,slot,pieces,tetangga=(),ciri=None):
   for k in pieces:
    if q not in k['lod']:continue
    us,ts=k['lod'][q];us=np.linspace(0,1,us+1) if isinstance(us,int) else us
-   g=kisi(k['S'],us,ts,k['balik'],k['terbuka']);W=k['bobot'](g['p'],g['u'],g['t'])
+   g=kisi(k['S'],us,ts,k['balik'],k['terbuka'])
+   if nama in LAPIS and q>1:g['p']=g['p']+g['n']*[.009,.016][q-2]
+   W=k['bobot'](g['p'],g['u'],g['t'])
    s=np.ones(len(g['p'])) if k['bayang'] is None else k['bayang'](g['p'],g['u'],g['t'])
    uv=g['uv'] if k['uv'] is None else k['uv'](g['p'],g['u'],g['t'],g['uv'])
    A.append((g['p'],g['n'],uv,g['f'],W,s))
@@ -194,10 +198,9 @@ def uv_kulit(p,u,t,uv):return np.tile([.97,.9],(len(p),1))
 KOL=np.array([0,.09,.18,.25,.31,.36,.405,.44,.468,.5,.532,.56,.595,.64,.69,.75,.82,.91,1])
 def kepala():
  for nama,w in (('muka_pria',False),('muka_wanita',True)):
-  baris=[0,1,2,2.6,3.05,3.45,4,4.55,('=',BELAH),5.45,6,6.5,7.2,8,9,10,11,12]
   baris=[0,1,2,2.7,3.2,4,4.6,('=',BELAH),5.5,6.2,7.1,8,9,10,12]
-  tambah(nama,'kulit',[keping(bentuk_kepala(w),{1:(KOL,baris)},kaku('Head'),uv=uv_muka),
-   keping(telinga(),{1:(5,[0,1,2.4,4])},kaku('Head'),cermin=True,uv=uv_kulit)],['leher'])
+  tambah(nama,'kulit',[keping(bentuk_kepala(w),{1:(KOL,baris),2:(KOL[[0,2,4,6,9,12,14,16,18]],[0,2,3.2,('=',BELAH),6.2,8,10,12])},kaku('Head'),uv=uv_muka),
+   keping(telinga(),{1:(5,[0,1,2.4,4]),2:(3,[0,2.4,4])},kaku('Head'),cermin=True,uv=uv_kulit)],['leher'])
  # Far away the head is part of the body mesh; a dark band stands in for brows and eyes.
  S=bentuk_kepala()
  tambah('kepala_jauh','kulit',[keping(S,{3:(np.array([0,.18,.34,.5,.66,.82,1]),[0,2.5,6.4,9.4,12])},kaku('Head'),bayang=lambda p,u,t:np.where((np.abs(u-.5)<.2)&(np.abs(t-6.4)<.1),.62,1))])
@@ -249,7 +252,7 @@ def lengan(nama,slot,akhir,lebar=1.,lipat=1.,tet=(),manset=None):
   return lipat*(.055*np.sin(95*(y-1.02)+2.2*np.cos(tau*u))*gauss(y-1.02,.055)*halus(-.6,.9,s)+.035*np.sin(70*(y-1.2)+5*u*tau)*gauss(y-1.19,.06)*.7+.022*np.cos(tau*3*u+12*y)*halus(1.25,1.1,y))
  S=selang(K,hias=h);H=n-1.5
  r=lambda m:list(np.linspace(0,H-.6,m))
- lod={0:(16,r(15)+[('|',H),n]),1:(10,r(9)+[('|',H),n]),2:(6,[0,2,H*.62,H]),3:(4,[1,H])}
+ lod={0:(16,r(12)+[('|',H),n]),1:(10,r(9)+[('|',H),n]),2:(6,[0,2,H*.62,H]),3:(4,[1,H])}
  P=[keping(S,lod,bobot_lengan,cermin=True)]
  tambah(nama,slot,P,tet,ciri={'akhir':akhir})
  if manset:
@@ -498,14 +501,14 @@ def bawaan():
   return p+n*((h-1)*.012+.004*np.cos(tau*3*v)*halus(.4,1,t))[...,None]
  B=selubung(K,.013,1.030,.998);T1=selubung(BADAN,.012,1.245,1.392)
  tali=lambda s:(lambda u,t:T1(.5+s*(.086+.030*t+(np.clip(u,0,1)-.5)*.022),t))
- tambah('celemek','celemek',[keping(celemek,{1:(np.array([0,.06,.22,.4,.6,.78,.94,1]),[0,.15,.3,.36,.42,.6,.8,1]),2:(np.array([.06,.5,.94]),[0,.3,.42,1]),3:(np.array([.06,.94]),[0,.38,1])},bobot_badan,balik=False,terbuka=True),
+ tambah('celemek','celemek',[keping(celemek,{1:(np.array([0,.06,.22,.4,.6,.78,.94,1]),[0,.15,.3,.36,.42,.6,.8,1]),2:(np.array([.06,.28,.5,.72,.94]),[0,.3,.42,.7,1]),3:(np.array([.06,.5,.94]),[0,.38,1])},bobot_badan,balik=False,terbuka=True),
   keping(B,{1:(18,[0,1]),2:(10,[0,1])},bobot_badan),*[keping(tali(q),{1:(2,[0,.35,.7,1])},bobot_badan,balik=q<0,terbuka=True) for q in (-1,1)]],['gamis','kerudung'])
  # Shawl worn round the neck, both ends down the chest.
  D=selubung(BADAN,.014,1.400,1.03)
  def ujung(s):return lambda u,t:D(.5+s*(.072+.012*t+(np.clip(u,0,1)-.5)*(.060+.016*t)),t)+np.stack([0*u,0*u,np.where((u<.04)|(u>.96),-.010,.006*np.cos(u*15))],-1)
  C=tabung([(1.360,0,-.004,.130,.092,.100,2.2),(1.392,0,-.006,.104,.086,.100,2.1),(1.418,0,-.010,.086,.074,.092,2),(1.420,0,-.010,.070,.062,.074,2),(1.39,0,-.010,.062,.054,.066,2)],lambda u,t,s,c,y:.045*np.cos(tau*7*u))
  us=np.array([0,.05,.35,.65,.95,1])
- tambah('sorban','sorban',[keping(C,{1:(16,[0,1,2,3,4]),2:(9,[0,1.5,3]),3:(6,[0,2.6])},bobot_leher),*[keping(ujung(q),{1:(us,[0,.3,.6,1]),2:(np.array([.05,.95]),[0,1])},bobot_badan,balik=q<0,terbuka=True) for q in (-1,1)]],['koko','leher'])
+ tambah('sorban','sorban',[keping(C,{1:(16,[0,1,2,3,4]),2:(9,[0,1.5,3]),3:(6,[0,2.6])},bobot_leher),*[keping(ujung(q),{1:(us,[0,.3,.6,1]),2:(np.array([.05,.95]),[0,.2,.45,.7,1]),3:(np.array([.05,.95]),[.1,1])},bobot_badan,balik=q<0,terbuka=True) for q in (-1,1)]],['koko','leher'])
  # Backpack of the visitor.
  def kotak(x0,x1,y0,y1,z0,z1,n=4.):
   cx,cz,rx,rz=(x0+x1)/2,(z0+z1)/2,(x1-x0)/2,(z1-z0)/2;h=y1-y0
@@ -516,7 +519,7 @@ def bawaan():
  D=selubung(BADAN,.012,1.375,1.06)
  tl=lambda s:(lambda u,t:D(.5+s*(.105+.045*halus(.35,1,t)+(np.clip(u,0,1)-.5)*.036),t)+np.stack([0*u,.022*halus(.30,0,t),np.where((u<.04)|(u>.96),-.010,0)],-1))
  atas=lambda s:selang([(s*.098,1.392,.075,.024,.007),(s*.100,1.402,.020,.024,.007),(s*.100,1.392,-.045,.024,.007),(s*.100,1.350,-.115,.024,.007)],ref=(0,.3,1))
- tambah('ransel_tali','tali',[p for q in (-1,1) for p in (keping(tl(q),{0:(np.array([0,.05,.5,.95,1]),[0,.2,.4,.6,.8,1]),1:(np.array([0,.05,.95,1]),[0,.3,.65,1]),2:(np.array([.05,.95]),[0,1])},bobot_badan,balik=q<0,terbuka=True),keping(atas(q),{0:(8,[0,1,2,3]),1:(6,[0,1.5,3])},bobot_badan))],['kemeja','ransel'])
+ tambah('ransel_tali','tali',[p for q in (-1,1) for p in (keping(tl(q),{0:(np.array([0,.05,.5,.95,1]),[0,.2,.4,.6,.8,1]),1:(np.array([0,.05,.95,1]),[0,.3,.65,1]),2:(np.array([.05,.95]),[0,.25,.5,.75,1])},bobot_badan,balik=q<0,terbuka=True),keping(atas(q),{0:(8,[0,1,2,3]),1:(6,[0,1.5,3])},bobot_badan))],['kemeja','ransel'])
 
 def bangun_semua():
  kepala();rambut();tutup_kepala();tangan();koko();sarung();kaki()

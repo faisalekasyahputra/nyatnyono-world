@@ -54,7 +54,7 @@ export function person(parent,staff=false,backpack=true,sleepwear=false){
   if(baru===ragam&&siapa===pivot.life)return
   ragam=baru;siapa=pivot.life
   const lain=orang(jenis,siapa,ragam)
-  if(lain.muka!==look.muka){head.remove(wajah);tubuh.muka=wajah=face(head,lain.muka)}
+  if(lain.muka!==look.muka){head.remove(wajah);tubuh.muka=wajah=face(head,lain.muka);wajah.jarak(tubuh.tingkat)}
   if(lain!==look)tubuh.ganti(look=lain)
  }
  const cycle=strideCycle()

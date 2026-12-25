@@ -36,7 +36,7 @@ export const pakaian={
  batik:(s,a,b,c,r)=>{const [p,x,y]=A(BATIK,a);return {isi:[...kepala(s,b%3===0?peci(undefined,r):cepak(r)),...kemeja(x,p,y,b%2?'lengan_panjang':'lengan_pendek'),...kerah(x,p,y),['saku',x,p,y],...(b%2?[]:[lengan(s)]),['celana',A(CELANA,c),'kepar'],...bersepatu(s,0x241c1a)]}},
  petani:(s,a,b,c,r)=>{const l=[[0x3a4048,0xb9b09a],[0x4c3a2c,0xc7b48c],[0x2f4550,0xa9b7b2]][a%3];return {isi:[...kepala(s,[['rambut_topi',r,'rambut'],['caping',0xc7a263,'anyam',0xe0c48a]]),...(b%2?kemeja(l[0],'lurik',l[1]):kemeja(A(KAOS,c))),lengan(s),['celana_gulung',A(CELANA,b+1),'kepar'],['betis',s,'kulit'],...bersandal(s,A(ALAS,c))]}},
  kebun:(s,a,b,c,r)=>{const k=A(KAOS,a);return {isi:[...kepala(s,b%2?[['rambut_topi',r,'rambut'],['topi',A(CELANA,b),'kepar']]:cepak(r)),...kemeja(k),lengan(s),['celana',A(CELANA,c),'kepar'],...tanganKaki(s,A(ALAS,b))]}},
- sopir:(s,a,b,c,r,w)=>{const k=w??[0x4f6f86,0x5d6b74,0x8b7a5c][a%3];return {isi:[...kepala(s,b%4?[['rambut_topi',r,'rambut'],['topi',[0x24303f,0x5a2a26,0x3a3f35][b%3],'kepar']]:cepak(r)),...kemeja(k),...kerah(k),['saku',k],lengan(s),['celana',A(CELANA,c),'kepar'],...bersepatu(s,0x241c1a)]}},
+ sopir:(s,a,b,c,r,w)=>{const k=w??A(JAKET,a);return {isi:[...kepala(s,b%4>1?[['rambut_topi',r,'rambut'],['topi',[0x24303f,0x5a2a26,0x3a3f35][a%3],'kepar']]:b%4?peci(undefined,r):cepak(r)),...kemeja(k),...kerah(k),['saku',k],lengan(s),['celana',A(CELANA,c),'kepar'],...bersepatu(s,0x241c1a)]}},
  petugas:(s,a,b,c,r)=>({isi:[...kepala(s,peci(undefined,r)),...kemeja(0xa8987a,'kepar'),...kerah(0xa8987a,'kepar'),['saku',0x9c8c6e,'kepar'],['lencana',0xe6dcc0],lengan(s),['celana',0x8a7857,'kepar'],...bersepatu(s,0x1d1a1a)]}),
  pelajar:(s,a,b,c,r)=>({isi:[...kepala(s,b%2?peci(undefined,r):cepak(r)),...kemeja(PUTIH),...kerah(PUTIH),['dasi',a%2?0x26365a:0x6b6f78],['saku',PUTIH],lengan(s),['celana',a%2?0x26365a:0x6b6f78,'kepar'],...bersepatu(s,HITAM,0xe8e4da),['ransel',A(KAOS,c),'kepar'],['ransel_saku',A(KAOS,c),'kepar'],['ransel_tali',0x2a2a2e]]}),
  peziarah:(s,a,b,c,r)=>{const q=A(SARUNG,b);return {rok:1,isi:[...kepala(s,peci(0xefeadd,r)),['koko',0xf2ecdf],['lengan_koko',0xf2ecdf],['kerah_koko',0xf2ecdf,'bordir',0xd8c89c],['sorban',a%2?0xefe9da:0x2f6450,'bunga',a%2?0x2f6450:0xe9e0c2],['sarung',q[0],'sarung',q[1]],...tanganKaki(s,A(ALAS,c))]}},
@@ -49,12 +49,12 @@ export const pakaian={
  petugasPutri:(s,a,b,c)=>({rok:1,isi:[...kerudung(s,0x3d3428),...tunik(0xa8987a,'kepar',undefined,0x8a7857,'kepar'),...bersepatu(s,0x1d1a1a)]}),
  pelajarPutri:(s,a,b,c)=>{const k=a%2?0x26365a:0x6b6f78;return {rok:1,isi:[...kerudung(s,0xf3efe6),...tunik(PUTIH,'polos',undefined,k,'kepar'),...bersepatu(s,HITAM,0xe8e4da),['ransel',A(GAMIS,c),'kepar'],['ransel_saku',A(GAMIS,c),'kepar']]}},
  peziarahPutri:(s,a,b,c)=>{const k=[0xf0ebe0,0x2c2a30,0x3f5f55][a%3];return {rok:1,isi:[...kerudung(s,k,b%2?'bordir':'polos',a%3?0xc9b58c:0xffffff),...gamis(k),...bersepatu(s,A(ALAS,b))]}},
- sesepuhPutri:(s,a,b,c)=>{const [p,x,y]=A(BATIK,b),k=[0x6d4a5c,0x4f6a5c,0x8c6a4a,0x44546b][a%4];return {rok:1,isi:[...kepala(s,[['sanggul',0x9a948e,'rambut']]),['kebaya',k,'bunga',0xe6d3b8],['lengan_gamis',k,'bunga',0xe6d3b8],['plaket_wanita',0xe6d3b8],['rok',x,p,y],...tanganKaki(s,A(ALAS,c))]}}
+ sesepuhPutri:(s,a,b,c)=>{const [p,x,y]=A(BATIK,b),k=[0x6d4a5c,0x4f6a5c,0x8c6a4a,0x44546b,0x9a6b62,0x5b4a3a][a%6];return {rok:1,isi:[...kepala(s,[['sanggul',0x9a948e,'rambut']]),['kebaya',k,'bunga',0xe6d3b8],['lengan_gamis',k,'bunga',0xe6d3b8],['plaket_wanita',0xe6d3b8],['rok',x,p,y],...tanganKaki(s,A(ALAS,c))]}}
 }
 // People built by person(): the player, the clerk, and everyone who drives.
 const tint={tint:true}
 Object.assign(pakaian,{
- pemain:(s,a,b,c,r)=>({isi:[...kepala(s,cepak(r)),...kemeja(0x187968,'kepar',undefined,'lengan_pendek',tint),...kerah(0x187968,'kepar',undefined,tint),['saku',0x187968,'kepar',undefined,tint],lengan(s),['celana',0x2b3445,'kepar'],...bersepatu(s,0x8a4a2c,0xefe6d2),...(a?[]:[['ransel',0xb5652f,'kepar'],['ransel_saku',0xd18442,'kepar'],['ransel_tali',0x4c3224]])]}),
+ pemain:(s,a,b,c,r)=>({isi:[...kepala(s,peci(undefined,r)),...kemeja(0x187968,'kepar',undefined,'lengan_pendek',tint),...kerah(0x187968,'kepar',undefined,tint),['saku',0x187968,'kepar',undefined,tint],lengan(s),['celana',0x2b3445,'kepar'],...bersepatu(s,0x8a4a2c,0xefe6d2),...(a?[]:[['ransel',0xb5652f,'kepar'],['ransel_saku',0xd18442,'kepar'],['ransel_tali',0x4c3224]])]}),
  tidur:(s,a,b,c,r)=>({isi:[...kepala(s,cepak(r)),...kemeja(0x187968,'polos',undefined,'lengan_pendek',tint),lengan(s),['celana',0x4a5568,'lurik',0x8b97a8],...tanganKaki(s,0).filter(q=>q[0]!=='kaki_sandal')]}),
  pengendara:(s,a,b,c,r,w)=>({isi:[...kepala(s,b%3?[['rambut_topi',r,'rambut'],['topi',[0x24303f,0x5a2a26,0x3a3f35][b%3],'kepar']]:cepak(r)),...kemeja(w??0,'polos',undefined,'lengan_pendek',w==null?tint:undefined),...kerah(w??0,'polos',undefined,w==null?tint:undefined),['saku',w??0,'polos',undefined,w==null?tint:undefined],lengan(s),['celana',A(CELANA,c),'kepar'],...bersepatu(s,0x241c1a)]}),
  pengendaraPutri:(s,a,b,c,r,w=0x3b676b)=>({isi:[...kerudung(s,A(JILBAB,c)),['kebaya',w],['lengan_gamis',w],['lengan_gamis_manset',w],['celana',A(CELANA,b),'kepar'],...bersepatu(s,0x241c1a)]})
@@ -94,10 +94,12 @@ export function busana(life,{outfit,woman=false,style=0}={}){
  const d=life?.data
  // Without a record only the caller's colours are known.
  if(!d)return woman?susun('gamis',A(WANITA,style),0,1+style,style,outfit):susun('santri',A(PRIA,style),0,style,style,outfit)
- const n=sidik(life.id),p=perempuan(life),a=n>>>3&15,b=n>>>9&15,c=n>>>15&15,pilih=(n>>>21)%100
+ // A coach party travels in one colour: everyone waiting in the same ring shares the seed of the clothes.
+ const n=sidik(life.id),kain=life.id.startsWith('lot-')?sidik(life.id.replace(/-\d+$/,'')):n
+ const p=perempuan(life),a=kain>>>3&15,b=kain>>>9&15,c=n>>>15&15,pilih=(kain>>>21)%100
  let nama=(p?wargaPutri:wargaPria)[d.role]??(p?'gamis':'kokoCelana'),usia=[0,1]
  const di=d.location||''
- if(/ziarah|Teras masjid/i.test(di)&&pilih<70)nama=p?'peziarahPutri':'peziarah'
+ if(/ziarah|Teras masjid/i.test(di)&&pilih<70||di==='Parkir bus'&&pilih<45)nama=p?'peziarahPutri':'peziarah'
  else if(/masjid/i.test(di)&&pilih<50)nama=p?'gamis':'santri'
  else if(!/Petugas|Sopir|Kernet|Kasir|Pengemudi/.test(d.role)&&d.name!=='Bu Umi'){
   if(pilih>=88){nama=p?'sesepuhPutri':'sesepuh';usia=[2]}

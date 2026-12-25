@@ -7,6 +7,9 @@ import {person} from './src/warga.js'
 import {villager} from './src/villager.js'
 import {passengers} from './src/passengers.js'
 import {makeCar} from './src/cars.js'
+import {face,rupa} from './src/psx.js'
+import {geometri} from './src/tokoh.js'
+import {pakaian,orang,ubah} from './src/busana.js'
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-2.08,2.08,1.07,-1.07,.1,20)
 cam.position.set(0,1.14,6);cam.lookAt(0,.9,0)
 scene.background=new T.Color(0xb8d7ce)
@@ -32,6 +35,23 @@ for(let i=0;i<80;i++){
 members.forEach((m,i)=>m.update?m.update(.016,5,0):m.pose(i===3?1.3:0,i===3?1:0))
 renderer.render(scene,cam)
 window.stats={bones,calls:renderer.info.render.calls,tri:renderer.info.render.triangles}
+// The heaviest person anyone can meet, at each distance: every outfit in every cut, with its face.
+window.budget=()=>{
+ const tris=g=>g.index.count/3,head=q=>Math.max(...rupa.map((r,i)=>{const m=face(new T.Bone(),i);m.jarak(q);return tris(m.geometry)}))
+ const heads=[head(0),head(1),head(2),0]
+ const worst=[0,0,0,0]
+ for(const [name,cut] of Object.entries(pakaian)){
+  if(name==='pemain'||name==='tidur')continue
+  for(let a=0;a<6;a++)for(let b=0;b<4;b++)for(let c=0;c<4;c++){
+   const {rok,isi}=cut(0,a,b,c,0),look={kunci:['uji',name,a,b,c].join(),rok,isi}
+   for(const l of name.startsWith('pengendara')?[look,ubah(look,'gh')]:[look])for(let q=1;q<4;q++)worst[q]=Math.max(worst[q],tris(geometri(l,q))+heads[q])
+  }
+ }
+ for(const wear of ['','g','gh'])worst[0]=Math.max(worst[0],tris(geometri(orang('pemain',null,wear),0))+heads[0])
+ const v=villager(new T.Group(),0,0,0),drawn=[],bones=new Set()
+ v.actor.traverse(o=>{if(o.isMesh)drawn.push(o.name);if(o.isSkinnedMesh)bones.add(o.skeleton.bones.length)})
+ return {worst,drawn,bones:[...bones]}
+}
 window.closeUp=()=>{cam.zoom=2.32;cam.position.set(-.9,1.5,6);cam.lookAt(-.9,1.45,0);cam.updateProjectionMatrix();renderer.render(scene,cam)}
 window.seated=async()=>{
  scene.remove(...scene.children.filter(c=>c.isGroup))
@@ -51,6 +71,11 @@ try{
  await page.addScriptTag({content:js.outputFiles[0].text})
  const stats=await page.evaluate(()=>window.stats)
  console.log(stats);assert(stats.bones>=80)
+ const budget=await page.evaluate(()=>window.budget())
+ console.log(budget)
+ budget.worst.forEach((n,q)=>assert(n<=[7000,3500,1200,350][q],n+' segitiga pada tingkat '+q))
+ assert.deepEqual(budget.drawn.sort(),['Busana','Wajah · PSX'])
+ assert(budget.bones.every(n=>n<=16))
  for(const [name,fn] of [['psx',null],['psx-face','closeUp'],['psx-seat','seated']]){
  if(fn)await page.evaluate(f=>window[f](),fn)
  await page.screenshot({path:'qa/'+name+'.jpg',quality:95})

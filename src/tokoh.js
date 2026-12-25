@@ -68,6 +68,18 @@ export function geometri(look,q){
  let row=lemari.get(look.kunci);if(!row)lemari.set(look.kunci,row=[])
  return row[q]??=rakit(look,q)
 }
+// Sending bones to the graphics card is most of what a person costs there. Someone standing still sends nothing.
+const satu=new T.Matrix4()
+class Rangka extends T.Skeleton{
+ update(){
+  const m=this.boneMatrices;let berubah=false
+  for(let i=0;i<this.bones.length;i++){
+   const e=satu.multiplyMatrices(this.bones[i].matrixWorld,this.boneInverses[i]).elements
+   for(let k=0;k<16;k++){const v=Math.fround(e[k]);if(v!==m[i*16+k]){m[i*16+k]=v;berubah=true}}
+  }
+  if(berubah&&this.boneTexture)this.boneTexture.needsUpdate=true
+ }
+}
 const pusat=new T.Vector3(),mata=new T.Vector3(),BOLA=new T.Sphere(new T.Vector3(0,.88,0),1.25)
 const lebarLayar=new T.Vector2()
 // rig: {hips,torso,neck,head,arms,forearms,hands,legs}. `dekat` is 0 for the player, 1 for everyone else.
@@ -88,10 +100,10 @@ export function badan(root,rig,look,{material=bahan,dekat=1}={}){
  const badanK=(yb-y0-H)/.445,ruas=[,,,,.277,.265,,.277,.265,,.39,.39,,.39,.39]
  const nyata=[,,,,forearms[0],hands[0],,forearms[1],hands[1],,legs[0][1],legs[0][2],,legs[1][1],legs[1][2]]
  const balik=PANGKAL.map(([x,y],i)=>i<3?geser(0,y0+H-[y0,yt,yn][i]).multiply(ulur(badanK,0,.85)):ulur(ruas[i]?-nyata[i].position.y/ruas[i]:1,x,y))
- const rangka=new T.Skeleton([...tulang,...kaki],balik)
+ const rangka=new Rangka([...tulang,...kaki],balik)
  const rokBalik=balik.slice()
  for(const [i,y] of KAIN)rokBalik[i]=new T.Matrix4().makeScale(1,y===LUTUT?L2/.39:L1/.39,1).multiply(new T.Matrix4().makeTranslation(0,-y,0))
- const rangkaRok=new T.Skeleton([...tulang,kain[0],kain[1],legs[0][2],kain[2],kain[3],legs[1][2]],rokBalik)
+ const rangkaRok=new Rangka([...tulang,kain[0],kain[1],legs[0][2],kain[2],kain[3],legs[1][2]],rokBalik)
  const mesh=new T.SkinnedMesh(geometri(look,dekat),material)
  mesh.name='Busana';mesh.castShadow=mesh.receiveShadow=true
  mesh.boundingSphere=BOLA;root.add(mesh)
@@ -108,7 +120,7 @@ export function badan(root,rig,look,{material=bahan,dekat=1}={}){
   const q=d<(tingkat>1?9.4:10.4)?dekat:d<(tingkat>2?23.8:25.8)?2:3
   if(q===tingkat)return
   tingkat=q;mesh.geometry=geometri(busana,q)
-  api.muka&&(api.muka.visible=q<3)
+  if(api.muka){api.muka.visible=q<3;api.muka.jarak(q)}
  }
  const TUMIT=new T.Vector3(),lutut=new T.Vector3(),mataKaki=new T.Vector3(),q=new T.Quaternion()
  // The skirt is pushed by whichever leg is furthest forward or back and otherwise hangs.

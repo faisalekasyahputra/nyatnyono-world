@@ -98,10 +98,10 @@ function lukis(style){
 }
 const rangkaTile=new Map()
 // 72 frames (6 moods, 3 eyelids, 4 mouths) share one head; only the coordinates differ.
-function kepala(p){
- const nama=p?'muka_wanita':'muka_pria'
- if(rangkaTile.has(nama))return rangkaTile.get(nama)
- const g=potong(nama,1),pos=new Float32Array(g.n*3),nor=new Float32Array(g.n*3),color=new Float32Array(g.n*3)
+function kepala(p,q=1){
+ const nama=p?'muka_wanita':'muka_pria',kunci=nama+q
+ if(rangkaTile.has(kunci))return rangkaTile.get(kunci)
+ const g=potong(nama,q),pos=new Float32Array(g.n*3),nor=new Float32Array(g.n*3),color=new Float32Array(g.n*3)
  for(let i=0;i<g.n;i++){
   pos.set([g.pos[i*3]/16384,g.pos[i*3+1]/16384-1.566,g.pos[i*3+2]/16384],i*3)
   nor.set([g.nor[i*3]/127,g.nor[i*3+1]/127,g.nor[i*3+2]/127],i*3);color.fill(g.shade[i]/255,i*3,i*3+3)
@@ -116,7 +116,7 @@ function kepala(p){
   f.setIndex(index);f.setAttribute('position',position);f.setAttribute('normal',normal);f.setAttribute('color',shade);f.setAttribute('uv',new T.BufferAttribute(uv,2))
   return f
  })
- rangkaTile.set(nama,tiles);return tiles
+ rangkaTile.set(kunci,tiles);return tiles
 }
 export function portrait(style=0){
  style=Math.abs(style)%rupa.length
@@ -130,7 +130,12 @@ export function portrait(style=0){
 export function face(head,style,size=1){
  const {geo,mat,tiles}=portrait(style)
  const m=new T.Mesh(geo,mat)
- head.express=expression(m,tiles)
+ const ganti=expression(m,tiles)
+ // Beyond ten metres a lighter head makes the same faces.
+ let dipakai=tiles
+ const pasang=()=>{m.geometry=dipakai[m.userData.frame||0]}
+ m.jarak=q=>{dipakai=q===2?kepala(rupa[Math.abs(style)%rupa.length].p,2):tiles;pasang()}
+ head.express=(...a)=>{const r=ganti(...a);if(dipakai!==tiles)pasang();return r}
  m.name='Wajah · PSX';m.scale.setScalar(size);m.receiveShadow=true;head.add(m)
  return m
 }
