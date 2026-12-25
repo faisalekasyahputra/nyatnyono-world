@@ -386,7 +386,16 @@ export function scooters({camera:worldCamera,actor,position,hit,sight,eaves,clea
  camBlend=1
  }
  let contact
+ let waited=-9
+ // The driver brakes for whoever is in the way, and never rides into them.
  function simulate(b,accel,steer,braking){
+ const {x,z,yaw,roll}=b,way=fleet.inWay(b,Math.abs(b.speed)>.05?b.speed:accel)
+ if(way&&accel&&Math.abs(b.speed)<.3&&elapsed-waited>6){waited=elapsed;notice('Ada warga di depan · Tunggu ia menepi')}
+ const bump=advance(b,way&&Math.abs(b.speed)<.05?0:accel,steer,braking||way)
+ if(fleet.ranInto(b,{x,z,yaw}))Object.assign(b,{x,z,yaw,roll,speed:0})
+ return bump
+ }
+ function advance(b,accel,steer,braking){
  pushes.tick(step,b)
  if(b.evacuating&&Math.abs(accel)>.1)b.evacuating.depart=true
  if(b.exitLocked){b.speed=0;return 0}

@@ -1,15 +1,19 @@
 // The village guards: they come to a queue, let both directions pass in turn, warn the
 // player and move a vehicle that is left on the road. Villagers and low things are solid.
+// The player's vehicle brakes for them.
 //   node qa/linmas.mjs          also writes qa/linmas-*.jpg
+//   node qa/linmas.mjs warga 24 only the vehicles against villagers, 24 attempts each
+//   node qa/linmas.mjs warga 24 l300
 import {chromium} from 'playwright-core'
 import {build} from 'esbuild'
 import {readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const hook=`
 import {walkers} from './parking.js'
+import {touches} from './contact.mjs'
 import {mainRoad} from './giliran.mjs'
 let fake=0
-window.game={T,camera,rides,position,keys,guards,mainRoad,walkers,story,warp,hit,renderer,scene,set yaw(v){yaw=v},
+window.game={T,camera,rides,position,keys,guards,mainRoad,walkers,touches,story,warp,hit,renderer,scene,set yaw(v){yaw=v},
  step(dt){window.HOLD=true;fake=Math.max(fake,last)+dt*1000;frame(fake)}}
 `
 const result=await build({entryPoints:['src/world.js'],bundle:true,loader:{'.bin':'binary','.glb':'binary','.jpg':'dataurl'},format:'iife',minify:true,write:false,define:{QA:'true'},plugins:[{name:'linmas',setup(b){
@@ -78,7 +82,47 @@ const left=async([kind,i])=>{
  const t=g.t,done=await g.run(150,()=>g.said(/Sudah di tepi/)),road=g.mainRoad.turns.at(b),q=g.mainRoad.turns.lane(road.s,1,0)
  return {done,seconds:Math.round(g.t-t),warned:!!g.said(/Tolong pindahkan/),moved:Math.hypot(b.x-at.x,b.z-at.z),middle:Math.hypot(b.x-q.x,b.z-q.z)-b.width/2,free:g.rides.free(b,b)}
 }
+// Full throttle at villagers from 13 m away. Nobody may end up inside the vehicle, and
+// they may not hold it up for good either.
+const ram=async([kind,most])=>{
+ const g=game;await g.ready();g.story.state.minutes=1110;const b=await g.mount(kind)
+ const out={tries:0,through:0,longest:0,stuck:0,braked:0,where:[]},length=g.mainRoad.turns.length
+ const people=()=>g.walkers.filter(w=>w.actor.visible&&w.actor.parent?.visible).map(w=>{const p=w.actor.getWorldPosition(new g.T.Vector3());return {w,x:p.x,z:p.z}})
+ for(let s=g.guards[0].post-90;s<g.guards[0].post+260&&s<length&&out.tries<most;s+=6){
+  const c=g.mainRoad.turns.lane(s,1,0);Object.assign(b,{x:c.x,z:c.z,speed:0});Object.assign(g.position,{x:c.x,z:c.z});for(let i=0;i<3;i++)g.step(.05)
+  const p=people().filter(p=>Math.hypot(p.x-c.x,p.z-c.z)<18)[s/6%3|0];if(!p)continue
+  const open=q=>{for(let d=0;d<=16;d+=.8)if(!g.rides.free(b,{x:q.x+d*Math.sin(q.yaw),z:q.z+d*Math.cos(q.yaw),yaw:q.yaw}))return false;return true}
+  const start=Array.from({length:24},(_,i)=>i*Math.PI/12).map(a=>({x:p.x-13*Math.sin(a),z:p.z-13*Math.cos(a),yaw:a})).find(q=>open(q)&&!people().some(o=>g.touches(o,{...q,width:b.width,length:b.length},1)))
+  if(!start)continue
+  // Every third attempt in reverse.
+  const back=out.tries++%3===2
+  Object.assign(b,{...start,yaw:start.yaw+(back?Math.PI:0),speed:back?-3:9,steer:0,lean:0});g.keys.clear();g.keys.add(back?'KeyS':'KeyW')
+  let inside=0,slow=99
+  for(let i=0;i<(back?160:120)&&g.rides.phase==='drive';i++){
+   g.step(.05);if(people().some(q=>g.touches(q,b,.02)))inside+=.05
+   slow=Math.min(slow,b.speed)
+   if(Math.hypot(b.x-start.x,b.z-start.z)>16)break
+  }
+  // Held up by somebody at the end: they get twelve more seconds to step aside.
+  if(Math.abs(b.speed)<.1&&g.rides.fleet.inWay(b,back?-1:1)){
+   const o={x:b.x,z:b.z}
+   if(!await g.run(12,()=>Math.hypot(b.x-o.x,b.z-o.z)>.6)&&g.rides.fleet.inWay(b,back?-1:1)){
+    out.stuck++
+    out.where.push([s|0,back,...people().filter(q=>g.touches(q,b,.8)).map(q=>[(q.x-b.x)*Math.cos(b.yaw)-(q.z-b.z)*Math.sin(b.yaw),(q.x-b.x)*Math.sin(b.yaw)+(q.z-b.z)*Math.cos(b.yaw),q.w.x,q.w.z].map(n=>+n.toFixed(2)))])
+   }
+  }
+  g.keys.clear()
+  if(!back&&slow<8)out.braked++
+  if(inside){out.through++;out.longest=Math.max(out.longest,+inside.toFixed(2));out.where.push([s|0,p.w.daily?'harian':'tetap',+inside.toFixed(2)])}
+  if(g.rides.phase!=='drive'){for(let k=0;k<200&&g.rides.phase;k++)g.step(.05);await g.wait(0);if(await g.mount(kind)!==b)break}
+  await g.wait(0)
+ }
+ return out
+}
 try{
+ const rams=await Promise.all((process.argv[4]?[process.argv[4]]:['beat','l300','truck7']).map(k=>game('warga-'+k,ram,[k,Number(process.argv[3])||10])))
+ for(const r of rams)assert(r.tries>7&&!r.through&&!r.stuck,'menembus atau tertahan warga')
+ if(process.argv[2]==='warga')process.exit()
  const cases=await Promise.all([
   game('motor',left,['beat',0]),
   game('truk',left,['truck7',1]),

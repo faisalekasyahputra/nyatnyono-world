@@ -96,7 +96,7 @@ Dua petugas Linmas berjaga di simpang balai desa dan simpang masjid. Saat antrea
 - **Kendaraan Anda menutup jalan**. Petugas menegur dahulu. Pindahkan dalam 15 detik, atau 25 detik jika Anda di dalam kendaraan. Setelah itu petugas memindahkannya ke tepi jalan.
 - **Anda berdiri di jalur kendaraan**. Petugas meminta Anda minggir. Petugas tidak memindahkan avatar.
 
-Sopir mengerem untuk warga yang ada di depannya. Avatar tidak dapat berjalan menembus warga, bangku, gerobak dan pagar tanaman.
+Sopir mengerem untuk warga yang ada di depannya. Kendaraan yang Anda kemudikan juga mengerem sendiri jika warga belum sempat menepi, saat maju maupun mundur. Avatar tidak dapat berjalan menembus warga, bangku, gerobak dan pagar tanaman.
 
 ### Menyapa warga
 

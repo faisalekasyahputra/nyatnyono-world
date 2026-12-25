@@ -11,7 +11,11 @@ const result=await build({entryPoints:['src/world.js'],bundle:true,loader:{'.bin
 
    window.test={story,rides,position,camera,warp,hit,outside,localTraffic,residents,
     look(x,z,angle){warp({x,z},angle);streetCam(true);pitch=.157},
-    advance(n,keys=[]){for(let i=0;i<n&&rides.active;i++)rides.frame(.05,camera,new Set(keys),0,0,false)}
+    // Villagers move along, or one who stands in the way could never step aside.
+    advance(n,keys=[]){for(let i=0;i<n&&rides.active;i++){
+     rides.frame(.05,camera,new Set(keys),0,0,false)
+     clock+=.05;village.frame(clock);rides.fleet.avoid(.05)
+    }}
    }
   `}))
  }

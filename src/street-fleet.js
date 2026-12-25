@@ -1,7 +1,7 @@
 import {evacuations} from './evacuation.js'
 import {say,react} from './expression.js'
 import {resident,remember} from './npc-memory.js'
-import {overlaps,blocks,touches,bodySize,brakingZone,bikeSize} from './contact.mjs'
+import {overlaps,blocks,touches,separation,bodySize,brakingZone,bikeSize} from './contact.mjs'
 import {diameter,chooseLOD} from './vehicle-lod.mjs'
 import {fleet} from './bussid.js'
 import {omprengan} from './garasi.js'
@@ -160,6 +160,18 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
   const d=(p.x-x)**2+(p.z-z)**2
   return d<.45**2&&d<(p.x-position.x)**2+(p.z-position.z)**2
  })
+ // Whether somebody stands where the vehicle b, driven by the player, needs the road to
+ // stop when it goes in direction dir. At rest that is .4 m: less than the .5 m which
+ // villagers keep to a bumper, or both would wait for each other.
+ const inWay=(b,dir)=>{
+  const yaw=dir<0?b.yaw+Math.PI:b.yaw,zone=brakingZone({x:b.x,z:b.z,yaw,width:b.width,length:b.length},b.speed*b.speed/16+.2)
+  return crowd.some(p=>touches(p,zone,.2)&&(p.x-b.x)*sin(yaw)+(p.z-b.z)*cos(yaw)>0)
+ }
+ // Whether b, which stood at from, has moved into somebody. Moving away from them is free.
+ const ranInto=(b,from)=>{
+  const gap=(p,v)=>separation({x:p.x,z:p.z,yaw:v.yaw,width:0,length:0},{x:v.x,z:v.z,yaw:v.yaw,width:b.width,length:b.length})
+  return crowd.some(p=>{const now=gap(p,b);return now<.12&&now<gap(p,from)-1e-6})
+ }
  // Since when drivers wait for the player on foot, for the guards.
  let held=null
  function wait(car){
@@ -332,14 +344,21 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
     if(u*u+v*v>22*22)continue
     const c=cos(b.yaw),s=sin(b.yaw)
     const side=c*u-s*v,along=s*u+c*v
-    const gap=b.width*.5+w.space-Math.abs(side)
+    // They keep to the side they are on now, or they would run across in front of it.
+    const edge=b.width*.5+w.space,own=Math.sign(side+c*w.x-s*w.z)||1,gap=edge-side*own
     const ahead=along*Math.sign(b.speed||b.velocity||0)>0
     const depth=b.length*.5+.5-Math.abs(along)
     const pace=Math.abs(b.speed??b.velocity??0),look=ahead?Math.max(pace>.2?1.5:0,pace*w.look):0
     if(gap<=0||depth+look<=0)continue
-    const shift=side<0?-gap:gap
+    let shift=own*gap
     const end=along<0?-depth:depth
-    const sideways=look>.15||gap<depth
+    let sideways=look>.15||gap<depth
+    // A wall on this side: cross to the other one, or else walk on ahead of the vehicle.
+    if(sideways&&hit(point.x+shift*c,point.z-shift*s)){
+     const other=shift-2*own*edge
+     if(!hit(point.x+other*c,point.z-other*s))shift=other
+     else if(depth>0)sideways=false
+    }
     const x=sideways?shift*c:end*s,z=sideways?-shift*s:end*c
     if(!hit(point.x+x,point.z+z)&&Math.hypot(dx,dz)<Math.hypot(x,z)){dx=x;dz=z;fast=Math.abs(b.speed||b.velocity||0)>4}
    }
@@ -367,6 +386,10 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
    const ease=1-Math.exp(-(danger?w.reaction:4)*dt)
    const f=w.daily?Math.min(ease,dt*(fast?5:danger?2:1.1)/Math.max(.001,Math.hypot(dx-w.x,dz-w.z))):ease
    w.x+=(dx-w.x)*f;w.z+=(dz-w.z)*f
+   // Nobody walks into a vehicle: they wait where they stood.
+   const last=w.stood,x=point.x+w.x,z=point.z+w.z
+   if(last&&Math.hypot(last.x-x,last.z-z)<1&&nearby.some(b=>touches({x,z},b,.1)&&!touches(last,b,.1))){w.x=last.x-point.x;w.z=last.z-point.z}
+   w.stood={x:point.x+w.x,z:point.z+w.z}
    if(Math.abs(w.x)+Math.abs(w.z)<.005){crowd.push({x:point.x,z:point.z,w});continue}
    const y=floor(point.x,point.z)
    point.x+=w.x;point.z+=w.z
@@ -392,5 +415,5 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
   const own=car.body||car
   return fits(own,p,hit,{vehicle:()=>some(own,v=>overlaps(own,v,.19,p))})
  }
- return {ready,move,brake,take,unseat,handover,some,avoid,bumps,held:()=>held,talk,clearLane,retire}
+ return {ready,move,brake,take,unseat,handover,some,avoid,bumps,inWay,ranInto,held:()=>held,talk,clearLane,retire}
 }
