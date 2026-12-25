@@ -1,7 +1,7 @@
 import {say,react} from './expression.js'
-import {T,scene,box,group} from './kit.js'
+import {T,scene,box,group,animate} from './kit.js'
 import {pilgrim} from './ziarah.js'
-import {floor} from './warga.js'
+import {floor,hall,outside} from './warga.js'
 import {residents,remember} from './npc-memory.js'
 import {wib,clockText,timeScale} from './routine.js'
 import {walkers} from './parking.js'
@@ -15,6 +15,37 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
  const hud=document.getElementById('dayPreview'),[caption,next,exit]=hud.children
  let preview=null,lastSocial=0,lastMessage=0
  const pool=[],actors=new Map()
+ // Whoever was placed at the bus terminal spends the working hours right there.
+ const menunggu=walkers.filter(w=>/^(lot|terminal)-/.test(w.life.id))
+ const hitung=T.Object3D.prototype.updateMatrixWorld
+ for(const w of menunggu){
+  w.life.station=w.actor;w.cincin=w.life.id.split('-').map(Number);w.hadap=w.actor.rotation.y;w.isyarat=0;w.panggul=w.actor.getObjectByName('Pelvis')
+  w.panggul.updateMatrixWorld=function(f){if(!this.diam)hitung.call(this,f)}
+ }
+ let lensa
+ animate.push((t,camera)=>lensa=camera)
+ const titik=new T.Vector3(),arah=new T.Vector3()
+ const terlihat=o=>!!lensa&&o.getWorldPosition(titik).sub(lensa.position).lengthSq()<60*60&&titik.dot(lensa.getWorldDirection(arah))>0
+ // Waiting in a ring: everyone breathes and blinks, one at a time does the talking.
+ let giliran=0
+ function mengobrol(t){
+  // Every other frame up close, every fourth further off: breathing needs no more.
+  giliran++
+  lensa?.getWorldDirection(arah)
+  for(const [i,w] of menunggu.entries()){
+   const {actor,origin,life,cincin,panggul}=w
+   if(!origin||!life.now||!actor.visible||!actor.parent.visible)continue
+   const jarak=near(life.now,position)
+   const belakang=lensa&&(life.now.x-lensa.position.x)*arah.x+(life.now.z-lensa.position.z)*arah.z<-1
+   // Between turns, out of reach and behind the camera the pose rests and costs nothing.
+   if(panggul.diam=w.lalu!=null&&(belakang||jarak>26||(i+giliran)%(jarak<10?2:4)>0))continue
+   const dt=Math.min(.1,t-(w.lalu??t)),disapa=conversation?.r===life;w.lalu=t
+   w.isyarat=T.MathUtils.damp(w.isyarat,disapa||Math.floor(t/4.3+cincin.at(-2))%5===cincin.at(-1)?.8:0,4,dt)
+   const putar=(disapa?Math.atan2(position.x-life.now.x,position.z-life.now.z)-actor.parent.rotation.y:w.hadap)-actor.rotation.y
+   actor.rotation.y+=Math.atan2(Math.sin(putar),Math.cos(putar))*(1-Math.exp(-5*dt))
+   actor.pose(i*.91,0,t+i*3.1,w.isyarat)
+  }
+ }
  const button=document.getElementById('greetNpc')
  let nearest,conversation,lastTime,lastPreview
  function greet(){
@@ -43,7 +74,8 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
    preview={r,index,start:performance.now(),at:entry.at+(index===10?-3*timeScale:.05)}
    hud.hidden=false
   }
-  const p=index===-1&&r.now?.slot!=null?r.now:day.state(preview?.at??(index===0?0:timeOfDay()))
+  let p=index===-1&&r.now?.slot!=null?r.now:day.state(preview?.at??(index===0?0:timeOfDay()))
+  if(p.key==='work'&&r.station&&!day.service){r.station.getWorldPosition(titik);p={...p,x:titik.x,z:titik.z}}
   let spot
   for(const range of [3.6,2.8,2,1.2])for(let j=0;j<16&&!spot;j++){
    const a=p.yaw+Math.PI*.36+j*Math.PI/8
@@ -53,7 +85,7 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
   if(!spot){spot={...day.home,a:0}}
   if(p.key==='work'){
    if(r.id==='mart')spot={x:1019.21,z:-1092.57,a:-1.64}
-   if(r.id==='hall')spot={x:185.06,z:-151.57,a:-.16}
+   if(r.id==='hall')spot={...outside(0,1.43),a:hall.yaw-.21}
    if(r.id==='umi')spot={x:175.7,z:-130.6,a:Math.PI}
   }
   travel(spot)
@@ -118,12 +150,23 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
    }
    const activity=meeting.activity(r)
    if(model&&r.now?.slot!==activity?.slot){model.at=time;model.last=null;model.w.x=model.w.z=0}
-   const p=r.now=activity||r.day.state(model?.at??time)
+   let p=activity||r.day.state(model?.at??time)
+   // Work with a body of its own: that is where this resident is, not at a building.
+   const pos=!r.day.service&&r.station
+   if(pos){
+    const hadir=p.key==='work'&&!r.onBoard
+    // Nobody pops up or vanishes in front of the player.
+    if(hadir){pos.getWorldPosition(titik);p={...p,x:titik.x,z:titik.z}}
+    const tampak=hadir&&near(position,p)<60
+    if(pos.visible!==tampak&&(seek||!terlihat(pos)))pos.visible=tampak
+    r.day.job=r.data.location
+   }
+   r.now=p
    const gap=near(position,p)
-   if(!rides.active&&!r.onBoard&&(gap<range||preview?.r===r&&gap<4.8)&&!['pray','home'].includes(p.key)&&!(r.id.startsWith('route-')&&p.key==='work')){
+   if(!rides.active&&!r.onBoard&&(gap<range||preview?.r===r&&gap<4.8)&&!['pray','home'].includes(p.key)&&!(/^(route|terminal)-/.test(r.id)&&p.key==='work')){
     range=preview?.r===r?0:gap;nearest=r
    }
-   r.skip=r.onBoard||p.key==='home'||(p.key==='work'&&(r.day.service||r.id.startsWith('route-')&&preview?.r!==r))
+   r.skip=r.onBoard||p.key==='home'||(p.key==='work'&&(r.day.service||!!pos||r.id.startsWith('route-')&&preview?.r!==r))
    if(!preview){
     const previous=r.lastStage
     if(previous&&previous!==p.key){
@@ -149,8 +192,9 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
    if(button.textContent!==label)button.textContent=label
   }
   if(!preview&&now-lastSocial>=1){lastSocial=now;exchange(list,now)}
-  for(const w of walkers)if(w.life?.day&&!w.daily)w.actor.visible=false
-  for(const r of residents.values())if(r.station&&r.now&&r.id!=='mart')r.station.visible=r.now.key==='work'
+  for(const w of walkers)if(w.life?.day&&!w.daily&&w.life.station!==w.actor)w.actor.visible=false
+  const pemilik=residents.get('umi');if(pemilik?.station&&pemilik.now)pemilik.station.visible=pemilik.now.key==='work'
+  mengobrol(t)
   const cashier=residents.get('mart');if(cashier?.station&&cashier.now?.key!=='work')cashier.station.visible=false
   clerk.pivot.visible=!residents.get('hall')?.now||residents.get('hall').now.key==='work'
   visible.sort((a,b)=>a===preview?.r?-1:b===preview?.r?1:near(position,a.now)-near(position,b.now))

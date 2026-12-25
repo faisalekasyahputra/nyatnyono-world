@@ -1,4 +1,4 @@
-import {T,PI,V,group,scene,blob,box} from './kit.js'
+import {T,PI,V,scene} from './kit.js'
 import {person,floor} from './warga.js'
 const {sin,cos,abs,min,max,exp}=Math
 const {smoothstep:S,lerp}=T.MathUtils
@@ -6,12 +6,6 @@ const local=V(),hip=V(0,.892,0)
 function passenger(){
  const npc=person(scene,false,false)
  npc.shirt.color.setHex(0x94543c)
- const head=npc.rig.head
- for(const child of head.children)if(child.position.y>.09)child.visible=false
- const helmet=group(head,0,.035,-.026)
- blob(helmet,0xe9c783,0,.055,-.043,.185,.166,.151)
- box(helmet,0x20242c,0,.071,.139,.305,.028,.093)
- for(const s of [-1,1])blob(helmet,0xe9c783,.15*s,-.03,0,.043,.116,.097)
  return npc
 }
 // Keep each articulated body above the actual sloping pavement. The
@@ -46,6 +40,7 @@ function pose(p,t){
  body.position.copy(hip).multiplyScalar(-1)
  head.rotation.set(.19*(1-up),p.side*.29*(1-up),0)
  head.express(head,pivot.life,t<.8?3:4)
+ p.actor.rig.rupa({helm:true})
  for(const [i,s] of [-1,1].entries()){
   const [leg,knee,foot]=legs[i],[upper,lower,hand]=arms[i]
   const outside=s===p.side
@@ -56,6 +51,7 @@ function pose(p,t){
   lower.rotation.set((-.27-.28*spread+1.56*curl)*(1-up)-.3*kneel,0,0)
   hand.rotation.set(0,0,0)
  }
+ p.actor.rig.rok()
 }
 export function spill({actor,rig,hit,occupied,sound,reduce}){
  let guest,state
@@ -63,6 +59,7 @@ export function spill({actor,rig,hit,occupied,sound,reduce}){
   p.pivot.rotation.set(0,0,0,'YXZ');p.rig.body.position.setScalar(0)
   p.rig.head.rotation.set(0,0,0)
   for(const limb of [...p.rig.arms,...p.rig.legs])for(const bone of limb)bone.rotation.set(0,0,0)
+  p.rig.rupa()
  }
  function hideGuest(){if(guest)guest.pivot.visible=false}
  function cancel(){
@@ -70,7 +67,7 @@ export function spill({actor,rig,hit,occupied,sound,reduce}){
   resetBody(actor);rig.reset();hideGuest();state=null
  }
  function start(b,c,camera){
-  if(b.pillion)guest??=passenger()
+  if(b.pillion){guest??=passenger();guest.pivot.life=b.riders?.[0]}
   rig.reset()
   const forward=V(sin(b.yaw),0,cos(b.yaw)),right=V(forward.z,0,-forward.x)
   const side=c.side>.1?-1:1
