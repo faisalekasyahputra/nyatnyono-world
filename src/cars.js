@@ -15,9 +15,9 @@ export const spots={
  l300:[[210,-140,-1.15],[176.5,-137.5,1.79],[215.5,-143,-.97]],
  bus:[[214.28,-239.71,-2.19],[213.05,-240.58,-2.19],[191.19,-242.58,.95],[185.39,-238.71,-.62]]
 }
-// 9 m strips to the road: the motorbike's way out from the shop, and the walk
-// from the village hall (its place in routine.js).
-const waysOut=[[193.6,-132.83,-1.15],[187.63,-140.4,.43]]
+// 9 m strips to the road: the motorbike's way out from the shop, the walk
+// from the village hall (its place in routine.js), and the L300's way out.
+const waysOut=[[193.6,-132.83,-1.15],[187.63,-140.4,.43],[206.3,-138.9,-1.43]]
 // No tree, hedge or post may grow into the ground where these vehicles stand.
 export function bayAt(x,z,r=0){
  for(const [kind,list] of [...Object.entries(spots),['way',waysOut]]){
