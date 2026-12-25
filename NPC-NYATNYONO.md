@@ -23,7 +23,7 @@ Batas segitiga, termasuk wajah:
 
 | Jarak | Batas | Terberat saat ini |
 | --- | ---: | ---: |
-| Pemain | 7.000 | 6.940 |
+| Pemain | 7.000 | 6.884 |
 | Warga sampai 10 m | 3.500 | 3.382 |
 | Warga 10–25 m | 1.200 | 924 |
 | Warga di atas 25 m | 350 | 282 |

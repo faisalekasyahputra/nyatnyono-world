@@ -1,7 +1,7 @@
 import {say,react} from './expression.js'
 import {T,scene,box,group,animate} from './kit.js'
 import {pilgrim} from './ziarah.js'
-import {floor} from './warga.js'
+import {floor,hall,outside} from './warga.js'
 import {residents,remember} from './npc-memory.js'
 import {wib,clockText,timeScale} from './routine.js'
 import {walkers} from './parking.js'
@@ -76,7 +76,7 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
   if(!spot){spot={...day.home,a:0}}
   if(p.key==='work'){
    if(r.id==='mart')spot={x:1019.21,z:-1092.57,a:-1.64}
-   if(r.id==='hall')spot={x:185.06,z:-151.57,a:-.16}
+   if(r.id==='hall')spot={...outside(0,1.43),a:hall.yaw-.21}
    if(r.id==='umi')spot={x:175.7,z:-130.6,a:Math.PI}
   }
   travel(spot)
