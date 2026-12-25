@@ -306,10 +306,11 @@ function settle(list){
  }
 }
 // Half the carriageway at distance s along the main road, and how far from its
-// middle the face of a thing stands that is `mundur` metres from the edge. Two
-// buses that pass each other need 3.6 m on either side of the middle.
+// middle a thing stands that is `mundur` metres from the edge. Two buses that
+// pass each other need 3.6 m on either side of the middle, so the part that
+// sticks out `reach` metres towards the road stays behind that line.
 export const halfAt=s=>roadWidth/2
-export const fromMiddle=(s,mundur)=>max(3.6,halfAt(s)+mundur)
+export const fromMiddle=(s,mundur,reach=0)=>max(3.6+reach,halfAt(s)+mundur)
 let mainSamples
 function mainRoad(x,z){
  let best=null

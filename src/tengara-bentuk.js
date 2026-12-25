@@ -1,6 +1,6 @@
 import {T,V,C,group,box,pole,rod,blob,mesh,texture,Patch,PI} from './kit.js'
 import {approachRoute} from './lintasan.js'
-import {segments,project,lots,halfAt,fromMiddle} from './tapak.js'
+import {segments,project,lots,fromMiddle} from './tapak.js'
 import {pernak} from './tengara.js'
 
 // Walls, fences, signs and small stalls of tengara.js. Everything is made of
@@ -39,8 +39,8 @@ const tone=(c,k)=>C(c).multiplyScalar(k).getHex()
 export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
  const road=approachRoute(H)
  // Local z points to the carriageway, x runs along it.
- function place(s,sisi,mundur){
-  const p=road.at(s,sisi*fromMiddle(s,mundur)),a=road.at(s-1),b=road.at(s+1)
+ function place(s,sisi,mundur,reach){
+  const p=road.at(s,sisi*fromMiddle(s,mundur,reach)),a=road.at(s-1),b=road.at(s+1)
   return group(root,p.x,H(p.x,p.z),p.z,Math.atan2(b.x-a.x,b.z-a.z)+sisi*PI/2)
  }
  const clear=(g,w,d,least=.1)=>{
@@ -112,14 +112,14 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
     const r=lots.find(l=>l.id===o.lot),x=r.x+r.nx*(r.d/2+.3),z=r.z+r.nz*(r.d/2+.3)
     return board(group(root,x,H(r.x,r.z)+3.5,z,Math.atan2(r.nx,r.nz)),o,0,0,0,o.w,o.h)
    }
-   const g=place(o.s,o.sisi,o.mundur),{w,h}=o,y=1.15+h/2+(h<1?.75:.1)
+   const g=place(o.s,o.sisi,o.mundur,o.w*.29),{w,h}=o,y=1.15+h/2+(h<1?.75:.1)
    for(const k of [-1,1])pole(g,o.tiang??metal,k*(w/2-.06),y/2+h/4-.1,-.05,o.tiang?.06:.035,y+h/2+.2)
    // Read by people coming up the road.
    g.rotation.y+=o.sisi*.62
    board(g,o,0,y,0,w,h)
   },
   pos(o){
-   const g=place(o.s,o.sisi,o.mundur+o.d/2),{w,d,warna}=o,h=2.45
+   const g=place(o.s,o.sisi,o.mundur+o.d/2,o.d/2+.76),{w,d,warna}=o,h=2.45
    box(g,slate,0,-.4,0,w+.12,1,d+.12)
    if(o.kios){
     box(g,warna,0,.62,0,w,1.1,d);box(g,tone(warna,.55),0,1.6,-.12,w-.16,.95,d-.3)
@@ -135,7 +135,7 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
    if(o.teks)board(g,o,0,h+.42,d/2+.42,w*.86,.62)
   },
   gerobak(o){
-   const g=place(o.s,o.sisi,o.mundur+.45)
+   const g=place(o.s,o.sisi,o.mundur+.45,.62)
    box(g,o.warna,0,.78,0,1.7,.72,.78);box(g,cream,0,1.17,0,1.82,.05,.9)
    box(g,0xcfe3e8,0,1.45,-.1,1.4,.5,.5)
    for(const x of [-1,1])for(const z of [-1,1])pole(g,metal,x*.78,1.55,z*.36,.024,.86)
@@ -144,9 +144,9 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
   },
   gardu(o){
    for(const k of [-1,1]){
-    const g=place(o.s+k*1.35,o.sisi,o.mundur);pole(g,grey,0,4.2,0,.14,9)
+    const g=place(o.s+k*1.35,o.sisi,o.mundur,.4);pole(g,grey,0,4.2,0,.14,9)
    }
-   const g=place(o.s,o.sisi,o.mundur)
+   const g=place(o.s,o.sisi,o.mundur,.4)
    for(const y of [4.4,7.6])box(g,iron,0,y,0,3.1,.14,.16)
    box(g,0x7f8b90,0,5.2,0,1.05,1.35,.8);for(let i=-3;i<=3;i++)box(g,0x6b767b,i*.15,5.15,.43,.05,1,.12)
    for(const x of [-.35,0,.35])pole(g,0x6d3b2a,x,6.08,0,.05,.4)
@@ -165,19 +165,19 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
    return g
   },
   tiang(o){
-   const g=place(o.s,o.sisi,o.mundur)
+   const g=place(o.s,o.sisi,o.mundur,.32)
    box(g,o.warna,0,.9,0,.5,2.8,.5);box(g,cream,0,2.35,0,.64,.12,.64);blob(g,cream,0,2.56,0,.18,.18,.18)
   },
   pot(o){
    for(let s=o.s[0];s<o.s[1];s+=1.15){
-    const g=place(s,o.sisi,o.mundur)
+    const g=place(s,o.sisi,o.mundur,.28)
     if(!clear(g,.4,.4,.05))continue
     pole(g,0xa4552f,0,.17,0,.17,.36);blob(g,s%2>1?0x4d8a3b:0x6fa33f,0,.62,0,.28,.4,.28)
    }
   },
   ban(o){
    for(let i=0;i<9;i++){
-    const g=place(o.s+(i%4)*.72,o.sisi,o.mundur+(i>7?.5:0))
+    const g=place(o.s+(i%4)*.72,o.sisi,o.mundur+(i>7?.5:0),.34)
     pole(g,coal,0,.13+.23*(i>>2),0,.34,.22);pole(g,0x5a5b5c,0,.13+.23*(i>>2),0,.17,.235)
    }
   },
@@ -197,7 +197,7 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
   },
   bangsal(o){
    // Open timber shed: posts, zinc roof, stacks of sawn wood below.
-   const {w,d}=o,g=place(o.s,o.sisi,o.mundur+d/2)
+   const {w,d}=o,g=place(o.s,o.sisi,o.mundur+d/2,d/2+.65)
    for(const x of [-.5,-.17,.17,.5])for(const z of [-.5,.5])box(g,wood,x*(w-.3),1.5,z*(d-.3),.16,z<0?3.1:3.7,.16)
    for(const z of [-.5,.5])box(g,wood,0,z<0?3:3.3,z*(d-.3),w,.16,.14)
    box(g,0x9b8d80,0,3.3,0,w+.8,.07,d+1.3).rotation.x=-.05
@@ -219,7 +219,7 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
    }
   },
   truk(o){
-   const g=place(o.s,o.sisi,o.mundur+1.1);g.rotation.y+=PI/2;settle(g)
+   const g=place(o.s,o.sisi,o.mundur+1.1,1.1);g.rotation.y+=PI/2;settle(g)
    cab(g,o.warna);box(g,coal,0,.72,-1.1,1.9,.2,4.6)
    for(const k of [-1,1])box(g,o.warna,k*.98,1.35,-1.3,.08,1.1,4.2)
    box(g,o.warna,0,1.35,-3.4,2.04,1.1,.08);box(g,tone(o.warna,.7),0,.86,-1.3,1.96,.12,4.2)
@@ -238,7 +238,7 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
   },
   kanopi(o){
    // Steel canopy of a food stall with red tables, benches and side banners.
-   const {w,d}=o,g=place(o.s,o.sisi,o.mundur+d/2)
+   const {w,d}=o,g=place(o.s,o.sisi,o.mundur+d/2,d/2+.5)
    box(g,0xc9b7a0,0,-.38,0,w,.86,d)
    for(const x of [-.5,0,.5])for(const z of [-.5,.5])pole(g,o.warna,x*(w-.3),1.55,z*(d-.3),.045,3)
    box(g,o.warna,0,3.02,.1,w+.5,.07,d+.8).rotation.x=.07;box(g,tone(o.warna,1.3),0,2.86,d/2+.45,w+.5,.34,.04)
@@ -272,7 +272,7 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
   const p=road.at(s),out=road.at(s,sisi*fromMiddle(s,deep))
   let best=null
   for(const q of segments){
-   if(q.wet||q.half>=halfAt(s))continue
+   if(q.wet||q.type==='tertiary')continue
    const f=project(q,out.x,out.z)
    // Runs away from the main road rather than along it.
    if(f.d<9&&Math.abs(q.dx*(out.x-p.x)+q.dz*(out.z-p.z))/fromMiddle(s,deep)>.5&&(!best||f.d<best.d))best={...f,half:q.half,turn:Math.atan2(q.dx,q.dz)}
