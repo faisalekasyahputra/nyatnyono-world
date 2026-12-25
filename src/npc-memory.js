@@ -131,8 +131,8 @@ export function directory(box,visit,seconds=local(Date.now())%day/1000){
    title.textContent=d.name+' · '+d.role
    card.append(title)
    const line=text=>{const p=document.createElement('p');p.textContent=text;card.append(p)}
-   const day=r.day,current=r.now?.slot!=null?r.now:day?.state(seconds)
-   line((day?day.job:d.location)+' · '+d.trait+' · '+(current?.label||d.activity))
+   const day=r.day,current=r.now?.slot!=null?r.now:day?.state(seconds),doing=current?.label||d.activity
+   line((day?day.job:d.location)+' · '+d.trait+' · '+doing)
    if(day){
     line('Rumah simulasi #'+day.home.id+' · Belanja '+day.item+' di '+day.shopName)
     const actions=document.createElement('div')
@@ -166,7 +166,7 @@ export function directory(box,visit,seconds=local(Date.now())%day/1000){
     const response={sale:'Terima kasih sudah belanja di SM Mart.',desk:'Bagaimana urusan di loket kemarin?',ride:'Kapan kita jalan bersama lagi?',crash:'Hati-hati di jalan, ya.',avoid:'Tadi saya harus menepi.',yield:'Tadi saya memberi jalan.',pass:'Tadi kami bergantian lewat.',handover:'Bagaimana kendaraannya?'}[recent?.kind]
     remember(r,'greeting',known?'Bertukar salam lagi dengan pemain':'Berkenalan dengan pemain')
     greet.disabled=true
-    line(d.name+' · '+(known?'Senang bertemu lagi!':'Salam kenal!')+' '+(response||(d.activity===d.task?'Saya sedang bekerja.':'Sekarang waktunya '+d.activity.toLowerCase()+'.')))
+    line(d.name+' · '+(known?'Senang bertemu lagi!':'Salam kenal!')+' '+(response||(doing===d.task?'Saya sedang bekerja.':'Sekarang waktunya '+doing.toLowerCase()+'.')))
    }
    card.append(greet);list.append(card)
   }

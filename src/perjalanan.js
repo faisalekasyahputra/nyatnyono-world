@@ -130,7 +130,9 @@ export function perjalanan({camera,rides,position,mapUI,show,close,choice,warp,u
   save()
  }
  function rest(){
-  state.day++;state.minutes=dawn
+  // After midnight tick() has already started the day the player wakes up in.
+  if(state.minutes>=dawn)state.day++
+  state.minutes=dawn
   if(state.stage==='selesai')state.stage='rumah'
   enter(true);audio.wake();save()
  }

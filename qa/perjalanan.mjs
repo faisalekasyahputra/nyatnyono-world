@@ -9,6 +9,7 @@ const result=await build({entryPoints:['src/world.js'],bundle:true,loader:{'.bin
  name:'journey',setup(api){
   api.onLoad({filter:/[\\/]world\.js$/},({path})=>({contents:readFileSync(path,'utf8')+`
    import {walkers} from './parking.js'
+   window.nearestRoad=nearestRoad
    window.test={graphics,story,rides,mapUI,buy,scene,position,camera,hit,warp,warungView,walkers,
     stall(){const {x,z,yaw}=warungView(true);warp({x,z},yaw);streetCam(true)},
     stop(){const b=rides.bike;Object.assign(b,{x:-36,z:-94,speed:0});Object.assign(position,{x:b.x,z:b.z})},
@@ -106,6 +107,15 @@ try{
  await page.waitForFunction(()=>test.rides.phase==='drive')
  assert.equal(await page.evaluate(()=>test.rides.passengers),1)
  assert.equal(await page.evaluate(()=>test.mapUI.goal.title),'Masjid Subulussalam')
+ // Stuck beside a tree on the way: back to the road with the passenger still on board.
+ await page.evaluate(()=>{for(const p of [test.rides.bike,test.position])Object.assign(p,{x:130,z:-201});test.rides.bike.speed=0})
+ await page.keyboard.press('Escape')
+ await page.getByText('Kembali ke jalan terdekat',{exact:true}).click()
+ await page.waitForFunction(()=>document.getElementById('rideNote').textContent==='Kembali ke jalan')
+ await page.waitForTimeout(400)
+ const back=await page.evaluate(()=>({stage:test.story.state.stage,phase:test.rides.phase,passengers:test.rides.passengers,gap:nearestRoad(test.position.x,test.position.z,40).gap,moved:Math.hypot(test.position.x-130,test.position.z+201)}))
+ console.log('Back on the road',back)
+ assert(back.stage==='antar'&&back.phase==='drive'&&back.passengers===1&&back.gap<0&&back.moved<12)
  await page.evaluate(()=>test.stop())
  await page.waitForFunction(()=>test.story.state.stage==='selesai')
  assert.equal(await page.evaluate(()=>test.buy.balance()),117000)
@@ -123,6 +133,12 @@ try{
  await page.waitForFunction(()=>test.story.state.day===2)
  assert.equal(await page.evaluate(()=>test.story.state.minutes),340)
  assert.equal(await page.evaluate(()=>test.story.state.stage),'rumah')
+ // The clock already started day 2 at midnight, so sleeping at 01.00 must not skip it.
+ await act('Bangun pagi')
+ await page.evaluate(()=>{test.story.state.minutes=60})
+ await page.click('#journey')
+ await page.getByText('Tidur sampai besok pagi').click()
+ assert.deepEqual(await page.evaluate(()=>[test.story.state.day,test.story.state.minutes]),[2,340])
  const slot=await page.evaluate(()=>localStorage.getItem('nyatnyono-perjalanan-v1'))
  for(const hash of ['warung-terminal','rumah-terawat']){
   await page.goto('http://localhost/test#'+hash)
@@ -160,6 +176,28 @@ try{
  })
  console.log('Toko Umi',crowd)
  assert(crowd.people>=3&&crowd.steps>60&&crowd.peak<=1.61&&crowd.median>.6)
+ // Real fast travel still ends a paid trip.
+ assert.equal(await page.evaluate(()=>{test.story.state.stage='antar';test.warp({x:-36,z:-94});return test.story.state.stage}),'tawaran')
+ // At noon outside the game it is still 05.40 in the village. A greeting has to
+ // match the activity on the same card, not the real clock.
+ const noon=await (await browser.newContext({viewport:{width:900,height:600},reducedMotion:'reduce'})).newPage()
+ noon.on('pageerror',e=>errors.push(e))
+ await noon.addInitScript(()=>{const now=Date.now.bind(Date),d=Math.floor(now()/864e5)*864e5+5*36e5-now();Date.now=()=>now()+d})
+ await noon.route('http://localhost/test',r=>r.fulfill({body:html,contentType:'text/html'}))
+ await noon.goto('http://localhost/test')
+ await noon.waitForFunction(()=>window.test&&!test.story.loading&&!document.getElementById('loading')&&residents.get('mart')?.day)
+ const greetings=await noon.evaluate(()=>{
+  document.getElementById('directory').click()
+  return [...document.querySelectorAll('.lifeList details')].slice(0,40).map(card=>{
+   const doing=card.querySelector('p').textContent.split(' · ').at(-1)
+   ;[...card.querySelectorAll('button')].find(b=>b.textContent==='Kirim salam').click()
+   return {doing,reply:[...card.querySelectorAll('p')].at(-1).textContent}
+  })
+ })
+ const told=greetings.filter(g=>g.reply.includes('Sekarang waktunya')||g.reply.includes('sedang bekerja'))
+ console.log('Greetings',told.length,told[0])
+ assert(told.length>10)
+ for(const {doing,reply} of told)assert(reply.includes(doing.toLowerCase()),doing+' | '+reply)
  assert.deepEqual(errors,[])
  console.log('Rest OK')
 }finally{await browser.close()}
