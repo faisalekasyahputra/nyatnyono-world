@@ -61,9 +61,10 @@ export function createMart(pilgrim,scooter,world){
   box(g,glass,k*3.5,1.55,0,4.46,3.07,.045)
   for(const i of [1.29,2.75,4.25,5.72])box(g,ink,k*i,1.55,.04,.08,3.13,.085)
   for(const h of [.15,1.05,2.51,3.06])box(g,h===1.05?red:ink,k*3.5,h,.065,4.49,.089,.064)
-  box(g,white,k*5.86,1.56,4.15,.12,3.15,.12)
+  box(g,red,k*5.86,1.56,4.15,.17,3.15,.17)
   box(g,white,k*5.86,3.08,2,.125,.17,4.65)
-  sign(g,k*4,2.65,4.27,3.1,.67,(ctx,w,h)=>{
+  // Two small banners, both left of the door (notes 16 and 17).
+  sign(g,k===1?-1.95:-4.55,2.68,4.27,2.4,.56,(ctx,w,h)=>{
    ctx.fillStyle=k===1?'#b31524':'#165b53';ctx.fillRect(0,0,w,h)
    ctx.fillStyle='#fff8d9';ctx.textAlign='center';ctx.font='bold 130px Arial'
    ctx.fillText(k===1?'HARGA HEMAT':'BEKAL JALAN',512,175,920)
@@ -71,8 +72,8 @@ export function createMart(pilgrim,scooter,world){
  }
  box(g,0xdadbd7,0,3.19,2,12.8,.095,4.65)
  for(let i=-5;i<=5;i++)box(g,white,i,3.09,2,.052,.114,4.62)
- for(const [color,y,h] of [[red,4.84,.48],[gold,4.42,.36],[white,3.77,.95],[red,3.28,.13]])box(g,color,0,y,.085,12.99,h,.47)
- sign(g,0,4.22,.52,5.8,1.26,brand)
+ for(const [color,y,h] of [[red,4.84,.48],[gold,4.42,.36],[red,3.77,.95],[red,3.28,.13]])box(g,color,0,y,.085,12.99,h,.47)
+ sign(g,0,4.05,.52,4.4,1,brand)
  // Waste bin and folding vendor cart beside the forecourt.
  box(g,0xe6a61e,5.03,.42,1.03,.5,.83,.48)
  box(g,0xffca23,5.03,.86,1.03,.55,.09,.5)

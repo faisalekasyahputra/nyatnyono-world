@@ -180,11 +180,12 @@ function mosque(){
  hip(m,0,5.95,1,4.7,3.56,1.11,.41)
  for(let i=-16;i<=16;i++)blob(m,teak,i*.134,5.68,2.72,.065,.115,.064)
  for(let s of [-1,1])rod(m,teak,[s*2.05,5.94,2.72],[s*2.42,6.29,2.72],.087)
- // Woven runners in the east gallery, clear of the steps.
- box(g,0x185347,-11.23,.062,5.73,4.12,.044,10.77)
- for(const x of [-13.21,-11.96,-10.68,-9.4])box(g,0xd6b467,x,.09,5.73,.05,.012,10.7)
- for(const z of [.45,11.01])box(g,0xe5c489,-11.23,.09,z,4.12,.012,.076)
- const side=group(g,-8.14,0,5.73,PI/2)
+ // The east gallery ends where OSM 1396579666 reaches furthest north. Its inner
+ // bay stands in the body of the mosque. Woven runners lie below, clear of the steps.
+ box(g,0x185347,-11.23,.062,3.34,4.12,.044,5.99)
+ for(const x of [-13.21,-11.96,-10.68,-9.4])box(g,0xd6b467,x,.09,3.34,.05,.012,5.92)
+ for(const z of [.45,6.23])box(g,0xe5c489,-11.23,.09,z,4.12,.012,.076)
+ const side=group(g,-8.14,0,.19,PI/2)
  box(side,white,0,3.06,-3.2,13.24,.58,6.4)
  box(side,white,0,7,-3.2,13.47,.33,6.61)
  box(side,white,0,5.12,-5.44,13.13,4,2.05)
@@ -752,24 +753,29 @@ function procession(H){
  landmarks(root,H,{rock,stonewall,slate,wood,board,kerb})
  villagePortal(H)
  // The open staircase faces Jl. Buntu. The three flights have level landings.
+ // Note 49: red steps with white rails.
+ const red=0xa9402f,rail=0xf4f1e8
  const stairs=group(root,-131,stairBase,-36)
  const dh=stairRise
  for(const [flight,start] of flights.entries()){
  const m=group(stairs,0,15*flight*dh,36-start)
  for(let i=0;i<15;i++){
  const y=(i+1)*dh,z=-(i+.5)*.38
- box(m,slate,0,y-.246,z,3.91,.5,.385)
- box(m,0xb2aea4,0,y+.011,z,3.91,.035,.379)
+ box(m,red,0,y-.246,z,3.91,.5,.385)
+ box(m,0xbd5a48,0,y+.011,z,3.91,.035,.379)
  box(m,cream,0,y+.032,z+.144,3.88,.012,.042)
  }
- box(m,slate,0,15*dh-.32,-6.85,4,.696,2.31)
+ box(m,0xbd5a48,0,15*dh-.32,-6.85,4,.696,2.31)
  for(const s of [-1,1]){
  const x=s*1.891
  for(let i=0;i<=15;i++)pole(m,cream,x,.56+i*dh,-i*.38,i%5?.055:.09,1.06)
  for(let h of [.17,1.06]){
- rod(m,green,[x,h,0],[x,15*dh+h,-5.7],.077)
- rod(m,green,[x,15*dh+h,-5.7],[x,15*dh+h,-8],.077)
+ rod(m,rail,[x,h,0],[x,15*dh+h,-5.7],.077)
+ rod(m,rail,[x,15*dh+h,-5.7],[x,15*dh+h,-8],.077)
  }
+ // Red string wall outside the rail.
+ box(m,red,x+s*.17,7.5*dh-.42,-2.85,.18,1.1,Math.hypot(5.7,15*dh)).rotation.x=Math.atan2(15*dh,5.7)
+ box(m,red,x+s*.17,15*dh-.42,-6.85,.18,1.1,2.32)
  for(let j=1;j<6;j++)pole(m,cream,x,15*dh+.55,-5.7-j*.38,.053,1)
  }
  }
@@ -797,9 +803,19 @@ function procession(H){
  hip(wc,0,3.62,.52,15.7,3.57,.82,.82)
  hip(wc,0,10.06,-3.47,16.16,10.91,2.83,.52)
  label(wc,['TOILET'],0,2.71,.28,3.54,.59,'#a8372b','#fffbef')
- const retaining=group(root,-141,H(-141,-36),-39)
- box(retaining,rock,0,-.61,-.8,15.17,5.65,2.07)
- box(retaining,grey,0,2.24,-.8,15.41,.186,2.19)
+ // West half of OSM 1396579728, on the bank across the stairs. Note 88 names a green
+ // building beside them; one storey is an estimate.
+ const upper=group(root,-138.72,17.6,-39.9)
+ box(upper,rock,0,-1.75,-4.55,10.1,3.5,9.1)
+ box(upper,0x72b751,0,1.62,-4.55,10,3.24,9)
+ box(upper,cream,0,3.2,-4.4,10.4,.2,9.7)
+ for(let i=-2;i<=2;i++){
+ const x=i*1.95
+ if(!i){box(upper,0xa66e35,x,1.1,.04,1,2.1,.1);continue}
+ box(upper,white,x,1.62,.03,1.4,1.02,.13)
+ for(const s of [-1,1])box(upper,0x3e5047,x+s*.32,1.62,.113,.58,.86,.066)
+ }
+ hip(upper,0,3.3,-4.55,11.4,10.4,2.4,.45)
  const trail=journey(H)
  const roadside=(s,side,dist,off=0)=>{
  const pt=trail.at(s,side*dist),a=trail.at(s-1),b=trail.at(s+1)
