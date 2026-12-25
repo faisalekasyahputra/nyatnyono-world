@@ -67,13 +67,14 @@ function meets(car,fleet,world,avatar,here,length){
  return !!avatar&&other(avatar)||!!world?.some(car.body||car,v=>!v.dir&&!v.traffic?.dir&&other(v))
 }
 // Move sideways while rolling. Creep over when both already stand still.
-function steerAside(car,travel,dt,meeting,halfAt){
+function steerAside(car,travel,dt,meeting,halfAt,avoid){
  if(car.pass){car.drift=0;return}
- const goal=meeting?aside:Math.max(.35,Math.min(aside,halfAt(car.s)-1.45))
- const want=T.MathUtils.clamp((goal-car.o)*.2,-.12,.12)
- car.drift+=T.MathUtils.clamp(want-car.drift,-.03*travel,.03*travel)
+ // avoid: the way past something that stands still, see turns().
+ const past=avoid!=null,goal=past?avoid:meeting?aside:Math.max(.35,Math.min(aside,halfAt(car.s)-1.45))
+ const want=T.MathUtils.clamp((goal-car.o)*(past?.25:.2),past?-.2:-.12,past?.2:.12)
+ car.drift+=T.MathUtils.clamp(want-car.drift,-(past?.05:.03)*travel,(past?.05:.03)*travel)
  car.o+=car.drift*travel
- if(meeting&&car.velocity<.3)car.o+=Math.min(.18*dt,Math.max(0,goal-car.o))
+ if((meeting||past)&&car.velocity<.3)car.o+=T.MathUtils.clamp(goal-car.o,past?-.18*dt:0,.18*dt)
 }
 function place(car,road,H,camera,avatar,world,dt,t,negotiate,fleet,halfAt){
  const {node,length,width,dir}=car
@@ -96,6 +97,12 @@ function place(car,road,H,camera,avatar,world,dt,t,negotiate,fleet,halfAt){
  }
  const turn=world&&mainRoad.turns.follow(car,{s:car.s,dir},car.size,t)
  const meeting=meets(car,fleet,world,avatar,lanePose(road,car.s,dir,car.o),road.length)||!!turn&&(mainRoad.turns.oncoming(car,t)||!!turn.hold||!!turn.back)
+ const avoid=turn?.avoid,over=avoid!=null?avoid<.35:!!car.over&&!!(turn?.hold||turn?.back)
+ if(over!==!!car.over){
+  car.over=over
+  if(!over)car.mind.experience=Math.min(5,car.mind.experience+1)
+  world.talk?.(car,car.mind.name+' · '+(over?'Ada kendaraan berhenti, saya lewat pelan.':'Sudah lewat, silakan jalan.'),over?undefined:'pass')
+ }
  const hold=world&&!turn.back&&negotiate(car,lane,dt)||!!turn?.hold
  // Recover gradually from a physical shove. Never snap back onto the route.
  const shifted=s=>{
@@ -119,7 +126,7 @@ function place(car,road,H,camera,avatar,world,dt,t,negotiate,fleet,halfAt){
   car.velocity=car.velocity>0?Math.max(0,car.velocity-7.5*dt):Math.max(-1.3,car.velocity-1.2*dt)
   const travel=Math.min(turn.back.left,Math.max(0,-car.velocity)*dt)
   const s=T.MathUtils.euclideanModulo(car.s-dir*travel,road.length),{o,drift}=car
-  if(!car.pass)steerAside(car,0,dt,true,halfAt);car.drift*=Math.exp(-3*dt)
+  if(!car.pass)steerAside(car,0,dt,true,halfAt,avoid);if(avoid==null)car.drift*=Math.exp(-3*dt)
   const q=shifted(s),by=travel>0&&mainRoad.turns.behind(car,q)
   if(by){Object.assign(car,{o,drift,velocity:0});mainRoad.turns.backed(car,0,by,t)}
   else{car.s=s;pose=q;mainRoad.turns.backed(car,travel,null,t)}
@@ -129,21 +136,30 @@ function place(car,road,H,camera,avatar,world,dt,t,negotiate,fleet,halfAt){
  }else if(world){
   // Brake early, then check every small advance. A dropped frame or a
   // sharp turn must not let the rear corner sweep through another vehicle.
-  const stop=hold||world.brake(car,pose.x,pose.z,pose.yaw)
-  car.velocity=T.MathUtils.clamp(car.velocity+dt*(stop?-7.5:2.8),0,car.pass?4:car.mind.pace)
+  let stop=hold||world.brake(car,pose.x,pose.z,pose.yaw),pace=car.pass||over?4:car.mind.pace
+  // Beside a parked car in a bend, the look straight ahead sees that car. Creep
+  // round it as long as the lane itself is free.
+  if(stop&&!hold&&avoid!=null&&car.velocity<1){
+   const q=shifted(car.s+dir*.8)
+   if(!world.brake(car,q.x,q.z,q.yaw,true)){stop=false;pace=.9}
+  }
+  car.velocity=T.MathUtils.clamp(car.velocity+dt*(stop?-7.5:2.8),0,pace)
   const travel=car.velocity*dt,n=Math.ceil(travel/.16)
+  let refused=!n
   for(let i=0;i<n;i++){
    const s=T.MathUtils.euclideanModulo(car.s+dir*travel/n,road.length),{o,drift}=car
-   steerAside(car,travel/n,0,meeting,halfAt)
+   steerAside(car,travel/n,0,meeting,halfAt,avoid)
    const q=shifted(s)
    // Start over at the other end only where there is room to arrive.
    const taken=Math.abs(s-car.s)>99&&[q,shifted(s+dir*length)].some(p=>world.some(car.body||car,v=>overlaps({x:p.x,z:p.z,yaw:p.yaw,width,length:length+3},v,.5)))
-   if(taken||car.pass&&!world.clearLane(car,q)||world.brake(car,q.x,q.z,q.yaw,true)){Object.assign(car,{o,drift,velocity:0});car.turn.wish=q;break}
+   if(taken||car.pass&&!world.clearLane(car,q)||world.brake(car,q.x,q.z,q.yaw,true)){Object.assign(car,{o,drift,velocity:0});car.turn.wish=q;refused=!i;break}
    car.s=s;pose=q
   }
-  if(!n&&meeting&&car.o<aside-.01){
+  // Not a step forward: move over on the spot, also away from a car that touches us.
+  // Straightening up as well would turn a corner into that car.
+  if(refused&&(avoid!=null?Math.abs(avoid-car.o)>.01:meeting&&car.o<aside-.01)){
    const {o,drift}=car
-   steerAside(car,0,dt,meeting,halfAt);car.drift*=Math.exp(-3*dt)
+   steerAside(car,0,dt,meeting,halfAt,avoid);if(avoid==null)car.drift*=Math.exp(-3*dt)
    const q=shifted(car.s)
    if(world.brake(car,q.x,q.z,q.yaw,true))Object.assign(car,{o,drift});else pose=q
   }
@@ -195,7 +211,8 @@ export function mainTraffic(H,avatar,world){
  if(world){
   const largest={truck:true,width:Math.max(...fleet.map(c=>c.width)),length:Math.max(...fleet.map(c=>c.length))}
   const pose=(s,dir,size)=>size.truck?lanePose(road,s,dir):villagePose(road,s,dir,size.width,halfAt)
-  mainRoad.turns=turns({length:road.length,samples:road.samples,pose,largest,world,avatar})
+  const lane=(s,dir,o)=>lanePose(road,s,dir,o),usual=(s,size)=>size.truck?aside:Math.max(halfAt(s)/2,size.width>1?size.width/2+.2:0)
+  mainRoad.turns=turns({length:road.length,samples:road.samples,pose,lane,usual,largest,world,avatar})
   for(const car of fleet){
    car.size={truck:true,width:car.width,length:car.length}
    // Nobody starts inside a narrow stretch, nor on top of somebody else.

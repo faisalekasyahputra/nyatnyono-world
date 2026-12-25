@@ -45,7 +45,8 @@ export function coordinator(fleet,road,world){
   for(let d=0;d<=27;d+=2){
    const zone={...lane(car.s+car.dir*d),width:own.width,length:own.length}
    if(world.some(own,v=>{
-    if(!overlaps(zone,v,.12))return false
+    // On the main road, turns() leads past whatever stands still.
+    if(mainRoad.turns?.handles(v)||!overlaps(zone,v,.12))return false
     if(!v.traffic&&!v.dir&&Math.abs(v.speed||0)<.25)target=v
     return true
    }))break
@@ -84,8 +85,10 @@ export function coordinator(fleet,road,world){
 // and for whom, see waiting().
 export const mainRoad={turns:null}
 //   pose(s,dir,size): place on the road of a vehicle of that size
-export function turns({length,samples,pose,largest,world,avatar}){
- const count=Math.floor(length),places=new Map(),users=new Set(),zones=[]
+//   lane(s,dir,o): the same, o metres left of the middle
+//   usual(s,size): that o, when nothing is in the way
+export function turns({length,samples,pose,lane,usual,largest,world,avatar}){
+ const count=Math.floor(length),places=new Map(),users=new Set(),zones=[],fixed=[]
  const place=(k,dir,size)=>{
   const key=size.width+'/'+dir
   if(!places.has(key))places.set(key,[])
@@ -104,9 +107,9 @@ export function turns({length,samples,pose,largest,world,avatar}){
  }
  for(let k=0;k<=count;k++){
   if(apart(k,1,largest,largest)&&apart(k,-1,largest,largest))continue
-  const last=zones.at(-1)
+  const last=fixed.at(-1)
   if(last&&k-last.to<4)last.to=k
-  else zones.push({from:k,to:k,inside:new Map(),parts:new Map()})
+  else fixed.push({from:k,to:k,parts:new Map()})
  }
  // Small vehicles often do fit, or everywhere but in the sharpest corner. The part
  // of a stretch that is too narrow for two sizes, worked out once for each pair.
@@ -125,6 +128,70 @@ export function turns({length,samples,pose,largest,world,avatar}){
   const d=((to-s)*dir%length+length)%length
   return d>length/2?d-length:d
  }
+ // A vehicle that stands still on the shoulder or in the lane makes a narrow stretch
+ // of its own. Everybody moves over just as far as needed and takes turns there.
+ let stills=new Map(),jams=[],surveyed=-1
+ // How far left of the middle a vehicle of that size gets past jam j. The usual
+ // place if that is free, null if the road is closed.
+ function goal(j,dir,size){
+  const key=dir+'/'+size.width+'/'+size.length
+  if(!j.goals.has(key)){
+   const reach=(size.length+j.v.length)/2+.5,at=[],near=[...stills].filter(([,q])=>q.s!=null&&Math.abs(q.s-j.s)<20).map(([v,q])=>({x:q.x,z:q.z,yaw:q.yaw,width:v.width,length:v.length}))
+   for(let s=j.s-reach;s<=j.s+reach;s+=.6)at.push(lane(Math.max(0,Math.min(length,s)),dir,0))
+   const fits=(o,gap)=>at.every(p=>near.every(v=>!overlaps({x:p.x+o*p.v,z:p.z-o*p.u,yaw:p.yaw,...size},v,gap)))
+   const first=usual(j.s,size)
+   let found=fits(first,.25)?first:null
+   // The ground is free of walls and posts up to 3.6 m from the middle.
+   for(const gap of [.6,.25])for(let d=.1;found===null&&first-d>=-2;d+=.1)found=fits(first-d,gap)?first-d:first+d<=2&&fits(first+d,gap)?first+d:null
+   j.goals.set(key,found)
+  }
+  return j.goals.get(key)
+ }
+ const shift=(j,dir,size)=>{const o=goal(j,dir,size);return Math.abs(usual(j.s,size)-(o??-2))}
+ // Metres a truck needs to move over by d, before and after the obstacle.
+ const lead=d=>d>.01?7+5*d:0
+ const handles=v=>jams.some(j=>j.v===v)
+ function survey(t){
+  if(t-surveyed<.5&&t>=surveyed)return
+  surveyed=t
+  const next=new Map()
+  world.some(null,v=>{
+   if(v.traffic||v.velocity!=null||Math.abs(v.speed||0)>=.25)return false
+   let q=stills.get(v)
+   if(!q||Math.hypot(q.x-v.x,q.z-v.z)>.05||Math.abs(q.yaw-v.yaw)>.02)q={x:v.x,z:v.z,yaw:v.yaw,since:t,s:nearest(v,49)?.s}
+   next.set(v,q)
+   return false
+  })
+  stills=next
+  const now=[]
+  for(const [v,q] of stills){
+   if(q.s==null||t-q.since<1)continue
+   q.jam??={v,s:q.s,goals:new Map()}
+   const d=Math.max(shift(q.jam,1,largest),shift(q.jam,-1,largest))
+   if(d<.01)continue
+   const span=(largest.length+v.length)/2+3+lead(d)
+   now.push(Object.assign(q.jam,{from:Math.max(0,q.s-span),to:Math.min(count,q.s+span)}))
+  }
+  if(now.length===jams.length&&now.every((j,i)=>j===jams[i]))return
+  jams=now;merge()
+ }
+ // The fixed stretches together with the jams. Who had entered or asked before
+ // keeps the place in the queue.
+ function merge(){
+  const old=zones.splice(0),list=[...fixed.map(z=>({from:z.from,to:z.to,base:z})),...jams.map(j=>({from:j.from,to:j.to,jam:j}))].sort((a,b)=>a.from-b.from)
+  for(const q of list){
+   let z=zones.at(-1)
+   if(!z||q.from-z.to>=4||!q.jam&&!z.jams.length)zones.push(z={from:q.from,to:q.to,base:[],jams:[],inside:new Map()})
+   z.to=Math.max(z.to,q.to)
+   if(q.base)z.base.push(q.base);else z.jams.push(q.jam)
+  }
+  for(const z of zones)for(const o of old)if(o.from<=z.to&&o.to>=z.from){
+   const same=o.from===z.from&&o.to===z.to
+   for(const [u,q] of o.inside){const was=z.inside.get(u);z.inside.set(u,{since:Math.min(q.since,was?.since??q.since),clear:same&&q.clear})}
+   for(const u of users)if(u.turn?.wants.has(o))u.turn.wants.set(z,Math.min(u.turn.wants.get(o),u.turn.wants.get(z)??1e9))
+  }
+  for(const u of users)for(const o of old)u.turn?.wants.delete(o)
+ }
  const entry=(z,dir)=>dir>0?z.from:z.to,exit=(z,dir)=>dir>0?z.to:z.from
  const live=(u,t)=>!u.taken&&u.turn&&t-u.turn.seen<1
  const unit=v=>v.traffic||v
@@ -135,9 +202,21 @@ export function turns({length,samples,pose,largest,world,avatar}){
  }
  // The part of a stretch that u and w cannot use together, unless w is through or
  // they have passed each other already.
+ // Whether those two cannot be beside each other at jam j.
+ const tight=(j,a,b)=>{
+  const p=goal(j,a.dir,a.size),q=goal(j,b.dir,b.size)
+  return p===null||q===null||p+q<(a.size.width+b.size.width)/2+.35
+ }
+ function pinch(z,a,b){
+  let p=null
+  const add=q=>{if(q)p={from:Math.min(p?.from??1e9,q.from),to:Math.max(p?.to??-1,q.to)}}
+  for(const q of z.base)add(part(q,a.size,b.size))
+  for(const j of z.jams)if(tight(j,a,b))add(j)
+  return p
+ }
  function clash(z,u,w){
   if(u.turn.dir===w.turn.dir||along(u.turn.s,w.turn.s,u.turn.dir)<-(u.turn.size.length+w.turn.size.length)/2)return null
-  const p=part(z,u.turn.size,w.turn.size)
+  const p=pinch(z,u.turn,w.turn)
   return p&&along(w.turn.s,exit(p,w.turn.dir),w.turn.dir)>-.6?p:null
  }
  // Nobody enters without a place to stand beyond the far end. So a stretch always
@@ -145,7 +224,7 @@ export function turns({length,samples,pose,largest,world,avatar}){
  function full(u,z,t){
   const me=u.turn,out=exit(z,me.dir),span=along(me.s,out,me.dir)
   for(const n of users){
-   if(n===u||!live(n,t)||n.turn.dir!==me.dir)continue
+   if(n===u||!live(n,t)||n.turn.dir!==me.dir||n.turn.side)continue
    const ahead=along(me.s,n.turn.s,me.dir)
    if(ahead<=0||ahead>span+45)continue
    let rest=along(out,n.turn.s,me.dir)
@@ -176,18 +255,19 @@ export function turns({length,samples,pose,largest,world,avatar}){
   for(const w of users)if(w!==u&&live(w,t)&&!z.inside.has(w)&&(w.turn.wants.get(z)??1e9)<since&&!w.turn.block&&clash(z,u,w)&&!full(w,z,t))wait(w,gap)
   return hold
  }
+ const stopping=v=>v*v/15+v*.15+.7
  // Call once per frame. at: {s,dir} on the main road, or null elsewhere. With side
  // the vehicle still stands in a side street and is about to turn in there.
  function follow(u,at,size,t){
   const again=u.turn,me=u.turn??={wants:new Map(),still:t}
-  users.add(u);now=t
+  users.add(u);now=t;survey(t)
   if(!again||!at||me.dir&&me.dir!==at.dir)leave(u)
-  Object.assign(me,{s:at?.s,dir:at?.dir,side:at?.side,size,seen:t,hold:null})
+  Object.assign(me,{s:at?.s,dir:at?.dir,side:at?.side,size,seen:t,hold:null,avoid:null,past:null})
   const v=Math.abs(u.velocity)
   if(v>.15){me.still=t;me.block=me.wish=null}
   else if(t-me.still>1&&t>=(me.look||0)){me.look=t+.3;me.block=ahead(u)}
   if(at){
-   const stop=v*v/15+v*.15+.7
+   const stop=stopping(v)
    const near=[]
    for(const z of zones){
     const d=along(at.s,entry(z,at.dir),at.dir)
@@ -198,17 +278,25 @@ export function turns({length,samples,pose,largest,world,avatar}){
     }
    }
    let open=!me.back
-   // Out of a side street: first let those pass who are on the main road already.
-   if(at.side)for(const w of users)if(w!==u&&live(w,t)&&w.turn.dir===at.dir&&!w.turn.side){
+   // Out of a side street: first let those pass who are on the main road already,
+   // unless our nose is in their way.
+   if(at.side)for(const w of users)if(w!==u&&live(w,t)&&w.turn.dir===at.dir&&!w.turn.side&&!(w.turn.block&&unit(w.turn.block)===u)){
     const d=along(w.turn.s,at.s,at.dir),room=(size.length+w.turn.size.length)/2+1
     if(d>-room&&d<room+w.velocity*2){me.hold={by:w};open=false;break}
    }
    for(const {z,d} of near.sort((a,b)=>a.d-b.d)){
     const mine=z.inside.get(u)
+    // No way past, whatever the others do. Leave the stretch to them.
+    const shut=z.jams.find(j=>along(at.s,j.s,at.dir)>0&&goal(j,at.dir,size)===null)
+    if(shut){
+     z.inside.delete(u);me.wants.delete(z);open=false
+     if(d>0&&d<stop)me.hold={zone:z,still:shut.v}
+     continue
+    }
     if(!mine&&d<=0&&!at.side&&!me.wants.has(z)){z.inside.set(u,{since:t,clear:true});continue}
     // Whoever stands behind an obstacle does not keep the stretch closed.
     if((d>0||at.side)&&!open){z.inside.delete(u);me.wants.delete(z);continue}
-    if(d>0&&me.block&&t-me.still>2&&!unit(me.block).turn){
+    if((d>0||at.side)&&me.block&&t-me.still>2&&!unit(me.block).turn){
      z.inside.delete(u);me.wants.delete(z);open=false
      if(d<stop)me.hold={zone:z}
      continue
@@ -224,6 +312,35 @@ export function turns({length,samples,pose,largest,world,avatar}){
      open=false
     }
    }
+  }
+  // How to get past: the trucks move over (avoid), the others plan a bypass (past).
+  let close=1e9
+  if(at)for(const j of jams){
+   const o=goal(j,at.dir,size),d=along(at.s,j.s,at.dir),reach=(size.length+j.v.length)/2+1
+   if(o===null||d<-reach)continue
+   if(!size.truck){if(!at.side&&o<usual(j.s,size)&&d>0&&d<reach+30&&d<(me.past?.d??1e9))me.past={by:j.v,d,reach}}
+   // Also when that is the usual place: alone, a truck keeps nearer to the middle.
+   else if(!me.hold&&d<close&&d<reach+2+lead(Math.abs(u.o-o))){close=d;me.avoid=o}
+  }
+  // A nose out of a side street is in our way. It goes back in.
+  if(me.past&&!u.pass&&t-me.still>4){
+   const w=[...users].find(w=>{
+    if(w===u||!live(w,t)||!w.turn.side||w.turn.back||t-w.turn.still<3||t<(w.turn.tired||0))return false
+    const d=along(at.s,w.turn.s,at.dir)
+    return d>-size.length&&d<me.past.d+me.past.reach+3
+   })
+   if(w)w.turn.back={left:w.turn.size.length+1,by:u,since:t}
+  }
+  // It stands against our front corner. Neither forward nor sideways helps, so back
+  // up a little. Moving over on the spot takes up to eight seconds, wait for that.
+  if(me.avoid!=null&&!me.back&&me.block&&handles(me.block)&&t-me.still>9&&t>=(me.tired||0))me.back={left:2,by:me.block,since:t}
+  // Whoever plans to swing out has room beside it. Stay behind, or back up again.
+  if(at&&!at.side&&!me.back&&!u.pass&&jams.length)for(const w of users)if(w!==u&&live(w,t)&&w.turn.dir===at.dir&&w.turn.past&&!w.turn.side&&!w.pass&&!w.turn.back){
+   const d=along(at.s,w.turn.s,at.dir),need=(size.length+w.turn.size.length)/2+1
+   if(d<=0||d>need+stopping(v))continue
+   me.hold??={by:w}
+   if(d<need-.7&&t-me.still>2&&t>=(me.tired||0))me.back={left:need-d,by:w,since:t}
+   break
   }
   if(me.yield){
    const {to,until}=me.yield,a=u.body||u,b=to.body||to
@@ -255,10 +372,12 @@ export function turns({length,samples,pose,largest,world,avatar}){
   if(q!==u||ring.length<2)return
   // Back to the nearest place where these two fit side by side.
   const way=w=>{
-   const {s,dir,size}=w.turn,other=next(w).turn
+   const {s,dir,size,side}=w.turn,other=next(w).turn
+   // Back into the side street.
+   if(side)return size.length+1
    let d=0
    if(dir&&other.dir===-dir){
-    while(d<200&&s-dir*d>0&&s-dir*d<count&&!beside(Math.round(s-dir*d),size,other.size))d++
+    while(d<200&&s-dir*d>0&&s-dir*d<count&&(!beside(Math.round(s-dir*d),size,other.size)||jams.some(j=>s-dir*d>=j.from&&s-dir*d<=j.to&&tight(j,w.turn,other))))d++
    }
    return Math.max(d+1.5,Math.min(9,size.length+3))
   }
@@ -299,6 +418,8 @@ export function turns({length,samples,pose,largest,world,avatar}){
   })
   return found
  }
+ // Who cannot go on because of u.
+ const behindUs=u=>[...users].find(w=>w!==u&&live(w,now)&&w.turn.block&&unit(w.turn.block)===u)
  // Whether somebody comes the other way, also from behind the next bend.
  function oncoming(u,t){
   const {s,dir}=u.turn
@@ -308,26 +429,29 @@ export function turns({length,samples,pose,largest,world,avatar}){
   }
   return false
  }
- // Who waits where, for an officer or a sign: the stretch, the side, how long.
+ // Who waits where, for an officer or a sign: the stretch, the side, how long. still
+ // is the parked vehicle that causes it, closed tells that there is no way past.
  function waiting(){
   const list=[]
   for(const u of users){
    const h=live(u,now)&&u.turn.hold
-   if(h?.zone)list.push({from:h.zone.from,to:h.zone.to,dir:u.turn.dir,unit:u,for:h.by,since:u.turn.wants.get(h.zone)})
+   if(h?.zone)list.push({from:h.zone.from,to:h.zone.to,dir:u.turn.dir,unit:u,for:h.by,since:u.turn.wants.get(h.zone)??u.turn.still,still:h.still||h.zone.jams[0]?.v,closed:!!h.still})
   }
   return list
  }
  // Where a vehicle of the village drives on the main road, or null beside it.
- function on({x,z,yaw}){
-  let best=null,near=9
+ const on=p=>nearest(p,9,.7)
+ function nearest({x,z,yaw},near,straight=0){
+  let best=null
   for(const q of samples){
    const t=Math.min(q.end-q.start,Math.max(0,(x-q.x)*q.dx+(z-q.z)*q.dz)),d=(x-q.x-t*q.dx)**2+(z-q.z-t*q.dz)**2
    if(d>=near)continue
    const along=Math.sin(yaw)*q.dx+Math.cos(yaw)*q.dz
-   if(Math.abs(along)>.7){near=d;best={s:q.start+t,dir:Math.sign(along)}}
+   if(Math.abs(along)>=straight){near=d;best={s:q.start+t,dir:Math.sign(along)}}
   }
   return best
  }
  const within=s=>zones.some(z=>s>=z.from-1&&s<=z.to+1)
- return {zones,part,follow,oncoming,backed,behind,waiting,on,within}
+ merge()
+ return {zones,part,handles,follow,oncoming,backed,behind,behindUs,waiting,on,within}
 }

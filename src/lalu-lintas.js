@@ -145,9 +145,9 @@ export function villageTraffic(position,world,hit){
  }
  // Pull out gently around a stationary obstruction only after checking the
  // whole bypass. Keep braking for the player and oncoming traffic.
- function bypass(unit){
+ function bypass(unit,past){
   const {path,s,width,length}=unit
-  const span=length+15
+  const span=past?past.d+past.reach+5:length+15
   if(path.end-s<span)return
   // Not while turning into the main road, that would end on the wrong half.
   const main=d=>mainRoad.turns?.on(path.pose(d))
@@ -237,10 +237,16 @@ export function villageTraffic(position,world,hit){
    }
    const queue=turn?.hold||turn?.block?.traffic?.turn
    if(queue)unit.retry=Math.max(unit.retry||0,t+1.7)
-   if(!unit.pass&&!queue&&unit.stopped>1.7&&t>=(unit.retry||0)){
-    unit.retry=t+1.35;unit.pass=bypass(unit)
+   // Something stands still ahead. Swing out from 6 m before it, or back up that far.
+   const past=turn?.past,room=past&&past.d-past.reach
+   if(!unit.pass&&!queue&&(past?room<8:unit.stopped>1.7)&&t>=(unit.retry||0)){
+    unit.retry=t+(past?.5:1.35);unit.pass=bypass(unit,past)
+    if(past&&!unit.pass&&room<5&&unit.stopped>3&&t>=(turn.tired||0))turn.back={left:6-room,by:past.by,since:t}
    }
-   const stop=!!turn?.hold||unit.s>=path.end||(!unit.pass&&world.brake(unit,b.x,b.z,b.yaw))
+   // No way round it, and somebody cannot get past us. Make room for that one.
+   const other=!unit.pass&&unit.stopped>4&&turn?.block&&!turn.block.traffic&&t>=(turn.tired||0)&&rules.behindUs(unit)
+   if(other)turn.back={left:unit.length+3,by:other,since:t}
+   const stop=!!turn?.hold||past&&!unit.pass&&room<6+unit.velocity**2/15||unit.s>=path.end||(!unit.pass&&world.brake(unit,b.x,b.z,b.yaw))
    const speed=Math.min(unit.pass?2.15:unit.pace,Math.sqrt(Math.max(0,9*(path.end-unit.s))))
    unit.velocity=T.MathUtils.clamp(unit.velocity+dt*(stop?-7.5:2.1),0,speed)
    const count=Math.ceil(unit.velocity*dt/.19)
