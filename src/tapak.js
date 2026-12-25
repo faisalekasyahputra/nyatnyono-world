@@ -1,6 +1,7 @@
 import data from './map.json'
 import {buildings,widths,roadWidth} from './roadside.js'
 import {gaya,petak,pernak} from './tengara.js'
+import {tambahan,duaLantai} from './bukti.js'
 import {approachRoute,eastStreet,journey,itinerary} from './lintasan.js'
 
 // Site plan of the village. Every mapped footprint becomes one or more clean
@@ -396,17 +397,22 @@ const mix={
 const roadside=20
 function dress(list,near){
  const {approach,back,trail}=itinerary(()=>0)
- for(const route of [approach,back,trail])if(route)for(const {x,z} of route.samples)for(const r of near.at(x,z,roadside))if(!r.main&&distanceTo(r,x,z)<roadside)r.main=true
+ for(const route of [approach,back,trail])if(route)for(const q of route.samples)for(let t=0;t<q.end-q.start;t+=4){
+  const x=q.x+q.dx*t,z=q.z+q.dz*t
+  for(const r of near.at(x,z,roadside))if(!r.main&&distanceTo(r,x,z)<roadside)r.main=true
+ }
  // Landmarks keep the look the notes give them.
  const looks=['model','warna','aksen','atap','warnaAtap','dinding','tingkat','kanopi','pintu','tiang']
  for(const r of list){
   const g=gaya[r.id]||petak.find(p=>p.id===r.id)
   if(g?.nama)r.landmark=g.nama
   if(g)for(const k of looks)if(g[k]!==undefined)r[k]=Array.isArray(g[k])?g[k][r.part]:g[k]
+  // Two storeys along the main road only on evidence.
+  r.tingkat??=duaLantai.has(r.id)?2:r.main?1:undefined
  }
  for(const r of list){
   if(r.model)continue
-  const small=min(r.w,r.d)<=5.2,weights=Object.entries(mix[r.main?'utama':'kampung']).filter(([m])=>small?m[0]==='K'||m==='S4':m!=='S3'||r.w>=8.3)
+  const small=min(r.w,r.d)<=5.2,weights=Object.entries(mix[r.main?'utama':'kampung']).filter(([m])=>(r.tingkat!==2||m[0]==='S')&&(small?m[0]==='K'||m==='S4':m!=='S3'||r.w>=8.3))
   const taken=new Set(near.near(r,r.main?12:5).map(o=>o.model)),free=weights.filter(([m])=>!taken.has(m)),pool=free.length?free:weights
   let u=(r.seed>>>5)%1009/1009*pool.reduce((a,[,n])=>a+n,0)
   r.model=(pool.find(([,n])=>(u-=n)<0)||pool[0])[0]
@@ -414,7 +420,7 @@ function dress(list,near){
 }
 function plan(){
  const list=[]
- for(const [id,p] of buildings){
+ for(const [id,p] of [...buildings,...tambahan]){
   if(reserved.has(id)||compounds.has(id)||p.length<3)continue
   let part=0
   const whole=gaya[id]?.utuh

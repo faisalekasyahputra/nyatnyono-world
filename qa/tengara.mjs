@@ -2,7 +2,7 @@
 //   node qa/tengara.mjs            compare the game with qa/tengara.json
 //   node qa/tengara.mjs --catat    write the record again after a deliberate move
 // Fails when a named landmark is missing or more than 3 m from its recorded place,
-// or when a timber house comes back to the main road without a survey note.
+// or when a timber house comes back to the main road.
 import {chromium} from 'playwright-core'
 import {build} from 'esbuild'
 import {readFileSync,writeFileSync} from 'node:fs'
@@ -18,10 +18,11 @@ const hook=`
  import {lots,index,clearance} from './tapak.js'
  import {buildings} from './roadside.js'
  import {approachRoute} from './lintasan.js'
+ import {tambahan} from './bukti.js'
 `
 const run=await build({entryPoints:['src/world.js'],bundle:true,write:false,minify:true,define:{QA:'true'},loader:{'.jpg':'dataurl','.bin':'binary','.glb':'binary'},plugins:[{name:'tengara',setup(api){
  api.onLoad({filter:/[\\/]src[\\/]world\.js$/},({path})=>({contents:hook+readFileSync(path,'utf8')+`
-  window.tengara={placed,gaya,petak,lots,index,clearance,buildings,road:approachRoute(()=>0),hit,hall}`}))
+  window.tengara={placed,gaya,petak,lots,index,clearance,buildings:[...buildings,...tambahan],road:approachRoute(()=>0),hit,hall}`}))
 }}]})
 const html=readFileSync('World.html','utf8').replace(/<script>[\s\S]*<\/script>/,()=>'<script>'+run.outputFiles[0].text.replaceAll('</script','<\\/script')+'</script>')
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -54,7 +55,7 @@ try{
    return parts.length?[x/w,z/w]:null
   }
   const outline=id=>buildings.find(b=>b[0]===Number(id))[1]
-  for(const [id,g] of Object.entries(gaya))if(g.nama){const m=house(id),o=middle(outline(id));list.push({nama:g.nama,osm:Number(id),kini:m,peta:o})}
+  for(const [id,g] of Object.entries(gaya))if(g.nama){const m=house(id),o=middle(outline(id));list.push({nama:g.nama,[id<9e5||id>1e6?'osm':'terbuka']:Number(id),kini:m,peta:o})}
   for(const p of petak){const m=house(p.id);list.push({nama:p.nama,id:p.id,catatan:p.n,kini:m,jalan:m&&along(...m)})}
   for(const p of placed)list.push({nama:p.nama,catatan:p.n,kini:[p.x,p.z],jalan:along(p.x,p.z)})
   // Hand-built sites: shift the mapped outline until its inner edge meets walls and
@@ -74,31 +75,32 @@ try{
    const o=middle(p)
    return {nama,osm:id,isi:+wall(0,0,-.2).toFixed(2),geser:[best.dx,best.dz],skor:+best.score.toFixed(2),kini:[o[0]+best.dx,o[1]+best.dz],peta:o}
   })
-  const main=lots.filter(r=>r.main),near=index(lots);let pairs=0,same=0
+  // Beside the road by its own measure, so that a gap in r.main shows up here.
+  const main=lots.filter(r=>r.main||along(r.x,r.z).d-Math.max(r.w,r.d)/2<15),near=index(lots);let pairs=0,same=0
   for(const a of main)for(const b of near.near(a,12))if(b.main&&a.id!==b.id&&a.id<b.id&&clearance(a,b).gap<12){pairs++;if(a.model===b.model)same++}
   const models={};for(const r of main)models[r.model]=(models[r.model]||0)+1
-  return {list,solid,pairs,same,models,main:main.length,wood:main.filter(r=>r.model==='K6'&&!gaya[r.id]?.kayu).map(r=>r.id),wall:housing.sites.filter(s=>s.main&&!s.style&&s.kind===6).length}
+  return {list,solid,pairs,same,models,main:main.length,two:main.filter(r=>r.tingkat===2).length,wood:main.filter(r=>r.model==='K6').map(r=>r.id),wall:housing.sites.filter(s=>s.main&&!s.style&&s.kind===6).length}
  })
  assert.deepEqual(errors,[])
  const round=p=>p&&p.map(n=>+n.toFixed(1))
  if(process.argv.includes('--catat')){
-  const text=[...found.list,...found.solid].map(o=>JSON.stringify(o.osm?{nama:o.nama,osm:o.osm,tempat:round(own.has(o.nama)?o.kini:o.peta),...(own.has(o.nama)&&{acuan:'bentuk sendiri'})}:{nama:o.nama,catatan:o.catatan,s:+o.jalan.s.toFixed(1),sisi:o.jalan.sisi,jarak:+o.jalan.d.toFixed(1)}))
+  const text=[...found.list,...found.solid].map(o=>JSON.stringify(o.peta?{nama:o.nama,...(o.osm?{osm:o.osm}:{terbuka:o.terbuka}),tempat:round(own.has(o.nama)?o.kini:o.peta),...(own.has(o.nama)&&{acuan:'bentuk sendiri'})}:{nama:o.nama,catatan:o.catatan,s:+o.jalan.s.toFixed(1),sisi:o.jalan.sisi,jarak:+o.jalan.d.toFixed(1)}))
   writeFileSync(file,'[\n '+text.join(',\n ')+'\n]\n')
  }
- const record=JSON.parse(readFileSync(file,'utf8')),now=new Map([...found.list,...found.solid].map(o=>[o.nama+'|'+(o.osm||''),o])),bad=[]
+ const record=JSON.parse(readFileSync(file,'utf8')),now=new Map([...found.list,...found.solid].map(o=>[o.nama+'|'+(o.osm||o.terbuka||''),o])),bad=[]
  let worst=0
  for(const r of record){
-  const o=now.get(r.nama+'|'+(r.osm||''))
+  const o=now.get(r.nama+'|'+(r.osm||r.terbuka||''))
   if(!o?.kini){bad.push(r.nama+': hilang');continue}
   // A note fixes the station and the side. The distance from the centre line moves with the road.
-  const off=r.osm?Math.hypot(o.kini[0]-r.tempat[0],o.kini[1]-r.tempat[1]):o.jalan.sisi===r.sisi?Math.hypot(o.jalan.s-r.s,o.jalan.d-r.jarak):99
+  const off=r.tempat?Math.hypot(o.kini[0]-r.tempat[0],o.kini[1]-r.tempat[1]):o.jalan.sisi===r.sisi?Math.hypot(o.jalan.s-r.s,o.jalan.d-r.jarak):99
   worst=Math.max(worst,off)
   if(off>limit)bad.push(r.nama+': '+off.toFixed(1)+' m')
  }
  for(const o of found.solid)if(o.isi<.3)bad.push(o.nama+': hanya '+o.isi*100+'% tepi denah OSM berdinding')
- console.log(JSON.stringify({tengara:record.length,terjauh:+worst.toFixed(2),buatanTangan:Object.fromEntries(found.solid.map(o=>[o.nama,[o.isi,...o.geser,o.skor]])),rumahJalanUtama:found.main,model:found.models,pasanganBersebelahan:found.pairs,modelSama:found.same}))
+ console.log(JSON.stringify({tengara:record.length,terjauh:+worst.toFixed(2),buatanTangan:Object.fromEntries(found.solid.map(o=>[o.nama,[o.isi,...o.geser,o.skor]])),rumahJalanUtama:found.main,model:found.models,duaLantai:found.two,pasanganBersebelahan:found.pairs,modelSama:found.same}))
  assert.deepEqual(bad,[],'tengara meleset lebih dari '+limit+' m')
- assert.deepEqual(found.wood,[],'rumah kayu di jalan utama tanpa catatan survei')
- assert.ok(found.wall<=1,'dinding papan kembali ke jalan utama')
+ assert.deepEqual(found.wood,[],'rumah kayu kembali ke jalan utama')
+ assert.equal(found.wall,0,'dinding papan kembali ke jalan utama')
  assert.ok(found.same<=found.pairs*.02,'model yang sama berdampingan')
 }finally{await browser.close()}

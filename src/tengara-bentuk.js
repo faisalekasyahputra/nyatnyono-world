@@ -64,13 +64,13 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
  // One bay of a fence or wall, w wide.
  const bay={
   baluster(g,w,{warna,alas,h=.5}){
-   box(g,alas==='batu'?rock:tone(warna,.9),0,h/2-.6,0,w,h+1.2,.26)
+   box(g,alas==='batu'?rock:alas??tone(warna,.9),0,h/2-.6,0,w,h+1.2,.26)
    const n=Math.round(w/.27)
    for(let i=0;i<n;i++)box(g,warna,w*((i+.5)/n-.5),h+.32,0,.1,.64,.1)
    box(g,warna,0,h+.05,0,w,.12,.3);box(g,warna,0,h+.68,0,w,.1,.22);box(g,warna,-w/2,h/2+.45,0,.26,h+.98,.28)
   },
-  besi(g,w,{warna,alas=0xcfcabb}){
-   box(g,alas,0,-.3,0,w,1.3,.18);box(g,alas,-w/2,.75,0,.24,1.7,.26);box(g,0xe8c23d,-w/2,1.64,0,.3,.1,.32)
+  besi(g,w,{warna,alas=0xcfcabb,topi=0xe8c23d}){
+   box(g,alas,0,-.3,0,w,1.3,.18);box(g,alas,-w/2,.75,0,.24,1.7,.26);box(g,topi,-w/2,1.64,0,.3,.1,.32)
    const n=Math.round(w/.2)
    for(let i=1;i<n;i++)box(g,warna,w*(i/n-.5),.92,0,.045,1.14,.045)
    for(const y of [.55,1.4])box(g,warna,0,y,0,w,.06,.06)
@@ -79,11 +79,18 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
    box(g,warna,0,.85,0,w,2.1,.04)
    for(let i=0;i<w/.24;i++)box(g,tone(warna,i%5===2?.62:.84),.12+i*.24-w/2,.85,0,.08,2.12,.075)
   },
-  batu(g,w,{h=1.4,tebal=.45}){
+  batu(g,w,{h=1.4,tebal=.45,belang}){
    box(g,rock,0,h/2-.7,0,w+.04,h+1.4,tebal);box(g,grey,0,h+.03,0,w+.04,.09,tebal+.08)
+   // Kerb stones along the top, painted black and white.
+   if(belang)for(let i=0;i<4;i++)box(g,i%2?coal:cream,w*((i+.5)/4-.5),h+.13,tebal*.3,w/4,.16,.2)
   },
-  tembok(g,w,{h=1.6,warna,alas}){
+  tembok(g,w,{h=1.6,warna,alas,lampu}){
    box(g,warna,0,h/2-.5,0,w+.02,h+1,.18);box(g,alas,0,-.05,0,w+.02,1.1,.22);box(g,alas,0,h+.04,0,w+.02,.09,.28)
+   if(lampu){box(g,warna,-w/2,h/2-.3,0,.34,h+1.1,.34);blob(g,cream,-w/2,h+.42,0,.17,.17,.17)}
+  },
+  // Clipped hedge.
+  hidup(g,w){
+   box(g,0x33572b,0,.3,0,w+.05,1.1,.85);box(g,0x47743a,0,.87,.02,w+.05,.12,.93)
   },
   motif(g,w,{warna}){
    box(g,stonewall,0,.05,0,w,1.6,.24);box(g,cream,0,.88,0,w,.07,.3)
@@ -168,6 +175,16 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
    const g=place(o.s,o.sisi,o.mundur,.32)
    box(g,o.warna,0,.9,0,.5,2.8,.5);box(g,cream,0,2.35,0,.64,.12,.64);blob(g,cream,0,2.56,0,.18,.18,.18)
   },
+  tugu(o){
+   // Village post: white, red foot and crown, a low arched wall behind it.
+   const g=place(o.s,o.sisi,o.mundur+.4,.45),red=0xc23a26
+   box(g,0xf4f2ea,0,1,0,.72,2.9,.72);box(g,red,0,.12,0,.82,.3,.82);box(g,red,0,2.42,0,.92,.16,.92)
+   for(const x of [-1,1])for(const z of [-1,1])box(g,red,x*.4,2.56,z*.4,.12,.16,.12)
+   box(g,red,0,2.62,0,.3,.34,.3)
+   box(g,0xf4f2ea,0,.4,-1.5,.24,2.2,2.4);box(g,red,0,1.54,-1.5,.36,.12,2.4)
+   for(let i=0;i<3;i++)box(g,0xa9a69c,0,.85,-.85-i*.65,.26,.8,.32)
+   board(g,o,0,1.3,.37,o.w,o.h);board(group(g,0,0,0,o.sisi*PI/2),o,0,1.3,.37,o.w,o.h)
+  },
   pot(o){
    for(let s=o.s[0];s<o.s[1];s+=1.15){
     const g=place(s,o.sisi,o.mundur,.28)
@@ -214,7 +231,7 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
    const at=(i,j)=>{const x=w*(i/n-.5),z=d*(j/m-.5),v=V(x,0,z).applyMatrix4(g.matrixWorld);return [x,H(v.x,v.z)-g.position.y+.045,z]}
    for(let j=0;j<m;j++)for(let i=0;i<n;i++)p.quad(at(i,j+1),at(i+1,j+1),at(i+1,j),at(i,j),[0xa39a8b,0x9c9284,0xaaa08f][(i*5+j*3)%3])
    p.build(g,undefined,false)
-   for(const [x,z,turn,c] of [[-7,-4,.12,0x58b95a],[-2.6,-4.6,.05,0x3f7fc4],[2.2,-4.2,-.06,0xdfe5e8],[7,3.4,1.5,0x3f7fc4]]){
+   for(const [x,z,turn,c] of [[-7,-4,.12,0xdfe5e8],[-2.6,-4.6,.05,0x9aa6ad],[2.2,-4.2,-.06,0xdfe5e8],[7,3.4,1.5,0x9aa6ad]]){
     tanker(settle(group(g,x,0,z,turn)),c)
    }
   },

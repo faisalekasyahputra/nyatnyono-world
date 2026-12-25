@@ -26,7 +26,11 @@ export function houseMaterial(warm={value:0},painted=false){
  return mat
 }
 
-const seen=c=>{const t=new T.Color(c);t.r/=.86;t.g/=.73;t.b/=.56;return t}
+const seen=(c,[r,g,b]=[.86,.73,.56])=>{const t=new T.Color(c);t.r/=r;t.g/=g;t.b/=b;return t}
+// Clay roofs as street photos show them: mostly dark and weathered, some still
+// brown orange, few red. Divided by the mean of the tile cell of each atlas.
+const genteng=[0x7d6354,0x8a6a54,0x74604f,0x96694c,0x86604a,0xa8663f,0x7a5c4c,0xb05a3a]
+const clay=(site,mean)=>seen(genteng[(site.seed>>>18)%8],mean)
 // One indexed mesh per neighbourhood, shared atlas, per-vertex painted shading.
 export class HouseBatch {
  pos=[];uv=[];col=[];idx=[]
@@ -139,7 +143,7 @@ export function drawHouse(batch,site,detail=false){
  const {q,w,d,kind:k,paint,regular,bottom,floor}=site
  const tint=site.warna??palette[k][paint],wall=[4,4,batako,4,brick,batako,7][k],roof=site.atap==='seng'?2:[0,0,1,2,0,0,0][k],dado=k===3||k===5
  const timber=[0xf0d7c2,0xffdfaf,0xcca78b,0xe2cfb8,0xf7c5a0,0xcfac87,0xc1977e][k]
- const roofTint=site.warnaAtap??[white,0xd9d7ce,0xf4d5bb,0xe1e4ec][paint]
+ const roofTint=site.warnaAtap??(roof?[white,0xd9d7ce,0xf4d5bb,0xe1e4ec][paint]:clay(site,[.331,.095,.034]))
  // Local +Z goes into the house. Bilinear coordinates keep all four corners.
  function point(x,y,z){
   if(!regular)return [x,y,z]
@@ -440,7 +444,7 @@ function paintedHouse(site,detail,{panel,side,slab,tri,block,edges,rect}){
  const color=site.warna!==undefined?seen(site.warna):(dinding?white:[0xfff0cf,0xc9e6c8,0xffd3ac,0xcfe2f1,0xf8df9c,0xf3c6ba,0xf6f4ea][shade])
  const accent=site.aksen??[0x9c4a32,0x3d7a5c,0x8a5a3a,0x3f6486,0x6d7f45,0x8d4642,0x4f7a78][shade]
  const frame=[0xffffff,0xb98a5e,0x8f6142,0xa9c9b6][(site.seed>>>15)%4],leaf=[0xc08a58,0x9a6238,0xf4ecdc,0x86ad94][(site.seed>>>15)%4]
- const cover=site.atap?site.atap==='seng'?9:3:hall||shop&&paint>1?9:3,tiles=site.warnaAtap??[0xefe0d6,0xcdb1a4,0xdfc6b6,0xb89d92][paint]
+ const cover=site.atap?site.atap==='seng'?9:3:hall||shop&&paint>1?9:3,tiles=site.warnaAtap??(cover===3?clay(site,[.59,.088,.02]):[0xefe0d6,0xcdb1a4,0xdfc6b6,0xb89d92][paint])
  const porch=Math.min(d*.28,1.95),garage=style===3
  const height=hall?4.3:3.09,levels=site.tingkat??(style===2||style===4&&paint===1?2:1),X=garage?w-Math.min(4.25,w*.4):w
  const H=F+height*levels,cap=0xfffaf1
