@@ -3,7 +3,7 @@ import {walkingLeg} from './footwork.js'
 import {T,group,PI,tau} from './kit.js'
 import {bone,face} from './psx.js'
 import {badan} from './tokoh.js'
-import {busana} from './busana.js'
+import {busana,ubah} from './busana.js'
 export function villager(parent,x,z,yaw,outfit,cloth,woman=false,style=0){
  const actor=group(parent,x,0,z,yaw),hips=bone(actor,'Pelvis',0,.87),torso=bone(hips,'Spine',0,.045)
  const neck=bone(torso,'Neck',0,.52),head=bone(neck,'Head',0,.131)
@@ -24,7 +24,8 @@ export function villager(parent,x,z,yaw,outfit,cloth,woman=false,style=0){
  // Clothes follow the resident who takes over this body.
  function berdandan(){
   siapa=actor.life
-  const baru=busana(siapa,polos)
+  let baru=busana(siapa,polos)
+  if(actor.duduk)baru=ubah(baru,'d')
   if(baru===look)return
   if(baru.muka!==look.muka){head.remove(wajah);tubuh.muka=wajah=face(head,baru.muka);wajah.visible=tubuh.tingkat<3}
   tubuh.ganti(look=baru)
@@ -85,5 +86,5 @@ export function villager(parent,x,z,yaw,outfit,cloth,woman=false,style=0){
   pose(tau*distance/(reach*actor.scale.y),walk,sway,gesture,bow,carry,run)
  }
  pose(0)
- return {actor,pose,step,torso,arms,hands,legs,head,forearms}
+ return {actor,pose,step,torso,arms,hands,legs,head,forearms,rok:tubuh.rok}
 }

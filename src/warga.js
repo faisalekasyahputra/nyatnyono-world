@@ -45,7 +45,7 @@ export function person(parent,staff=false,backpack=true,sleepwear=false){
  // The shirt material is only a colour here: the outfit reads it live, so repainting it still works.
  const jenis=staff?'petugas':sleepwear?'tidur':backpack?'pemain':'pengendara'
  let siapa=pivot.life,ragam='',look=orang(jenis,siapa),wajah=face(head,look.muka)
- const tubuh=badan(pivot,{hips:body,torso:spine,neck,head,arms:arms.map(a=>a[0]),forearms:arms.map(a=>a[1]),hands:arms.map(a=>a[2]),legs},look,{material:bahanKain(shirt.color),dekat:staff?1:0})
+ const tubuh=badan(pivot,{hips:body,torso:spine,neck,head,arms:arms.map(a=>a[0]),forearms:arms.map(a=>a[1]),hands:arms.map(a=>a[2]),legs},look,{material:bahanKain(shirt.color),dekat:jenis==='pemain'||sleepwear?0:1})
  tubuh.muka=wajah
  // Helmet, closed fists and the first-person view are other cuts of the same outfit.
  function rupa({helm=false,genggam=false,pov=false}={}){

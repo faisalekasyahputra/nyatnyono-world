@@ -15,12 +15,13 @@ const BATIK=[['kawung',0x4a2c1c,0xd8b57e],['parang',0x2c2430,0xcfb48a],['bunga',
 const GAMIS=[0x7a3f4e,0x37566b,0x5f6b4a,0x8a6f8f,0xa86f4f,0x2f5f5b,0x9a8468,0x4b4458]
 const JILBAB=[0xe9dcc8,0xc9b2a6,0x8fa39a,0x2e3a46,0xb98d72,0xd9c9a5,0x6d5a72,0xf0ebe2]
 const KAOS=[0x5c7285,0x8a5a3c,0x6f7a52,0xa3896a,0x4f5b63,0x93564c]
+const JAKET=[0x3b676b,0x1d5464,0x6a4a3a,0x55624a,0x7c6a4e,0x7a3b35,0x40506a]
 const kepala=(s,tutup,u)=>[['kepala_jauh',s,'kulit'],['leher',s,'kulit'],...tutup]
 const tanganKaki=(s,alas)=>[['tangan',s,'kulit'],['kaki_kulit',s,'kulit'],['pergelangan',s,'kulit'],['kaki_sandal',alas]]
 const bersandal=(s,alas)=>tanganKaki(s,alas).filter(r=>r[0]!=='pergelangan')
 const bersepatu=(s,c,sol=0x1d1a1a)=>[['tangan',s,'kulit'],['sepatu',c],['sol',sol]]
 const peci=(c=0x17161b,r=0x1f1816)=>[['rambut_topi',r,'rambut'],['peci',c,c===0x17161b?'beludru':'bordir',0xffffff]]
-const cepak=r=>[['rambut_pendek',r,'rambut'],['rambut_jauh',r]].slice(0,1)
+const cepak=r=>[['rambut_pendek',r,'rambut']]
 const kemeja=(c,pola,dua,lengan='lengan_pendek',o)=>[['kemeja',c,pola,dua,o],[lengan,c,pola,dua,o],...(lengan==='lengan_panjang'?[['lengan_panjang_manset',c,pola,dua,o]]:[])]
 const kerah=(c,pola,dua,o)=>[['kerah_kemeja',c,pola,dua,o],['plaket_kemeja',c,pola,dua,o],['plaket_kemeja_kancing',0xe9e2d2]]
 const kerudung=(s,c,pola,dua)=>[['kepala_jauh',s,'kulit'],['kerudung',c,pola,dua]]
@@ -55,15 +56,15 @@ const tint={tint:true}
 Object.assign(pakaian,{
  pemain:(s,a,b,c,r)=>({isi:[...kepala(s,cepak(r)),...kemeja(0x187968,'kepar',undefined,'lengan_pendek',tint),...kerah(0x187968,'kepar',undefined,tint),['saku',0x187968,'kepar',undefined,tint],lengan(s),['celana',0x2b3445,'kepar'],...bersepatu(s,0x8a4a2c,0xefe6d2),...(a?[]:[['ransel',0xb5652f,'kepar'],['ransel_saku',0xd18442,'kepar'],['ransel_tali',0x4c3224]])]}),
  tidur:(s,a,b,c,r)=>({isi:[...kepala(s,cepak(r)),...kemeja(0x187968,'polos',undefined,'lengan_pendek',tint),lengan(s),['celana',0x4a5568,'lurik',0x8b97a8],...tanganKaki(s,0).filter(q=>q[0]!=='kaki_sandal')]}),
- pengendara:(s,a,b,c,r)=>({isi:[...kepala(s,b%3?[['rambut_topi',r,'rambut'],['topi',[0x24303f,0x5a2a26,0x3a3f35][b%3],'kepar']]:cepak(r)),...kemeja(0,'polos',undefined,'lengan_pendek',tint),...kerah(0,'polos',undefined,tint),['saku',0,'polos',undefined,tint],lengan(s),['celana',A(CELANA,c),'kepar'],...bersepatu(s,0x241c1a)]}),
- pengendaraPutri:(s,a,b,c)=>({isi:[...kerudung(s,A(JILBAB,c)),['kebaya',0,'polos',undefined,tint],['lengan_gamis',0,'polos',undefined,tint],['lengan_gamis_manset',0,'polos',undefined,tint],['celana',A(CELANA,b),'kepar'],...bersepatu(s,0x241c1a)]})
+ pengendara:(s,a,b,c,r,w)=>({isi:[...kepala(s,b%3?[['rambut_topi',r,'rambut'],['topi',[0x24303f,0x5a2a26,0x3a3f35][b%3],'kepar']]:cepak(r)),...kemeja(w??0,'polos',undefined,'lengan_pendek',w==null?tint:undefined),...kerah(w??0,'polos',undefined,w==null?tint:undefined),['saku',w??0,'polos',undefined,w==null?tint:undefined],lengan(s),['celana',A(CELANA,c),'kepar'],...bersepatu(s,0x241c1a)]}),
+ pengendaraPutri:(s,a,b,c,r,w=0x3b676b)=>({isi:[...kerudung(s,A(JILBAB,c)),['kebaya',w],['lengan_gamis',w],['lengan_gamis_manset',w],['celana',A(CELANA,b),'kepar'],...bersepatu(s,0x241c1a)]})
 })
 const ANGGOTA=/^(tangan|genggam|lengan|celana|sepatu|sol|betis|kaki|pergelangan|rok|gamis|sarung)/,TUTUP=/^(peci|topi|caping|blangkon|rambut|sanggul)/
-// ragam: h helmet, g closed fists, p first person (limbs only).
+// ragam: h helmet, g closed fists, p first person (limbs only), d on a seat indoors, wide hat off.
 export function orang(jenis,life,ragam=''){
  const n=life?.data?sidik(life.id):7,p=perempuan(life)
  const dasar=jenis==='petugas'?susun(p||!life?.data?'petugasPutri':'petugas',p||!life?.data?9:1,0,0,0):
-  jenis==='pengendara'?susun(p?'pengendaraPutri':'pengendara',A(umur(p?WANITA:PRIA,0,1),n>>>5),0,(n>>>9)%3,(n>>>15)%4):susun(jenis,6,0,0,0)
+  jenis==='pengendara'?susun(p?'pengendaraPutri':'pengendara',A(umur(p?WANITA:PRIA,0,1),n>>>5),0,(n>>>9)%3,(n>>>15)%4,life?.data?A(p?GAMIS:JAKET,n>>>19):undefined):susun(jenis,6,0,0,0)
  return ragam?ubah(dasar,ragam):dasar
 }
 export function ubah(dasar,ragam){
@@ -74,6 +75,7 @@ export function ubah(dasar,ragam){
   const jilbab=isi.some(r=>r[0]==='kerudung'),o={besar:jilbab?1.07:1},warna=[0xe9c783,0x20303f,0x8c2f2b,0xe8e4da][sidik(dasar.kunci)%4]
   isi=[...isi.filter(r=>!TUTUP.test(r[0])),['helm',warna,'kulit',undefined,o],['helm_kaca',0x1c2630,'kulit',undefined,o]]
  }
+ if(ragam.includes('d'))isi=isi.filter(r=>r[0]!=='caping').map(r=>r[0]==='rambut_topi'&&!isi.some(q=>/^(peci|topi|blangkon)$/.test(q[0]))?['rambut_pendek',...r.slice(1)]:r)
  if(ragam.includes('g'))isi=isi.map(r=>r[0]==='tangan'?['genggam',...r.slice(1)]:r)
  if(ragam.includes('p'))isi=isi.filter(r=>ANGGOTA.test(r[0]))
  const look={...dasar,kunci,isi};simpan.set(kunci,look);return look

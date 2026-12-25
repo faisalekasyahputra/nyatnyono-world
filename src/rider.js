@@ -12,7 +12,7 @@ const fist=[-1,1].map(sign=>V(-.038*sign,-.064,0))
 
 // Solve in bike space. The palms and soles keep their own orientation, even
 // though the bones that carry them rotate to face the elbow or knee.
-function chain([upper,lower,end]){
+export function chain([upper,lower,end]){
  const a= -lower.position.y,b= -end.position.y
  const origin=V(),direction=V(),bend=V(),joint=V(),segment=V()
  const absolute=new T.Quaternion(),inverse=new T.Quaternion()

@@ -28,17 +28,22 @@ function rakit(look,q){
  const pos=new Float32Array(n*3),nor=new Int8Array(n*4),joint=new Uint8Array(n*4),weight=new Uint8Array(n*4)
  const warna=new Uint8Array(n*4),motif=new Uint8Array(n*4),kain=new Int16Array(n*4),index=new Uint16Array(m)
  let v=0,k=0
- for(const [p,[,colour,pola,kedua,opsi={}]] of isi){
+ const kerudung=look.isi.some(r=>r[0]==='kerudung')
+ for(const [p,[nama,colour,pola,kedua,opsi={}]] of isi){
+  // Under a skirt the shins are cloth: the ankle of a shoe follows its foot instead.
+  const sepatu=look.rok&&nama==='sepatu',longgar=kerudung&&/^(gamis|tunik|kebaya)$/.test(nama)
   const a=[0,0,0],b=[0,0,0],layer=corak[pola??'polos'],skala=16*ulangan[layer]*(opsi.skala??1),naik=opsi.naik||0,besar=opsi.besar||1
   sandi(colour,a,0);sandi(kedua??colour,b,0)
   for(let i=0;i<p.n;i++){
    const e=v+i,o=e*4,y=p.pos[i*3+1]/16384,z=p.pos[i*3+2]/16384
    pos[e*3]=p.pos[i*3]/16384*besar;pos[e*3+1]=(besar===1?y:1.58+(y-1.58)*besar)+naik;pos[e*3+2]=z*besar
+   // The chest hidden under a veil gives way, so a bowed head never pushes the blouse through it.
+   if(longgar)pos[e*3+2]*=1-.3*halus(y,1.19,1.30)*(1-halus(Math.abs(pos[e*3]),.10,.18))
    for(let h=0;h<3;h++){nor[o+h]=p.nor[i*3+h];warna[o+h]=a[h];motif[o+h]=b[h]}
    warna[o+3]=p.shade[i];motif[o+3]=opsi.tint?255:0
    kain[o]=p.uv[i*2];kain[o+1]=p.uv[i*2+1];kain[o+2]=layer;kain[o+3]=skala
    let paha=false
-   for(let h=0;h<4;h++){const t=joint[o+h]=p.joint[i*4+h];weight[o+h]=p.weight[i*4+h];if(t>9&&t<16&&t!==12&&t!==15&&weight[o+h])paha=true}
+   for(let h=0;h<4;h++){let t=p.joint[i*4+h];if(sepatu&&(t===11||t===14))t++;joint[o+h]=t;weight[o+h]=p.weight[i*4+h];if(t>9&&t<16&&t!==12&&t!==15&&weight[o+h])paha=true}
    if(!look.rok){for(let h=0;h<4;h++)if(joint[o+h]>15)joint[o+h]=0;continue}
    // Four cloth bones stand in for the thighs and shins. Garments over a skirt move with it.
    if(paha){

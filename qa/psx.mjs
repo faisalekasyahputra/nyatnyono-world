@@ -6,6 +6,7 @@ import {T} from './src/kit.js'
 import {person} from './src/warga.js'
 import {villager} from './src/villager.js'
 import {passengers} from './src/passengers.js'
+import {makeCar} from './src/cars.js'
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-2.08,2.08,1.07,-1.07,.1,20)
 cam.position.set(0,1.14,6);cam.lookAt(0,.9,0)
 scene.background=new T.Color(0xb8d7ce)
@@ -32,10 +33,11 @@ members.forEach((m,i)=>m.update?m.update(.016,5,0):m.pose(i===3?1.3:0,i===3?1:0)
 renderer.render(scene,cam)
 window.stats={bones,calls:renderer.info.render.calls,tri:renderer.info.render.triangles}
 window.closeUp=()=>{cam.zoom=2.32;cam.position.set(-.9,1.5,6);cam.lookAt(-.9,1.45,0);cam.updateProjectionMatrix();renderer.render(scene,cam)}
-window.seated=()=>{
+window.seated=async()=>{
  scene.remove(...scene.children.filter(c=>c.isGroup))
- const node=new T.Group();scene.add(node)
- const b={node,lifeKey:'test',x:0,z:0,length:4,seat:[-.397,1.001,1.037],car:true}
+ // The crew of a real van, without its shell.
+ const b=await makeCar('l300');Object.assign(b,{lifeKey:'test',x:0,z:0})
+ b.node.children.forEach(c=>c.visible=false);b.node.position.set(0,0,0);b.node.rotation.set(0,0,0);scene.add(b.node)
  const crew=passengers(b,true);b.riders.forEach(r=>r.onBoard=true);crew.update(1)
  cam.zoom=1.87;cam.position.set(2,1.8,5);cam.lookAt(0,1.32,1);cam.updateProjectionMatrix();renderer.render(scene,cam)
 }
