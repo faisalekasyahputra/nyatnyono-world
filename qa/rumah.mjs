@@ -34,7 +34,7 @@ async function check(world){
  await page.goto('http://localhost/test#balai-desa')
  await page.waitForFunction(()=>window.housing&&!document.querySelector('#loading,#load'),null,{timeout:60000})
  const report=await page.evaluate(()=>{
-  const {sites,terrain}=housing,types=Array(10).fill(0)
+  const {sites,terrain}=housing,types=Array(11).fill(0)
   // 1. Ground under and around every house, on the same heights as the feet.
   let clear=Infinity,depth=Infinity,points=0
   const walls=[]

@@ -1,6 +1,6 @@
 import data from './map.json'
 import {buildings,widths} from './roadside.js'
-import {approachRoute,eastStreet,journey} from './lintasan.js'
+import {approachRoute,eastStreet,journey,itinerary} from './lintasan.js'
 
 // Site plan of the village. Every mapped footprint becomes one or more clean
 // rectangles that stay inside it, keep a gap to the neighbours, leave a verge
@@ -10,7 +10,7 @@ const {hypot,min,max,abs,floor,ceil,round,sin,cos,atan2,PI}=Math
 
 // Hand-built sites which replace the generic house on the same footprint.
 export const reserved=new Set([
- 1396579682,1396579655,1396589308,1396589281,1396589280,
+ 1396579682,1396579655,1396589281,1396589280,
  535722211,1085741481,1411612518,1411612521,1411612524,1396579653,
  1411615081,1396579624,1396579637,
  1396579728,1396579666,1396579665,1396579722,1396579660,1396579661,1396579662
@@ -367,6 +367,26 @@ function handmade(){
  add('seberang',190.2,-115.6,-1.742,7.8,6)
  return list
 }
+// Which model stands on a plot: S1 porch, S2 two storeys, S3 car port, S4 shop
+// with roller doors, all plastered. K0 plaster and folding doors, K1 tiled
+// terrace, K2 and K5 concrete block, K3 cement render, K4 bare brick, K6 teak.
+// Estimated: only about 9 of the 519 survey notes mention timber, so the main
+// road gets none. Neighbours never share a model.
+const mix={
+ utama:{S1:22,S2:13,S3:8,S4:15,K0:9,K1:13,K2:6,K3:6,K4:5,K5:3},
+ kampung:{S1:19,S2:7,S3:7,S4:4,K0:11,K1:18,K2:8,K3:9,K4:8,K5:5,K6:4}
+}
+const roadside=20
+function dress(list,near){
+ const {approach,back,trail}=itinerary(()=>0)
+ for(const route of [approach,back,trail])if(route)for(const {x,z} of route.samples)for(const r of near.at(x,z,roadside))if(!r.main&&distanceTo(r,x,z)<roadside)r.main=true
+ for(const r of list){
+  const small=min(r.w,r.d)<=5.2,weights=Object.entries(mix[r.main?'utama':'kampung']).filter(([m])=>small?m[0]==='K'||m==='S4':m!=='S3'||r.w>=8.3)
+  const taken=new Set(near.near(r,r.main?12:5).map(o=>o.model)),free=weights.filter(([m])=>!taken.has(m)),pool=free.length?free:weights
+  let u=(r.seed>>>5)%1009/1009*pool.reduce((a,[,n])=>a+n,0)
+  r.model=(pool.find(([,n])=>(u-=n)<0)||pool[0])[0]
+ }
+}
 function plan(){
  const list=[]
  for(const [id,p] of buildings){
@@ -403,6 +423,7 @@ function plan(){
   // Front step: where the path starts and residents come and go.
   r.step={x:r.x+r.nx*(r.d/2+.95),z:r.z+r.nz*(r.d/2+.95)}
  }
+ dress(list,near)
  return list
 }
 export const built=handmade()
