@@ -28,6 +28,8 @@ const kerudung=(s,c,pola,dua)=>[['kepala_jauh',s,'kulit'],['kerudung',c,pola,dua
 const gamis=(c,pola,dua,b=c)=>[['gamis',c,pola,dua],['lengan_gamis',c,pola,dua],['lengan_gamis_manset',b]]
 const tunik=(c,pola,dua,bawah,pb,db)=>[['tunik',c,pola,dua],['lengan_gamis',c,pola,dua],['lengan_gamis_manset',c],['rok',bawah,pb,db]]
 const lengan=s=>['lengan_bawah',s,'kulit']
+const ABU=0x8d9297,ABU2=0x474b51,EMAS=0xd8a83a,KUNING=0xc6d838
+const linmas=[['saku_tutup',0x7b8086,'kepar'],['emblem',EMAS],['sabuk',HITAM,'beludru'],['gesper',0xc9a24a],['peluit_tali',PUTIH],['peluit',0xd9d9d6],['selempang',KUNING,'kulit',undefined,{pantul:1}]]
 const A=(list,n)=>list[n%list.length]
 // Each outfit: (skin, seed bits a/b/c, hair, main colour) => {rok, isi}.
 export const pakaian={
@@ -40,6 +42,9 @@ export const pakaian={
  petugas:(s,a,b,c,r)=>({isi:[...kepala(s,peci(undefined,r)),...kemeja(0xa8987a,'kepar'),...kerah(0xa8987a,'kepar'),['saku',0x9c8c6e,'kepar'],['lencana',0xe6dcc0],lengan(s),['celana',0x8a7857,'kepar'],...bersepatu(s,0x1d1a1a)]}),
  pelajar:(s,a,b,c,r)=>({isi:[...kepala(s,b%2?peci(undefined,r):cepak(r)),...kemeja(PUTIH),...kerah(PUTIH),['dasi',a%2?0x26365a:0x6b6f78],['saku',PUTIH],lengan(s),['celana',a%2?0x26365a:0x6b6f78,'kepar'],...bersepatu(s,HITAM,0xe8e4da),['ransel',A(KAOS,c),'kepar'],['ransel_saku',A(KAOS,c),'kepar'],['ransel_tali',0x2a2a2e]]}),
  peziarah:(s,a,b,c,r)=>{const q=A(SARUNG,b);return {rok:1,isi:[...kepala(s,peci(0xefeadd,r)),['koko',0xf2ecdf],['lengan_koko',0xf2ecdf],['kerah_koko',0xf2ecdf,'bordir',0xd8c89c],['sorban',a%2?0xefe9da:0x2f6450,'bunga',a%2?0x2f6450:0xe9e0c2],['sarung',q[0],'sarung',q[1]],...tanganKaki(s,A(ALAS,c))]}},
+ // Village guard on duty at a jam. Grey since 2023; the badge is a plain shape, not the real one.
+ linmas:(s,a,b,c,r)=>({isi:[...kepala(s,[['rambut_topi',r,'rambut'],['topi',ABU2,'kepar'],['emblem_topi',EMAS]]),...kemeja(ABU,'kepar'),...kerah(ABU,'kepar'),...linmas,lengan(s),['celana',ABU2,'kepar'],...bersepatu(s,0x17161a)]}),
+ linmasPutri:(s,a,b,c)=>({isi:[...kerudung(s,ABU2),['topi',ABU2,'kepar',undefined,{besar:1.09}],['emblem_topi',EMAS,'polos',undefined,{besar:1.09}],...kemeja(ABU,'kepar',undefined,'lengan_panjang'),...linmas.filter(r=>r[0]!=='saku_tutup').map(r=>r[0]==='selempang'?['selempang_kerudung',...r.slice(1)]:r),['celana',ABU2,'kepar'],...bersepatu(s,0x17161a)]}),
  sesepuh:(s,a,b,c)=>{const l=[[0x3b2a20,0xb99a6a],[0x26303c,0xaeb1a6]][a%2],[p,x,y]=A(BATIK,b);return {rok:1,isi:[...kepala(s,[['rambut_topi',0x9a948e,'rambut'],['blangkon',0x3a2418,'parang',0xcaa772]]),['koko',l[0],'lurik',l[1]],['lengan_koko',l[0],'lurik',l[1]],['kerah_koko',l[0]],['plaket_koko',l[0]],['plaket_koko_kancing',0xc9a866],['sarung',x,p,y],...tanganKaki(s,A(ALAS,c))]}},
  gamis:(s,a,b,c,r,w)=>{const k=w??A(GAMIS,a),pola=b%3===0?'bunga':'polos';return {rok:1,isi:[...kerudung(s,A(JILBAB,c)),...gamis(k,pola,A(JILBAB,b+2)),...bersepatu(s,A(ALAS,a))]}},
  tunik:(s,a,b,c)=>{const [p,x,y]=A(BATIK,a);return {rok:1,isi:[...kerudung(s,A(JILBAB,c)),...tunik(x,p,y,A(GAMIS,b+4)),...bersepatu(s,A(ALAS,b))]}},
@@ -60,7 +65,7 @@ Object.assign(pakaian,{
  pengendaraPutri:(s,a,b,c,r,w=0x3b676b)=>({isi:[...kerudung(s,A(JILBAB,c)),['kebaya',w],['lengan_gamis',w],['lengan_gamis_manset',w],['celana',A(CELANA,b),'kepar'],...bersepatu(s,0x241c1a)]})
 })
 const ANGGOTA=/^(tangan|genggam|lengan|celana|sepatu|sol|betis|kaki|pergelangan|rok|gamis|sarung)/,TUTUP=/^(peci|topi|caping|blangkon|rambut|sanggul)/
-// ragam: h helmet, g closed fists, p first person (limbs only), d on a seat indoors, wide hat off.
+// ragam: h helmet, g closed fists, p first person (limbs only), d on a seat indoors, wide hat off, w whistle in the mouth.
 export function orang(jenis,life,ragam=''){
  const n=life?.data?sidik(life.id):7,p=perempuan(life)
  const dasar=jenis==='petugas'?susun(p||!life?.data?'petugasPutri':'petugas',p||!life?.data?9:1,0,0,0):
@@ -76,12 +81,13 @@ export function ubah(dasar,ragam){
   isi=[...isi.filter(r=>!TUTUP.test(r[0])),['helm',warna,'kulit',undefined,o],['helm_kaca',0x1c2630,'kulit',undefined,o]]
  }
  if(ragam.includes('d'))isi=isi.filter(r=>r[0]!=='caping').map(r=>r[0]==='rambut_topi'&&!isi.some(q=>/^(peci|topi|blangkon)$/.test(q[0]))?['rambut_pendek',...r.slice(1)]:r)
+ if(ragam.includes('w'))isi=isi.map(r=>r[0].startsWith('peluit')?[r[0].replace('peluit','peluit_mulut'),...r.slice(1)]:r)
  if(ragam.includes('g'))isi=isi.map(r=>r[0]==='tangan'?['genggam',...r.slice(1)]:r)
  if(ragam.includes('p'))isi=isi.filter(r=>ANGGOTA.test(r[0]))
  const look={...dasar,kunci,isi};simpan.set(kunci,look);return look
 }
-const wargaPria={Petani:'petani',Pekebun:'kebun',Penjahit:'batik',Guru:'batik',Perajin:'santri',Pedagang:'pedagangPria',Kernet:'sopir','Sopir truk':'sopir',Pengemudi:'sopir',Kasir:'sopir','Petugas desa':'petugas'}
-const wargaPutri={Petani:'petaniPutri',Pekebun:'petaniPutri',Penjahit:'tunik',Guru:'tunik',Perajin:'gamis',Pedagang:'pedagang',Kasir:'tunik','Petugas desa':'petugasPutri'}
+const wargaPria={Petani:'petani',Pekebun:'kebun',Penjahit:'batik',Guru:'batik',Perajin:'santri',Pedagang:'pedagangPria',Kernet:'sopir','Sopir truk':'sopir',Pengemudi:'sopir',Kasir:'sopir','Petugas desa':'petugas',Linmas:'linmas'}
+const wargaPutri={Petani:'petaniPutri',Pekebun:'petaniPutri',Penjahit:'tunik',Guru:'tunik',Perajin:'gamis',Pedagang:'pedagang',Kasir:'tunik','Petugas desa':'petugasPutri',Linmas:'linmasPutri'}
 const simpan=new Map()
 function susun(nama,muka,a,b,c,warna){
  const kunci=[nama,muka,a,b,c,warna].join()
@@ -101,7 +107,7 @@ export function busana(life,{outfit,woman=false,style=0}={}){
  const di=d.location||''
  if(/ziarah|Teras masjid/i.test(di)&&pilih<70||di==='Parkir bus'&&pilih<45)nama=p?'peziarahPutri':'peziarah'
  else if(/masjid/i.test(di)&&pilih<50)nama=p?'gamis':'santri'
- else if(!/Petugas|Sopir|Kernet|Kasir|Pengemudi/.test(d.role)&&d.name!=='Bu Umi'){
+ else if(!/Linmas|Petugas|Sopir|Kernet|Kasir|Pengemudi/.test(d.role)&&d.name!=='Bu Umi'){
   if(pilih>=88){nama=p?'sesepuhPutri':'sesepuh';usia=[2]}
   else if(pilih>=80){nama=p?'pelajarPutri':'pelajar';usia=[0]}
  }

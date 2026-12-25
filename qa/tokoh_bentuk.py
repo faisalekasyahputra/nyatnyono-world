@@ -58,6 +58,12 @@ def tempel(S,u0,u1,t0,t1,tebal=.004,arah=1):
   return S(U,W)+n*(tebal*(h*1.5-.5))[...,None]
  return T
 
+# A small shield, for badges on surfaces whose rows run the other way.
+def perisai(S,w,t0,t1,tebal,lebar):
+ def T(u,t):b=w*np.interp(t,[0,.5,1],lebar);return tempel(S,.5-b,.5+b,t0,t1,tebal,-1)(u,t)
+ return T
+PERISAI={1:(np.array([0,.09,.5,.91,1]),[0,.5,1]),2:(np.array([.09,.91]),[0,1])}
+
 # Sample a surface. A row written ('|',t) gets a hard edge, ('=',t) splits without one.
 def kisi(S,us,ts,balik=None,terbuka=False):
  us=np.array(us,float);rows=[];pisah=set()
@@ -100,7 +106,7 @@ def keping(S,lod,bobot,cermin=False,bayang=None,balik=None,uv=None,terbuka=False
 # One part is one colour slot made of pieces; mirrored pieces appear on both sides.
 PEMAIN={'leher','rambut_topi','rambut_pendek','tangan','genggam','celana','sepatu','kemeja','kerah_kemeja','plaket_kemeja','plaket_kemeja_kancing','saku','lengan_pendek','lengan_bawah','helm','helm_kaca','ransel','ransel_tali','ransel_saku'}
 # Coarse levels cut corners, so thin layers over a shirt stand off a little further there.
-LAPIS={'celemek','sorban','ransel_tali','dasi','plaket_koko','plaket_kemeja','plaket_wanita'}
+LAPIS={'celemek','sorban','ransel_tali','dasi','plaket_koko','plaket_kemeja','plaket_wanita','sabuk','selempang','selempang_kerudung'}
 def tambah(nama,slot,pieces,tetangga=(),ciri=None):
  lods={}
  for q in range(0 if nama in PEMAIN else 1,4):
@@ -255,10 +261,10 @@ def lengan(nama,slot,akhir,lebar=1.,lipat=1.,tet=(),manset=None):
  lod={0:(16,r(12)+[('|',H),n]),1:(10,r(9)+[('|',H),n]),2:(6,[0,2,H*.62,H]),3:(4,[1,H])}
  P=[keping(S,lod,bobot_lengan,cermin=True)]
  tambah(nama,slot,P,tet,ciri={'akhir':akhir})
- if manset:
-  g=lambda y,m:(.219,y,0,np.interp(y,[.80,.87,.955,1.06,1.15,1.24],[.047,.049,.053,.0555,.0575,.060])*lebar+m,np.interp(y,[.80,.87,.955,1.06,1.15,1.24],[.049,.052,.058,.063,.067,.073])*lebar+m)
-  S=selang([g(akhir+manset,0),g(akhir+manset,.0035),g(akhir-.002,.0035),g(akhir-.002,-.006)],lurus=True)
-  tambah(nama+'_manset','aksen',[keping(S,{0:(16,[('|',1),('|',2),3]),1:(10,[('|',1),2]),2:(6,[1,2])},bobot_lengan,cermin=True)],tet)
+ if not manset:return S
+ g=lambda y,m:(.219,y,0,np.interp(y,[.80,.87,.955,1.06,1.15,1.24],[.047,.049,.053,.0555,.0575,.060])*lebar+m,np.interp(y,[.80,.87,.955,1.06,1.15,1.24],[.049,.052,.058,.063,.067,.073])*lebar+m)
+ S=selang([g(akhir+manset,0),g(akhir+manset,.0035),g(akhir-.002,.0035),g(akhir-.002,-.006)],lurus=True)
+ tambah(nama+'_manset','aksen',[keping(S,{0:(16,[('|',1),('|',2),3]),1:(10,[('|',1),2]),2:(6,[1,2])},bobot_lengan,cermin=True)],tet)
 def tangan():
  # The palm faces the thigh, the thumb points forward.
  S=tabung([(.822,.219,0,.027,.029,.029,2),(.790,.218,.001,.0255,.029,.028,2),(.765,.217,.002,.0245,.034,.032,2.3),(.735,.214,.004,.0225,.041,.037,2.6),(.705,.211,.003,.0185,.041,.037,2.6),(.692,.209,.003,.008,.034,.030,2.2)])
@@ -369,6 +375,9 @@ def kerudung():
   k=W(len(p),Head=(1-leher),Neck=leher*(1-bawah),Spine=leher*bawah*(1-bahu/np.maximum(bawah,1e-6)*bawah))
   sisa=1-k.sum(1);k[:,NO['UpperArm.L']]=sisa*(p[:,0]>0);k[:,NO['UpperArm.R']]=sisa*(p[:,0]<=0);return k
  tambah('kerudung','kerudung',[keping(S,{1:(20,[0,1,2,3,4,5,6,7,8,9,('|',10),12]),2:(10,[.8,2.2,4,5.6,7.4,9.9]),3:(7,[1.4,3.6,6,9.9])},w,balik=False)],['muka_wanita','gamis','lengan_gamis'])
+ # Reflective band of a guard, just above the hem of the veil.
+ pita=lambda u,t:S(u,8.1+.95*t)*np.array([1.035,1,1.035])
+ tambah('selempang_kerudung','aksen',[keping(pita,{1:(20,[0,1]),2:(10,[0,1]),3:(7,[0,1])},lambda p,u,t:w(p,u,8.1+.95*t),balik=False,terbuka=True)],['kerudung'])
 WANITA=[(1.414,0,-.008,.062,.054,.062,2),(1.388,0,-.006,.090,.070,.078,2.1),(1.366,0,-.004,.130,.086,.090,2.3),(1.338,0,-.002,.166,.102,.100,2.4),(1.290,0,0,.186,.122,.108,2.4),
  (1.210,0,0,.182,.140,.112,2.3),(1.120,0,0,.172,.133,.106,2.25),(1.020,0,0,.163,.120,.106,2.2)]
 def lipat_rok(n=(6,9),kuat=1.,mulai=.92):
@@ -423,7 +432,7 @@ def kemeja():
  plaket('plaket_kemeja','baju',S,.483,.517,1.0,9.2,.003,['kemeja'],6)
  P=tempel(S,.585,.665,4.25,5.35,.006)
  tambah('saku','baju',[keping(P,{0:(np.array([0,.09,.5,.91,1]),[0,.02,.5,1]),1:(np.array([0,.09,.5,.91,1]),[0,.02,.5,1])},bobot_badan,balik=False,terbuka=True)],['kemeja'])
- lengan('lengan_pendek','baju',1.055,lebar=1.13,tet=['kemeja','lengan_bawah'])
+ pendek=lengan('lengan_pendek','baju',1.055,lebar=1.13,tet=['kemeja','lengan_bawah'])
  lengan('lengan_panjang','baju',.812,tet=['kemeja','tangan'],manset=.040)
  def otot(u,t,s,c,y):return .03*gauss(y-.95,.05)*np.clip(c,0,1)
  A=selang([(.219,1.135,0,.044,.048),(.219,1.060,0,.0425,.045),(.219,1.018,-.003,.041,.0435),(.219,.965,0,.041,.043),(.219,.890,0,.035,.037),(.219,.822,0,.0285,.030),(.219,.795,0,.027,.029)],hias=otot)
@@ -431,6 +440,31 @@ def kemeja():
  # Name plate, badge and shoulder boards of a village official.
  Q=[keping(tempel(S,a,b,c,d,.006),{1:(np.array([0,.09,.91,1]),[0,1])},bobot_badan,balik=False,terbuka=True) for a,b,c,d in ((.350,.425,4.12,4.32),(.590,.665,4.12,4.32),(.596,.622,3.55,3.98))]
  tambah('lencana','logam',Q,['kemeja'])
+ # Village guard (Linmas): flapped pockets, belt, sleeve patches and a whistle on a cord.
+ datar=np.array([0,.09,.91,1]);kiri_kanan=((.585,.665),(.335,.415))
+ lembar=lambda P,lod:keping(P,lod,bobot_badan,balik=False,terbuka=True)
+ tambah('saku_tutup','baju',[lembar(tempel(S,a,b,4.30,5.40,.006),{1:(datar,[0,.5,1])}) for a,b in kiri_kanan]+[lembar(tempel(S,a-.004,b+.004,4.16,4.66,.013),{1:(datar,[0,1]),2:(datar[1:3],[0,1])}) for a,b in kiri_kanan],['kemeja'])
+ cincin=lambda y,m:(y,*[v+(m if i in(2,3,4) else 0) for i,v in enumerate(g(y))])
+ tambah('sabuk','tali',[keping(tabung([cincin(.992,.001),cincin(.990,.014),cincin(.946,.014),cincin(.944,.001)],lurus=True),{1:(14,[0,('|',1),('|',2),3]),2:(10,[1,2]),3:(7,[1,2])},bobot_badan)],['kemeja'])
+ tambah('gesper','logam',[lembar(tempel(selubung(BADAN,.015,.994,.942),.470,.530,0,1,.005),{1:(datar,[0,1]),2:(datar[1:3],[0,1])})],[])
+ tambah('emblem','logam',[keping(perisai(pendek,.085,3.2,4.35,.006,[.8,1,.25]),PERISAI,bobot_lengan,cermin=True,balik=True,terbuka=True)],['lengan_pendek'])
+ # Thin reflective sash: a tilted ring from one shoulder to the other hip.
+ def selempang(u,t):
+  y=1.200-.192*np.sin(tau*u)+.046*(1+.65*np.cos(tau*u)**2)*(.5-t);return selubung(BADAN,.013,1.45,.95)(u,(1.45-y)/.50)
+ tambah('selempang','aksen',[keping(selempang,{1:(24,[0,1]),2:(12,[0,1]),3:(8,[0,1])},bobot_badan,balik=False,terbuka=True)],['kemeja'])
+ def dada(x,y,m):
+  cx,cz,rx,rf,rb,n=g(y);return (x,y,cz+(rf+m)*(1-min(1,abs(x)/(rx+m))**n)**(1/n))
+ def peluit(nama,x,y,z,bobot,tali):
+  R=lambda dy,dz,r,q:(x,y+dy,z+dz,r,q)
+  tambah(nama,'logam',[keping(selang([R(.004,0,.001,.001),R(.003,0,.0075,.0055),R(-.020,.002,.0085,.0060),R(-.030,.007,.0105,.0125),R(-.044,.008,.0100,.0120),R(-.050,.008,.001,.001)] if nama=='peluit' else
+   [(x,y,z,.001,.001),(x,y,z+.001,.0075,.0055),(x,y,z+.024,.0085,.0060),(x,y-.006,z+.034,.0105,.0125),(x,y-.006,z+.048,.0100,.0120),(x,y-.006,z+.054,.001,.001)],ref=(0,0,1) if nama=='peluit' else (0,1,0)),{1:(6,[0,1,3,4,5])},bobot)],[])
+  tambah(nama+'_tali','tali',[keping(selang([(*p,.0032,.0032) for p in tali(s)]),{1:(3,list(range(len(tali(s)))))},bobot) for s in(-1,1)],[])
+ x,y,z=dada(.034,1.205,.012)
+ peluit('peluit',x,y,z,bobot_badan,lambda s:[dada(s*.088+(x-s*.088)*k,1.392+(y-1.392)*k,.012) for k in(0,.25,.5,.75,1)])
+ # In the mouth the same cord hangs from the lips to the chest and back up to the collar.
+ naik=lambda p,u,t:W(len(p),Head=halus(1.36,1.46,p[:,1]),Spine=1-halus(1.36,1.46,p[:,1]))
+ mulut=(0,KEPALA-.103,.116)
+ peluit('peluit_mulut',*mulut,naik,lambda s:[dada(s*.088,1.392,.012),dada(s*.070,1.300,.012),dada(s*.030,1.275,.016),(s*.014,1.36,.165),(s*.004,mulut[1]-.004,mulut[2]+.040)])
  # Tie of a school uniform.
  D=selubung(BADAN,.010,1.405,1.06);w=lambda t:np.interp(t,[0,.07,.12,.85,1],[.012,.014,.009,.019,.001])
  def tie(u,t):
@@ -474,6 +508,7 @@ def tutup_lain():
   x=np.sin(a)*(.139+.012*q);z=-.022+np.cos(a)*.162+q*.085*np.cos(a)**.6
   return np.stack([x,KEPALA+.076-.022*q-.055*x*x/.02*q*.5-np.where(t>1,.006,0),z],-1)
  tambah('topi','tutup',[keping(S,{1:(16,[0,('|',1),2,3,4,5,6]),2:(9,[1,3,4,6]),3:(6,[1,3.4,6])},kaku('Head')),keping(lidah,{1:(8,[0,.5,('|',1),2]),2:(5,[0,1]),3:(3,[0,1])},kaku('Head'),balik=False,terbuka=True)],['muka_pria'])
+ tambah('emblem_topi','logam',[keping(perisai(S,.030,1.35,2.55,.005,[.3,1,.8]),PERISAI,kaku('Head'),balik=True,terbuka=True)],['topi'])
  # Blangkon: pleated batik cap with the knot at the back.
  def mondol(u,t,s,c,y):return .26*gauss(((u+.5)%1)-.5,.055)*gauss(y-(KEPALA+.050),.030)+.010*np.cos(tau*15*u)*halus(.13,.07,y-KEPALA)
  S=tabung([k(.040,-.020,.128,.120,.150),k(.034,-.020,.137,.138,.160),k(.075,-.020,.140,.158,.162),k(.120,-.020,.137,.156,.158),k(.165,-.020,.112,.130,.128),k(.188,-.020,.058,.070,.066),k(.192,-.020,0,0,0)],mondol)

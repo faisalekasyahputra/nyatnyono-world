@@ -44,13 +44,26 @@ window.budget=()=>{
   if(name==='pemain'||name==='tidur')continue
   for(let a=0;a<6;a++)for(let b=0;b<4;b++)for(let c=0;c<4;c++){
    const {rok,isi}=cut(0,a,b,c,0),look={kunci:['uji',name,a,b,c].join(),rok,isi}
-   for(const l of name.startsWith('pengendara')?[look,ubah(look,'gh')]:[look])for(let q=1;q<4;q++)worst[q]=Math.max(worst[q],tris(geometri(l,q))+heads[q])
+   for(const l of name.startsWith('pengendara')?[look,ubah(look,'gh')]:name.startsWith('linmas')?[look,ubah(look,'w')]:[look])for(let q=1;q<4;q++)worst[q]=Math.max(worst[q],tris(geometri(l,q))+heads[q])
   }
  }
  for(const wear of ['','g','gh'])worst[0]=Math.max(worst[0],tris(geometri(orang('pemain',null,wear),0))+heads[0])
  const v=villager(new T.Group(),0,0,0),drawn=[],bones=new Set()
  v.actor.traverse(o=>{if(o.isMesh)drawn.push(o.name);if(o.isSkinnedMesh)bones.add(o.skeleton.bones.length)})
  return {worst,drawn,bones:[...bones]}
+}
+// A village guard raises a hand, waves people through and relaxes again, without a jump.
+window.linmas=()=>{
+ const world=new T.Group(),[v,w]=[0,1].map(()=>villager(world,0,0,0))
+ v.actor.life={id:'linmas',data:{name:'Raka',role:'Linmas',activity:'Mengatur lalu lintas',events:[]}}
+ const at=(m,b)=>m.hands[b].getWorldPosition(new T.Vector3()),out={lompat:0};let t=0,lalu
+ const jalankan=(nama,detik)=>{v.aba(nama);for(const akhir=t+detik;t<akhir;t+=1/60){for(const m of [v,w])m.pose(0,0,t);world.updateMatrixWorld(true);const p=at(v,0);if(lalu)out.lompat=Math.max(out.lompat,p.distanceTo(lalu));lalu=p}}
+ jalankan(undefined,.5);jalankan('berhenti',1.2);out.berhenti=at(v,0).toArray();out.telapak=new T.Vector3(-1,0,0).applyQuaternion(v.hands[0].getWorldQuaternion(new T.Quaternion())).toArray()
+ const x=[];v.aba('jalan');for(let i=0;i<90;i++){jalankan('jalan',1/60);if(i>40)x.push(at(v,0).x)}
+ out.sapuan=Math.max(...x)-Math.min(...x);jalankan('siaga',1);jalankan(undefined,1.5)
+ out.kembali=Math.max(at(v,0).distanceTo(at(w,0)),at(v,1).distanceTo(at(w,1)))
+ out.gambar=0;v.actor.traverse(o=>out.gambar+=o.isMesh?1:0)
+ return out
 }
 window.closeUp=()=>{cam.zoom=2.32;cam.position.set(-.9,1.5,6);cam.lookAt(-.9,1.45,0);cam.updateProjectionMatrix();renderer.render(scene,cam)}
 window.seated=async()=>{
@@ -76,6 +89,11 @@ try{
  budget.worst.forEach((n,q)=>assert(n<=[7000,3500,1200,350][q],n+' segitiga pada tingkat '+q))
  assert.deepEqual(budget.drawn.sort(),['Busana','Wajah · PSX'])
  assert(budget.bones.every(n=>n<=16))
+ const linmas=await page.evaluate(()=>window.linmas())
+ console.log(linmas)
+ assert(linmas.berhenti[2]>.45&&linmas.berhenti[1]>1.1,'Tangan berhenti harus lurus ke depan')
+ assert(linmas.sapuan>.25&&linmas.lompat<.12&&linmas.kembali<.04)
+ assert.equal(linmas.gambar,2)
  for(const [name,fn] of [['psx',null],['psx-face','closeUp'],['psx-seat','seated']]){
  if(fn)await page.evaluate(f=>window[f](),fn)
  await page.screenshot({path:'qa/'+name+'.jpg',quality:95})

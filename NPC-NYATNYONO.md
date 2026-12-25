@@ -24,11 +24,24 @@ Batas segitiga, termasuk wajah:
 | Jarak | Batas | Terberat saat ini |
 | --- | ---: | ---: |
 | Pemain | 7.000 | 6.884 |
-| Warga sampai 10 m | 3.500 | 3.382 |
+| Warga sampai 10 m | 3.500 | 3.494 |
 | Warga 10–25 m | 1.200 | 924 |
-| Warga di atas 25 m | 350 | 282 |
+| Warga di atas 25 m | 350 | 318 |
 
 Setiap orang digambar dalam dua panggilan (busana dan wajah), atau satu pada jarak jauh. `node qa/psx.mjs` memeriksa batas ini untuk semua busana dan membuat pratinjau. Jalankan juga `node qa/expressions.mjs`, `node qa/fit.mjs`, dan `node qa/ride.mjs` setelah mengubah bentuk.
+
+## Petugas Linmas
+
+Peran `Linmas` memberi seragam abu-abu, pet, sabuk hitam, peluit, dan selempang pantul tipis. Petugas berkerudung memakai pita pantul di tepi kerudung. Lambangnya hanya perisai polos, dan rincian seragamnya belum dicocokkan dengan aturan resmi.
+
+```js
+const petugas=villager(induk,x,z,arah)
+petugas.actor.life={id:'linmas-1',data:{name:'Raka',role:'Linmas',activity:'Mengatur lalu lintas',events:[]}}
+petugas.aba('berhenti')    // atau 'jalan', 'siaga'; aba() kembali ke gerak biasa
+petugas.pose(0,0,detik)    // setiap frame; detik adalah waktu yang terus berjalan
+```
+
+Perpindahan pose berlangsung 0,45 detik dan dihitung dari argumen `detik`. Peluit pindah ke mulut selama `berhenti`. Seperti warga lain, laki-laki atau perempuan mengikuti nama depan (daftarnya `putri` di `src/busana.js`), misalnya `Sari`. `pilgrim()` dari `src/ziarah.js` bisa dipakai dengan cara yang sama.
 
 ## Terminal
 

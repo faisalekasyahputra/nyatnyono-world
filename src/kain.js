@@ -91,6 +91,7 @@ function lembar(){
  return kainku
 }
 // Colours travel per vertex (square root encoded), so any wardrobe is still one draw call.
+// A reflective strip simply glows a little, so lamps need no test of their own.
 // `baju` is the live colour of parts marked for tinting: the player's jacket and staff shirts.
 export function bahanKain(baju=new T.Color(1,1,1)){
  const m=new T.MeshLambertMaterial()
@@ -107,7 +108,8 @@ uniform mediump sampler2DArray uCorak;uniform vec3 uBaju;varying vec4 vWarna;var
 vec3 kain=mix(vTint>.5?uBaju:vWarna.rgb,vMotif,pola.r);
 kain=mix(kain,kain*.30,pola.b);
 float kerut=mix(1.,texture(uCorak,vec3(vKerut*1.6,${corak.kerut}.)).g*1.992,step(vCorak.z,${corak.beludru}.-.5));
-diffuseColor.rgb*=kain*(pola.g*1.992)*vWarna.a*kerut;`)
+diffuseColor.rgb*=kain*(pola.g*1.992)*vWarna.a*kerut;
+if(vTint>.2&&vTint<.5)totalEmissiveRadiance+=kain*.34;`)
  }
  return m
 }

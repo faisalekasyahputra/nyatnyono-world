@@ -21,7 +21,7 @@ export function potong(name,q){
 }
 const KE=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,10,11,13,14]
 const sandi=(c,out,i)=>{c=new T.Color(c);out[i]=Math.sqrt(c.r)*255;out[i+1]=Math.sqrt(c.g)*255;out[i+2]=Math.sqrt(c.b)*255}
-// A look is {kunci,rok,muka,isi:[[part,colour,pattern,second colour,{skala,tint,terang}]]}.
+// A look is {kunci,rok,muka,isi:[[part,colour,pattern,second colour,{skala,naik,besar,tint,pantul}]]}.
 function rakit(look,q){
  const isi=look.isi.map(r=>[potong(r[0],q),r]).filter(r=>r[0])
  const n=isi.reduce((s,[p])=>s+p.n,0),m=isi.reduce((s,[p])=>s+p.index.length,0)
@@ -40,7 +40,7 @@ function rakit(look,q){
    // The chest hidden under a veil gives way, so a bowed head never pushes the blouse through it.
    if(longgar)pos[e*3+2]*=1-.3*halus(y,1.19,1.30)*(1-halus(Math.abs(pos[e*3]),.10,.18))
    for(let h=0;h<3;h++){nor[o+h]=p.nor[i*3+h];warna[o+h]=a[h];motif[o+h]=b[h]}
-   warna[o+3]=p.shade[i];motif[o+3]=opsi.tint?255:0
+   warna[o+3]=p.shade[i];motif[o+3]=opsi.tint?255:opsi.pantul?100:0
    kain[o]=p.uv[i*2];kain[o+1]=p.uv[i*2+1];kain[o+2]=layer;kain[o+3]=skala
    let paha=false
    for(let h=0;h<4;h++){let t=p.joint[i*4+h];if(sepatu&&(t===11||t===14))t++;joint[o+h]=t;weight[o+h]=p.weight[i*4+h];if(t>9&&t<16&&t!==12&&t!==15&&weight[o+h])paha=true}
