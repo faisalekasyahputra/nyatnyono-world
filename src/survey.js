@@ -1,5 +1,5 @@
 import data from './map.json'
-import {checks,names,km,near,direct,along,missing,elsewhere} from './survey-data.json'
+import {checks,names,near,direct,along,missing,elsewhere} from './survey-data.json'
 import {onLand} from './coast.js'
 const base='https://www.google.com/maps/@?api=1&map_action=pano&'
 export function streetURL({x,z},yaw){
@@ -17,7 +17,7 @@ function vicinity(p){
  return name
 }
 function roads(){
- return data.ways.filter(w=>types[w[1]]).map(([id,type,points])=>{
+ return data.ways.filter(w=>types[w[1]]).map(([id,type,points,tags])=>{
   const line=[]
   let length=0
   for(let i=1;i<points.length;i++){
@@ -28,7 +28,7 @@ function roads(){
    }
    length+=d
   }
-  return {id,line,length,name:(names[id]||types[type])+' · '+vicinity(line[Math.floor(line.length/2)])}
+  return {id,line,length,name:(names[id]||tags?.name||types[type])+' · '+vicinity(line[Math.floor(line.length/2)])}
  })
 }
 export function survey({show,position,visit,hit}){
@@ -38,7 +38,7 @@ export function survey({show,position,visit,hit}){
   list??=roads()
   const box=show('Survei jalan')
   box.innerHTML='<p class="micro"></p><div class="row surveyTabs"><button data-mode="0">Semua ruas</button><button data-mode="1">Panorama</button><button data-mode="2">Perlu foto</button></div><label>Pilih ruas atau panorama<select></select></label><div class="surveyInfo"><canvas width="800" height="280"></canvas><p></p><div><button aria-label="Sebelumnya"><i class="chev left"></i></button><b></b><button aria-label="Selanjutnya"><i class="chev"></i></button></div><a target="_blank" rel="noopener">Google Street View <i class="chev"></i></a><a target="_blank" rel="noopener">OSM <i class="chev"></i></a><button class="primary">Kunjungi di World</button></div>'
-  const intro=list.length+' ruas · '+km.toLocaleString('id-ID')+' km · '+views.length+' panorama diperiksa. Ketuk titik hijau untuk melihat catatan atau pilih jalan di peta.'
+  const intro=list.length+' ruas · '+(list.reduce((sum,r)=>sum+r.length,0)/1000).toLocaleString('id-ID',{maximumFractionDigits:1})+' km · '+views.length+' panorama diperiksa. Ketuk titik hijau untuk melihat catatan atau pilih jalan di peta.'
   const [all,seen,gaps,prev,next,jump]=box.querySelectorAll('button'),[sv,osm]=box.querySelectorAll('a')
   const select=box.querySelector('select'),canvas=box.querySelector('canvas'),ctx=canvas.getContext('2d')
   const pending=list.filter(r=>near[r.id]==null)
