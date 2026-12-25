@@ -122,14 +122,15 @@ export const buildings=data.buildings.map(adjust).filter(([,p])=>p.length>=3)
 // and the pavements and drains beside it. gap is negative on the carriageway.
 export function nearestStreet(x,z,range=40){
  let best=null
- for(const s of localRoads(x-range,x+range,z-range,z+range)){
+ const reach=range+2 // a pavement or drain adds up to 2 m
+ for(const s of localRoads(x-reach,x+reach,z-reach,z+reach)){
   const t=Math.min(s.length,Math.max(0,(x-s.x)*s.dx+(z-s.z)*s.dz)),u=s.x+s.dx*t,v=s.z+s.dz*t,d=Math.hypot(x-u,z-v)
   let gap=d-s.half
-  if(gap>=range)continue
   if(s.main&&gap>0){
    const up=s.b>s.a?1:-1,side=((z-v)*s.dx-(x-u)*s.dz)*up>0?1:-1
    gap=Math.max(.01,gap-built(s.a+(s.b-s.a)*t/s.length,side))
   }
+  if(gap>=range)continue
   if(!best||gap<best.gap)best={x:u,z:v,t,d,gap,s}
  }
  return best

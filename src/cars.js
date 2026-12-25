@@ -8,17 +8,19 @@ import {driveBus} from './drive-bus.js'
 import {rearView} from './mirror.js'
 import {cockpit} from './cockpit.js'
 const {clamp,smoothstep,lerp,damp}=T.MathUtils
-// Own vehicles wait on level ground: the L300 at the kerb beside the village hall,
+// Own vehicles wait on level ground: the L300 at the kerb opposite the village hall,
 // the coach on its apron. Both have an open way ahead and never stand on a lane.
 // Later entries are used when somebody already stands on the first one.
 export const spots={
- l300:[[206,-148,2],[176.5,-137.5,1.79],[210,-140,-1.15],[215.5,-143,-.97]],
+ l300:[[210,-140,-1.15],[176.5,-137.5,1.79],[215.5,-143,-.97]],
  bus:[[214.28,-239.71,-2.19],[213.05,-240.58,-2.19],[191.19,-242.58,.95],[185.39,-238.71,-.62]]
 }
+// The player's motorbike rides off from the shop. This is its way out to the road.
+const wayOut=[[193.6,-132.83,-1.15]]
 // No tree, hedge or post may grow into the ground where these vehicles stand.
 export function bayAt(x,z,r=0){
- for(const [kind,list] of Object.entries(spots)){
-  const w=(kind==='bus'?2.55:1.7)/2+r+.2,l=(kind==='bus'?11.9:4.5)/2+r+.2
+ for(const [kind,list] of [...Object.entries(spots),['motor',wayOut]]){
+  const w=(kind==='bus'?2.55:1.7)/2+r+.2,l=(kind==='l300'?4.5:kind==='bus'?11.9:9)/2+r+.2
   for(const [X,Z,yaw] of list){
    const dx=x-X,dz=z-Z
    if(Math.abs(dx)>l+w||Math.abs(dz)>l+w)continue
