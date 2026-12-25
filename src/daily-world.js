@@ -17,22 +17,28 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
  const pool=[],actors=new Map()
  // Whoever was placed at the bus terminal spends the working hours right there.
  const menunggu=walkers.filter(w=>/^(lot|terminal)-/.test(w.life.id))
- for(const w of menunggu){w.life.station=w.actor;w.cincin=w.life.id.split('-').map(Number);w.hadap=w.actor.rotation.y;w.isyarat=0;w.panggul=w.actor.getObjectByName('Pelvis')}
+ const hitung=T.Object3D.prototype.updateMatrixWorld
+ for(const w of menunggu){
+  w.life.station=w.actor;w.cincin=w.life.id.split('-').map(Number);w.hadap=w.actor.rotation.y;w.isyarat=0;w.panggul=w.actor.getObjectByName('Pelvis')
+  w.panggul.updateMatrixWorld=function(f){if(!this.diam)hitung.call(this,f)}
+ }
  let lensa
  animate.push((t,camera)=>lensa=camera)
  const titik=new T.Vector3(),arah=new T.Vector3()
- const terlihat=o=>!!lensa&&o.getWorldPosition(titik).sub(lensa.position).lengthSq()<70*70&&titik.dot(lensa.getWorldDirection(arah))>0
+ const terlihat=o=>!!lensa&&o.getWorldPosition(titik).sub(lensa.position).lengthSq()<60*60&&titik.dot(lensa.getWorldDirection(arah))>0
  // Waiting in a ring: everyone breathes and blinks, one at a time does the talking.
  let giliran=0
  function mengobrol(t){
   // Every other frame up close, every fourth further off: breathing needs no more.
   giliran++
+  lensa?.getWorldDirection(arah)
   for(const [i,w] of menunggu.entries()){
-   const {actor,origin,life,cincin}=w
+   const {actor,origin,life,cincin,panggul}=w
    if(!origin||!life.now||!actor.visible||!actor.parent.visible)continue
    const jarak=near(life.now,position)
-   w.panggul.visible=jarak<31
-   if(jarak>26||(i+giliran)%(jarak<10?2:4))continue
+   const belakang=lensa&&(life.now.x-lensa.position.x)*arah.x+(life.now.z-lensa.position.z)*arah.z<-1
+   // Between turns, out of reach and behind the camera the pose rests and costs nothing.
+   if(panggul.diam=w.lalu!=null&&(belakang||jarak>26||(i+giliran)%(jarak<10?2:4)>0))continue
    const dt=Math.min(.1,t-(w.lalu??t)),disapa=conversation?.r===life;w.lalu=t
    w.isyarat=T.MathUtils.damp(w.isyarat,disapa||Math.floor(t/4.3+cincin.at(-2))%5===cincin.at(-1)?.8:0,4,dt)
    const putar=(disapa?Math.atan2(position.x-life.now.x,position.z-life.now.z)-actor.parent.rotation.y:w.hadap)-actor.rotation.y
@@ -151,7 +157,7 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
     const hadir=p.key==='work'&&!r.onBoard
     // Nobody pops up or vanishes in front of the player.
     if(hadir){pos.getWorldPosition(titik);p={...p,x:titik.x,z:titik.z}}
-    const tampak=hadir&&near(position,p)<80
+    const tampak=hadir&&near(position,p)<60
     if(pos.visible!==tampak&&(seek||!terlihat(pos)))pos.visible=tampak
     r.day.job=r.data.location
    }

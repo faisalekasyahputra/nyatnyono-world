@@ -70,15 +70,14 @@ export function geometri(look,q){
 }
 // Sending bones to the graphics card is most of what a person costs there. They are kept
 // relative to the body, so a driver sitting still sends nothing while the car moves, and
-// they are sent again only once a change would show, about half a pixel. Whoever hides the
-// pelvis freezes the pose, and nothing below it is computed any more.
+// they are sent again only once a change would show, about half a pixel. While the
+// pelvis is marked `diam` the pose rests and nothing is compared either.
 const satu=new T.Matrix4(),kembali=new T.Matrix4(),TAMPAK=[1e-4,1e-3,5e-3,.012]
 class Rangka extends T.Skeleton{
  baru=new Float32Array(this.boneMatrices.length);tampak=TAMPAK[0];kirim=-1
  update(){
   const {baru,boneMatrices:lama,tampak}=this,kini=performance.now();let berubah=false
-  if(this.kirim>=0&&(!this.bones[0].visible||tampak===TAMPAK[3]&&kini-this.kirim<30))return
-  if(!this.bones[0].visible)this.bones[0].updateWorldMatrix(true,true)
+  if(this.kirim>=0&&(this.bones[0].diam||tampak===TAMPAK[3]&&kini-this.kirim<30))return
   kembali.copy(this.badan.matrixWorld).invert()
   for(let i=0;i<this.bones.length;i++)satu.multiplyMatrices(kembali,this.bones[i].matrixWorld).multiply(this.boneInverses[i]).toArray(baru,i*16)
   for(let k=0;k<baru.length&&!berubah;k++)berubah=Math.abs(baru[k]-lama[k])>tampak
@@ -130,8 +129,8 @@ export function badan(root,rig,look,{material=bahan,dekat=1}={}){
   if(q===tingkat)return
   tingkat=q;mesh.geometry=geometri(busana,q);rangka.tampak=rangkaRok.tampak=TAMPAK[q]
   if(api.muka){api.muka.visible=q<3;api.muka.jarak(q)}
-  // The soft patch under the feet is a draw of its own, two pixels high from here on.
-  for(const m of root.children)if(m.geometry?.type==='PlaneGeometry')m.visible=q<3
+  // The soft patch under the feet is a draw of its own, a few pixels high past ten metres.
+  for(const m of root.children)if(m.geometry?.type==='PlaneGeometry')m.visible=q<2
  }
  const TUMIT=new T.Vector3(),lutut=new T.Vector3(),mataKaki=new T.Vector3(),q=new T.Quaternion()
  // The skirt is pushed by whichever leg is furthest forward or back and otherwise hangs.
