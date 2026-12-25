@@ -28,11 +28,20 @@ function signs(){
  })})
 }
 function board(g,o,x,y,z,w,h){
- const i=rows.indexOf(o),n=rows.length,p=new Patch(),a=1-(i+.985)/n,b=1-(i+.015)/n
- p.tri([-w/2,-h/2,0],[w/2,-h/2,0],[-w/2,h/2,0],cream,[0,a],[1,a],[0,b])
- p.tri([-w/2,h/2,0],[w/2,-h/2,0],[w/2,h/2,0],cream,[0,b],[1,a],[1,b])
- p.build(group(g,x,y,z+.035),signs(),false)
+ faces.push([group(g,x,y,z+.035),rows.indexOf(o),w/2,h/2])
  box(g,iron,x,y,z,w+.06,h+.06,.05)
+}
+// All sign faces together are one mesh, so the whole road costs one draw call.
+const faces=[]
+function print(root){
+ const p=new Patch(),n=rows.length
+ for(const [g,i,w,h] of faces.splice(0)){
+  g.updateWorldMatrix(true,false)
+  const at=(x,y)=>V(x,y,0).applyMatrix4(g.matrixWorld).toArray(),a=1-(i+.985)/n,b=1-(i+.015)/n
+  p.quad(at(-w,-h),at(w,-h),at(w,h),at(-w,h),cream)
+  p.uv.splice(-12,12,0,a,1,a,0,b,0,b,1,a,1,b)
+ }
+ p.build(root,signs(),false)
 }
 const tone=(c,k)=>C(c).multiplyScalar(k).getHex()
 
@@ -305,4 +314,5 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
   const mid=made[made.length>>1].position
   placed.push({nama:o.nama,n:o.n,x:mid.x,z:mid.z})
  }
+ print(root)
 }
