@@ -1,30 +1,22 @@
 import {T,land,box,blob,pole,rod,group} from './kit.js'
-import {coversRoad,widths} from './roadside.js'
+import {coversRoad,localRoads} from './roadside.js'
 import {lotIndex,distanceTo} from './tapak.js'
 import data from './map.json'
 import {checks} from './survey-data.json'
 
-// Most streets are nowhere near a photo. Their outline already says so.
-const outlines=data.ways.map(([,,path])=>[path.map(p=>p[0]),path.map(p=>p[1])].flatMap(v=>[Math.min(...v),Math.max(...v)]))
 // The camera can be on a neighbouring road. Associate a short treatment
 // with the closest segment only when both distance and bearing agree.
 function locate(q){
  const x=(q.lon-data.lon)*data.sx,z=(data.lat-q.lat)*data.sz
  let range=6,site
  const yaw=q.heading*Math.PI/180
- for(const [n,[id,type,path]] of data.ways.entries()){
-  const w=widths[type],[west,east,north,south]=outlines[n]
-  if(!w||x<west-range||x>east+range||z<north-range||z>south+range)continue
-  for(let i=1;i<path.length;i++){
-   const [a,b]=path[i-1],[c,d]=path[i],u=c-a,v=d-b,l=Math.hypot(u,v)
-   if(!l)continue
-   const t=T.MathUtils.clamp(((x-a)*u+(z-b)*v)/(l*l),0,1)
-   const X=a+u*t,Z=b+v*t,r=Math.hypot(x-X,z-Z)
-   if(r>=range)continue
-   const along=(Math.sin(yaw)*u-Math.cos(yaw)*v)/l
-   range=r
-   site={x:X,z:Z,id,w,turn:Math.atan2(u,v)+(along<0?Math.PI:0),aligned:Math.abs(along)>.79}
-  }
+ for(const {id,x:a,z:b,dx,dz,length,half} of localRoads(x-range,x+range,z-range,z+range)){
+  const t=T.MathUtils.clamp((x-a)*dx+(z-b)*dz,0,length)
+  const X=a+dx*t,Z=b+dz*t,r=Math.hypot(x-X,z-Z)
+  if(r>=range)continue
+  const along=Math.sin(yaw)*dx-Math.cos(yaw)*dz
+  range=r
+  site={x:X,z:Z,id,w:half*2,turn:Math.atan2(dx,dz)+(along<0?Math.PI:0),aligned:Math.abs(along)>.79}
  }
  return site
 }

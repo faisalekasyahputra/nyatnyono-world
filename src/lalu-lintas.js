@@ -1,31 +1,31 @@
 import {T,animate} from './kit.js'
-import {widths} from './roadside.js'
+import {ruas,widths} from './lebar.js'
 import {trace} from './lintasan.js'
 import {bikeSize} from './contact.mjs'
 import {onLand} from './coast.js'
 import {level} from './setelan.js'
-import data from './map.json'
 
 // Directed road segments share the map's junctions. Waterways, steps and
 // footpaths never enter the graph. Sample spawn points in 96 m grid cells.
 function streets(hit){
  const graph=new Map(),grid=new Map()
  const cell=(x,z)=>Math.floor(x/96)*10000+Math.floor(z/96)
- function add(a,b,w,l){
-  const edge={a,b,w,l,dx:(b[0]-a[0])/l,dz:(b[1]-a[1])/l}
+ function add(a,b,w,room,l){
+  const edge={a,b,w,room,l,dx:(b[0]-a[0])/l,dz:(b[1]-a[1])/l}
   const key=a.join()
   if(!graph.has(key))graph.set(key,[])
   graph.get(key).push(edge)
   return edge
  }
- for(const [,type,path] of data.ways){
-  const w=widths[type]
-  if(!(w>=3))continue
+ for(const [,type,path,w] of ruas){
+  // On the main road the shoulders help when two cars meet.
+  const room=type==='tertiary'?w+1.5:w
+  if(!(widths[type]>=3&&room>=3))continue
   for(let i=1;i<path.length;i++){
    const a=path[i-1],b=path[i],l=Math.hypot(a[0]-b[0],a[1]-b[1])
    // Roads which run off the edge of the world are not part of the network.
    if(l<.01||!onLand(...a)||!onLand(...b))continue
-   const up=add(a,b,w,l),down=add(b,a,w,l)
+   const up=add(a,b,w,room,l),down=add(b,a,w,room,l)
    const count=Math.ceil(l/21)
    for(let j=0;j<count;j++){
     const u=l*(j+.5)/count,x=a[0]+u*up.dx,z=a[1]+u*up.dz,k=cell(x,z)
@@ -54,7 +54,7 @@ function streets(hit){
    // Bikes can take a hairpin and turn round in a dead end. Cars need room.
    let next,best=car?-.5:-1.01
    for(const q of options){
-    if(q.w<minimum)continue
+    if(q.room<minimum)continue
     const score=edge.dx*q.dx+edge.dz*q.dz
     if(score>best){best=score;next=q}
    }
@@ -64,7 +64,7 @@ function streets(hit){
   if(length<(width===1.66?95:36))return
   const road=trace(path,()=>0)
   // Interpolate the lane offset when a main road narrows at a junction.
-  const lane=edges.map(e=>Math.min(1.54,e.w*.25))
+  const lane=edges.map(e=>Math.min(1.54,Math.max(e.w*.25,car&&e.room>e.w?width/2+.2:0)))
   function middle(d){
    const i=road.samples.findIndex(q=>q.end>=d)
    const k=i<0?edges.length-1:i
@@ -124,7 +124,7 @@ export function villageTraffic(position,world,hit){
    const car=unit.width>1
    for(let j=0;j<points.length;j++){
     const {s}=points[(j+7*i+epoch*3)%points.length]
-    if(car&&s.up.w<Math.max(4.4,unit.width*2+.76)||hit(s.x,s.z))continue
+    if(car&&s.up.room<Math.max(4.4,unit.width*2+.76)||hit(s.x,s.z))continue
     if(fleet.some(v=>v.path&&!v.taken&&Math.hypot(v.x-s.x,v.z-s.z)<19))continue
     const toward=(position.x-s.x)*s.up.dx+(position.z-s.z)*s.up.dz>0
     const path=roads.route(s,i%3===1?!toward:toward,unit.width)

@@ -1,38 +1,43 @@
 import data from './map.json'
 import {approachRoute} from './lintasan.js'
+import {ruas,widths,clearanceAt,built} from './lebar.js'
 
-// Measured horizontally, in the same metres as the OSM projection.
-// Leave room for the roof overhang and the shoulder beside 6.8 m asphalt.
-export const roadWidth=6.8
-const clearance=roadWidth/2+.8
-const route=approachRoute(()=>0)
-const road=route.samples.filter(s=>s.start<route.distances[2]).map(s=>{
- const length=s.end-s.start,u=s.x+s.dx*length,v=s.z+s.dz*length
- return {...s,u,v,left:Math.min(s.x,u)-clearance,right:Math.max(s.x,u)+clearance,
-  top:Math.min(s.z,v)-clearance,bottom:Math.max(s.z,v)+clearance}
-})
-
-// Local lanes share a spatial index for the terrain and nearby facades.
-// Use less clearance in small alleys than on the two-lane approach.
-export const widths={tertiary:roadWidth,unclassified:5.3,residential:4.4,living_street:3.1,path:1.55,footway:1.65,service:3.2}
+// Widths differ along the main road, see lebar.js. This is only the widest
+// stretch past the gate, for things placed by hand beside it.
+export const roadWidth=5
+// Class averages. A measured street has its own width in strips.
+export {widths}
+// Every street as short segments with the width it really has. Local lanes
+// share a spatial index for the terrain and nearby facades.
+export const strips=[]
 const grid=new Map()
 function cells(l,r,t,b,fn){
  for(let i=Math.floor(l/32);i<=Math.floor(r/32);i++)for(let j=Math.floor(t/32);j<=Math.floor(b/32);j++)fn(i*10000+j)
 }
-for(const [,type,points] of data.ways){
- if(!widths[type])continue
- const half=widths[type]/2
+for(const [id,type,points,width,chain] of ruas){
+ if(!width)continue
+ const half=width/2
  for(let i=1;i<points.length;i++){
   const [x,z]=points[i-1],[u,v]=points[i],len=Math.hypot(u-x,v-z)
   if(!len)continue
-  const s={x,z,u,v,dx:(u-x)/len,dz:(v-z)/len,start:0,end:len,half}
+  const a=chain?.[i-1],b=chain?.[i]
+  const strip={id,type,main:!!chain,s:chain&&Math.min(a,b),a,b,x,z,u,v,dx:(u-x)/len,dz:(v-z)/len,start:0,end:len,length:len,half}
+  strips.push(strip)
   cells(Math.min(x,u)-half-1,Math.max(x,u)+half+1,Math.min(z,v)-half-1,Math.max(z,v)+half+1,k=>{
    if(!grid.has(k))grid.set(k,[])
-   grid.get(k).push(s)
+   grid.get(k).push(strip)
   })
  }
 }
-function localRoads(l,r,t,b){
+// Measured horizontally, in the same metres as the OSM projection. Leave room
+// for the roof overhang and for trucks which pass each other on the shoulder.
+const finish=approachRoute(()=>0).distances[2]
+const road=strips.filter(s=>s.main&&s.s<finish).map(s=>{
+ const clearance=clearanceAt(s.half*2)
+ return {...s,clearance,left:Math.min(s.x,s.u)-clearance,right:Math.max(s.x,s.u)+clearance,
+  top:Math.min(s.z,s.v)-clearance,bottom:Math.max(s.z,s.v)+clearance}
+})
+export function localRoads(l,r,t,b){
  const lines=new Set()
  cells(l,r,t,b,k=>{for(const s of grid.get(k)||[])lines.add(s)})
  return lines
@@ -93,7 +98,7 @@ function adjust([id,p]){
  const l=Math.min(...x),r=Math.max(...x),t=Math.min(...z),b=Math.max(...z)
  for(const s of road){
   if(r<s.left||l>s.right||b<s.top||t>s.bottom)continue
-  p=setback(p,s,clearance)
+  p=setback(p,s,s.clearance)
   if(p.length<3)break
  }
  if(p.length>=3&&id!==1411615081){
@@ -113,6 +118,32 @@ function adjust([id,p]){
 // Only the display model is adjusted. Source coordinates and registered homes stay intact.
 export const buildings=data.buildings.map(adjust).filter(([,p])=>p.length>=3)
 
+// Like nearestRoad() of the site plan, but with the measured width of the road
+// and the pavements and drains beside it. gap is negative on the carriageway.
+export function nearestStreet(x,z,range=40){
+ let best=null
+ for(const s of localRoads(x-range,x+range,z-range,z+range)){
+  const t=Math.min(s.length,Math.max(0,(x-s.x)*s.dx+(z-s.z)*s.dz)),u=s.x+s.dx*t,v=s.z+s.dz*t,d=Math.hypot(x-u,z-v)
+  let gap=d-s.half
+  if(gap>=range)continue
+  if(s.main&&gap>0){
+   const up=s.b>s.a?1:-1,side=((z-v)*s.dx-(x-u)*s.dz)*up>0?1:-1
+   gap=Math.max(.01,gap-built(s.a+(s.b-s.a)*t/s.length,side))
+  }
+  if(!best||gap<best.gap)best={x:u,z:v,t,d,gap,s}
+ }
+ return best
+}
+// Whether something solid of this radius would stand where two buses pass each
+// other on the main road.
+export function crowds(x,z,radius=0){
+ for(const s of localRoads(x-4,x+4,z-4,z+4)){
+  if(!s.main)continue
+  const t=Math.min(s.length,Math.max(0,(x-s.x)*s.dx+(z-s.z)*s.dz))
+  if(Math.hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)<clearanceAt(s.half*2)+radius)return true
+ }
+ return false
+}
 export function coversRoad(x,z,radius){
  for(const s of localRoads(x-radius,x+radius,z-radius,z+radius)){
   const limit=radius+s.half

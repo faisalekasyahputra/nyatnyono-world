@@ -32,7 +32,7 @@ const result=await build({entryPoints:['src/world.js'],bundle:true,loader:{'.bin
     if(!['tertiary','residential','unclassified','service','living_street'].includes(type))continue
     for(let i=1;i<points.length;i++){
      const [x,z]=points[i-1],[u,v]=points[i],len=Math.hypot(u-x,v-z)
-     for(let d=0;d<len;d+=.5){
+     for(let d=0;d<len;d+=.1){ // the streets are smooth now, so few steep places are left
       const p={x:x+(u-x)*d/len,z:z+(v-z)*d/len,yaw:Math.atan2(u-x,v-z)}
       const h=floor(p.x,p.z)
       for(const dir of [-1,1]){

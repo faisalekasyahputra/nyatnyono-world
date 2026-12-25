@@ -1,6 +1,8 @@
 import {T,scene,animate,lanterns} from './kit.js'
-import {segments,nearestRoad,lotIndex,distanceTo,hash} from './tapak.js'
+import {lotIndex,distanceTo,hash} from './tapak.js'
 import {groundAt} from './medan.js'
+import {strips,nearestStreet,crowds} from './roadside.js'
+import {clearanceAt} from './lebar.js'
 import {warm} from './geo.js'
 
 // Street lamps on the verge, lit between dusk and dawn. The light itself is a
@@ -15,12 +17,12 @@ export function streetLamps({keep=()=>true,occupied,trunk}){
   return false
  }
  const ways=new Map()
- for(const s of segments)if(!s.wet&&s.half>=1.5&&s.type!=='service'){
+ for(const s of strips)if(s.half>=1.5&&s.type!=='service'||s.main){
   if(!ways.has(s.id))ways.set(s.id,[])
   ways.get(s.id).push(s)
  }
  for(const [id,parts] of ways){
-  const main=parts[0].half>3,pitch=main?34:42
+  const main=parts[0].type==='tertiary',pitch=main?34:42
   let next=pitch*(.35+(hash(id)%30)/100),side=hash(id)%2?1:-1
   for(const s of parts){
    for(;next<s.length;next+=pitch){
@@ -30,10 +32,10 @@ export function streetLamps({keep=()=>true,occupied,trunk}){
     let placed=false
     for(const k of [side,-side])for(const slide of [0,2,-2,4,-4]){
      // Long coaches swing out over the kerb of the main road in tight bends.
-     const o=k*(s.half+(main?1.25:.62)),x=cx+s.dx*slide+s.dz*o,z=cz+s.dz*slide-s.dx*o
+     const o=k*(main?clearanceAt(s.half*2)+.5:s.half+.62),x=cx+s.dx*slide+s.dz*o,z=cz+s.dz*slide-s.dx*o
      if(placed||crowded(x,z,20))continue
-     const road=nearestRoad(x,z,3)
-     if(road&&road.gap<.45||occupied(x,z,.55)||lotIndex.at(x,z,.8).some(r=>distanceTo(r,x,z)<.55))continue
+     const road=nearestStreet(x,z,3)
+     if(road&&road.gap<.45||crowds(x,z,.45)||occupied(x,z,.55)||lotIndex.at(x,z,.8).some(r=>distanceTo(r,x,z)<.55))continue
      const lamp={x,z,y:groundAt(x,z)??0,yaw:Math.atan2(-s.dz*k,s.dx*k)}
      lamp.lx=x+Math.sin(lamp.yaw)*1.55;lamp.lz=z+Math.cos(lamp.yaw)*1.55
      spots.push(lamp);placed=true

@@ -1,5 +1,7 @@
 import {T,scene,animate} from './kit.js'
-import {segments,nearestRoad,project,around} from './tapak.js'
+import {segments,project,around} from './tapak.js'
+import {localRoads,nearestStreet,crowds} from './roadside.js'
+import {clearanceAt} from './lebar.js'
 import {groundAt,guardAt} from './medan.js'
 
 // Streams as flowing ribbons in their shallow beds. Streets cross on solid
@@ -7,6 +9,9 @@ import {groundAt,guardAt} from './medan.js'
 // Where the map runs a stream along a street, the water keeps clear of the tarmac,
 // stays below its banks and tapers off where the bed runs out.
 const {hypot,min,max,ceil}=Math
+// Parapets stand this far beyond the asphalt. Along the main road two vehicles
+// must be able to pass between them.
+const kerb=s=>s.main?Math.max(.52,clearanceAt(s.half*2)-s.half+.16):.52
 export function streams({keep=()=>true,polygon}){
  const byWay=new Map()
  for(const s of segments)if(s.wet){
@@ -26,12 +31,12 @@ export function streams({keep=()=>true,polygon}){
  }
  // Free width on one side, measured from the middle of the stream.
  const width=(x,z,ux,uz,w)=>{
-  for(let v=w;v>.6;v-=.2){const r=nearestRoad(x+ux*v,z+uz*v,2);if(!r||r.s.half<=.7||r.gap>.5)return v}
+  for(let v=w;v>.6;v-=.2){const r=nearestStreet(x+ux*v,z+uz*v,2);if(!r||r.s.half<=.7||r.gap>kerb(r.s)-.02)return v}
   return 0
  }
  function section(s,t){
-  const x=s.x+s.dx*t,z=s.z+s.dz*t,base=groundAt(x,z),road=nearestRoad(x,z,4)
-  if(base===null||!keep(x,z)||!!road&&road.s.half>.7&&road.gap<.55||guardAt(x,z)>.5)return null
+  const x=s.x+s.dx*t,z=s.z+s.dz*t,base=groundAt(x,z),road=nearestStreet(x,z,4)
+  if(base===null||!keep(x,z)||!!road&&road.s.half>.7&&road.gap<kerb(road.s)+.03||guardAt(x,z)>.5)return null
   const w=s.half*.96,a=width(x,z,-s.dz,s.dx,w),b=width(x,z,s.dz,-s.dx,w)
   if(!a||!b)return null
   const rim=min(groundAt(x-s.dz*(a+.5),z+s.dx*(a+.5))??base,groundAt(x+s.dz*(b+.5),z-s.dx*(b+.5))??base)
@@ -50,20 +55,21 @@ export function streams({keep=()=>true,polygon}){
     run+=s.length/n
    }
    // Parapets where this reach passes under a street.
-   around((s.x+s.u)/2,(s.z+s.v)/2,s.length/2+8,r=>{
-    if(r.wet||r.half<1.4)return
+   const mx=(s.x+s.u)/2,mz=(s.z+s.v)/2,near=s.length/2+8
+   for(const r of localRoads(mx-near,mx+near,mz-near,mz+near)){
+    if(r.half<1.25)continue
     const det=s.dx*r.dz-s.dz*r.dx
-    if(Math.abs(det)<.35)return
+    if(Math.abs(det)<.35)continue
     const a=((r.x-s.x)*r.dz-(r.z-s.z)*r.dx)/det,b=((r.x-s.x)*s.dz-(r.z-s.z)*s.dx)/det
-    if(a<0||a>s.length||b<0||b>r.length)return
+    if(a<0||a>s.length||b<0||b>r.length)continue
     const px=s.x+s.dx*a,pz=s.z+s.dz*a,half=min(4.2,s.half/Math.abs(det)+.75)
-    if(!keep(px,pz)||guardAt(px,pz)>.05)return
+    if(!keep(px,pz)||guardAt(px,pz)>.05)continue
     let made=false
     for(const side of [-1,1]){
-     const o=side*(r.half+.52),cx=px+r.dz*o,cz=pz-r.dx*o
+     const o=side*(r.half+kerb(r)),cx=px+r.dz*o,cz=pz-r.dx*o
      // A second street or a house may already use this side.
      let free=true
-     for(const q of [-1,0,1]){const g=nearestRoad(cx+r.dx*q*half,cz+r.dz*q*half,2);if(g&&g.gap<.3)free=false}
+     for(const q of [-1,0,1]){const g=nearestStreet(cx+r.dx*q*half,cz+r.dz*q*half,2);if(g&&g.gap<.3||crowds(cx+r.dx*q*half,cz+r.dz*q*half))free=false}
      if(!free)continue
      const deck=groundAt(px,pz),low=min(groundAt(cx+r.dz*side,cz-r.dx*side)??deck,deck)-.7
      block(cx,cz,r.dx,r.dz,half,.14,low,deck+.52)
@@ -72,7 +78,7 @@ export function streams({keep=()=>true,polygon}){
      made=true;culverts.push([cx,cz])
     }
     if(made)bridges++
-   })
+   }
   }
  }
  for(const reach of reaches){

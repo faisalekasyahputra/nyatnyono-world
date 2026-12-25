@@ -1,5 +1,7 @@
 import {T} from './kit.js'
-import {lots,built,segments,project,corners,distanceTo,nearestRoad,index} from './tapak.js'
+import {strips,nearestStreet} from './roadside.js'
+import {profile} from './lereng.js'
+import {lots,built,segments,project,corners,distanceTo,index} from './tapak.js'
 
 // Village ground on a regular 2 m grid. The survey samples are 30 m apart, so
 // they are smoothed first. Streets are then levelled from side to side along
@@ -58,7 +60,56 @@ export function guardAt(x,z){
  const i=round((x-left)/step),j=round((z-top)/step)
  return guard&&i>=0&&j>=0&&i<columns&&j<rows?guard[j*columns+i]/255:0
 }
-export function shape({post,spacing,originX,originZ,size,plain,grade,zones}){
+// Roads with a smooth profile of their own. Each is a line of points with a
+// half width, and takes the place of the mapped ways it follows. The hill is
+// lifted or lowered with the road and is itself again reach metres further out.
+// A line with only is a trial: it just settles the height of that one point.
+const reach=45
+function carry(lines,base,sample){
+ const total=new Float32Array(count),lift=new Float32Array(count),pull=new Float32Array(count),near=new Float32Array(count),change=new Float32Array(count)
+ const known=new Map(),key=([x,z])=>x.toFixed(2)+','+z.toFixed(2),done=[]
+ for(const line of lines){
+  const posts=[],pinned=[]
+  for(let i=1;i<line.points.length;i++){
+   const [x,z]=line.points[i-1],[u,v]=line.points[i],n=max(1,round(hypot(u-x,v-z)/step))
+   for(let k=i>1?1:0;k<=n;k++)posts.push([x+(u-x)*k/n,z+(v-z)*k/n])
+  }
+  const raw=posts.map(([x,z])=>sample(x,z))
+  // Hand-levelled ground and roads which are done already stay as they are.
+  const weight=posts.map(([x,z],i)=>{
+   if(known.has(key([x,z]))){raw[i]=known.get(key([x,z]));return 1e5}
+   // A side road starts level with the road it leaves, over its full width.
+   for(const s of done){
+    if(abs(s.x-x)+abs(s.z-z)>12)continue
+    const p=project(s,x,z)
+    if(p.d<s.half+.6){raw[i]=s.a+(s.b-s.a)*p.t/s.length;return 1e5}
+   }
+   return 1+3000*smooth(guardAt(x,z),.75,1)
+  })
+  const level=profile(raw,weight,{step})
+  if(line.only){known.set(key(line.only),level[posts.findIndex(p=>key(p)===key(line.only))]);continue}
+  let along=0
+  line.parts=posts.slice(1).map(([u,v],i)=>{
+   const [x,z]=posts[i],length=hypot(u-x,v-z)||1e-6,part={x,z,u,v,length,dx:(u-x)/length,dz:(v-z)/length,a:level[i],b:level[i+1],half:line.half(along+length/2)}
+   along+=length
+   return part
+  })
+  done.push(...line.parts)
+  near.fill(reach)
+  for(const [i,s] of line.parts.entries())within(min(s.x,s.u)-reach,min(s.z,s.v)-reach,max(s.x,s.u)+reach,max(s.z,s.v)+reach,(k,x,z)=>{
+   const p=project(s,x,z)
+   if(p.d>=near[k])return
+   const t=p.t/s.length
+   near[k]=p.d;change[k]=(level[i]-raw[i])*(1-t)+(level[i+1]-raw[i+1])*t
+  })
+  for(let k=0;k<count;k++)if(near[k]<reach){
+   const q=1/(1+near[k]**2)**2
+   total[k]+=q;lift[k]+=q*change[k];pull[k]=max(pull[k],1-smooth(near[k],6,reach))
+  }
+ }
+ for(let k=0;k<count;k++)if(total[k]>0)base[k]+=lift[k]/total[k]*pull[k]*(1-guard[k]/255)
+}
+export function shape({post,spacing,originX,originZ,size,plain,grade,zones,lines=[],banks=[]}){
  survey({post,spacing,originX,originZ,size})
  // Meet the untouched survey mesh at the outer border.
  for(let j=0;j<rows;j++)for(let i=0;i<columns;i++){
@@ -82,24 +133,32 @@ export function shape({post,spacing,originX,originZ,size,plain,grade,zones}){
   const i=floor(u),j=floor(v),a=u-i,b=v-j,k=j*columns+i
   return (1-b)*((1-a)*base[k]+a*base[k+1])+b*((1-a)*base[k+columns]+a*base[k+columns+1])
  }
- const total=new Float32Array(count),level=new Float32Array(count),street=new Float32Array(count)
- for(const s of segments){
-  if(s.wet)continue
-  // Posts are 2 m apart. Hold the level past the kerb, so the tarmac itself
-  // never belongs to a triangle which already climbs the bank.
+ carry(lines,base,sample)
+ heights.set(base)
+ const total=new Float32Array(count),level=new Float32Array(count),street=new Float32Array(count),firm=new Float32Array(count)
+ const own=new Set(lines.flatMap(l=>l.ways||[]))
+ // Posts are 2 m apart. Hold the level past the kerb, so the tarmac itself
+ // never belongs to a triangle which already climbs the bank. The nearest
+ // piece of road counts most, otherwise a slope turns into a flight of steps.
+ function pave(s,height,rank){
   const inner=s.half+(s.half>1?1.45:.8),fall=s.half>2.4?6:4.4,R=inner+fall
   within(min(s.x,s.u)-R,min(s.z,s.v)-R,max(s.x,s.u)+R,max(s.z,s.v)+R,(k,x,z)=>{
    const p=project(s,x,z)
    if(p.d>=R)return
-   const w=1-smooth(p.d,inner,R),q=w*w*w
-   total[k]+=q;level[k]+=q*sample(p.x,p.z)
+   const w=1-smooth(p.d,inner,R),q=w*w*w/(.5+p.d*p.d)**2*(rank?1+rank*(1-smooth(p.d,s.half+.5,s.half+4)):1)
+   total[k]+=q;level[k]+=q*height(p)
    if(w>street[k])street[k]=w
+   if(rank&&w>firm[k])firm[k]=w
   })
  }
+ for(const s of strips)if(!s.main&&!own.has(s.id))pave(s,p=>sample(p.x,p.z))
+ // Through roads stay level from side to side where a lane joins them.
+ for(const l of lines)for(const s of l.parts||[])pave(s,p=>s.a+(s.b-s.a)*p.t/s.length,l.rank||60)
  for(let k=0;k<count;k++)if(total[k]>0){
-  const t=street[k]*(1-guard[k]/255)
+  const held=guard[k]/255,t=max(street[k]*(1-held),firm[k]*(1-smooth(held,.7,1)))
   heights[k]+=(level[k]/total[k]-heights[k])*t
  }
+ for(const {at,from,to,side,foot,rise,crest,back} of banks)raise(at,from,to,side,foot,rise,crest,back)
  // Streams are levelled crosswise too, otherwise a bed along a hillside has no
  // lower bank. Then the shallow bed is dug. Streets cross it on solid ground.
  const damp=new Float32Array(count),bed=new Float32Array(count)
@@ -123,6 +182,23 @@ export function shape({post,spacing,originX,originZ,size,plain,grade,zones}){
  terraces(street)
 }
 
+// A cut slope beside the road which the 30 m survey cannot show. Posts closer
+// than foot stay at road level: a wall stands there, see tepi.js.
+function raise(at,from,to,side,foot,rise,crest,back){
+ const seen=new Map()
+ for(let s=from;s<=to;s+=.5){
+  const c=at(s),ends=min(smooth(s,from,from+8),1-smooth(s,to-8,to)),road=groundAt(c.x,c.z)
+  within(c.x-back,c.z-back,c.x+back,c.z+back,(k,x,z)=>{
+   const along=(x-c.x)*c.dx+(z-c.z)*c.dz,across=side*((z-c.z)*c.dx-(x-c.x)*c.dz)
+   if(abs(along)>.6||across<foot||across>=back)return
+   const top=road+rise*ends-(1-ends)*3,ground=heights[k]
+   const want=ground+max(0,top-ground)*(1-smooth(across,crest,back))
+   if(!(seen.get(k)>=want))seen.set(k,want)
+  })
+ }
+ for(const [k,y] of seen)heights[k]=max(heights[k],y)
+}
+
 // Highest ground a wall can touch without showing above the floor.
 const slack=d=>.05+.55/max(.2,2.83-d)
 function terraces(street){
@@ -136,7 +212,7 @@ function terraces(street){
   const mean=sum/16
   const f=r.d/2+1.6,fx=r.x+r.nx*f,fz=r.z+r.nz*f,front=groundAt(fx,fz)
   // Beside a street the house belongs to the street, further back to the hill.
-  const road=nearestRoad(fx,fz,12),near=road?1-smooth(max(0,road.gap),1.5,11):0
+  const road=nearestStreet(fx,fz,12),near=road?1-smooth(max(0,road.gap),1.5,11):0
   r.mean=mean;r.lift=mean+(front-mean)*(.45+.45*near)
   r.least=mean-1.7;r.most=mean+1.6
   const h=hypot(r.w,r.d)/2+3

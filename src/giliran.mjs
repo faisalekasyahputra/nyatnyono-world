@@ -8,8 +8,10 @@ export function passingPose(car,s,lane){
  if(!plan)return p
  const d=(s-plan.start)*car.dir
  const t=Math.max(0,Math.min(1,d/16,(plan.length-d)/16))
- const shift=3.12*t*t*(3-2*t)
- const angle=Math.atan(3.12*6*t*(1-t)/16)*(d<16?-1:1)
+ // From our own place on the road to the middle of the other lane.
+ const across=(p.o??1.56)+1.56
+ const shift=across*t*t*(3-2*t)
+ const angle=Math.atan(across*6*t*(1-t)/16)*(d<16?-1:1)
  const yaw=p.yaw+angle
  return {...p,x:p.x-shift*p.v,z:p.z+shift*p.u,yaw,u:Math.sin(yaw),v:Math.cos(yaw)}
 }
