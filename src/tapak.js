@@ -1,5 +1,5 @@
 import data from './map.json'
-import {buildings,widths} from './roadside.js'
+import {buildings,ruas} from './roadside.js'
 import {approachRoute,eastStreet,journey} from './lintasan.js'
 
 // Site plan of the village. Every mapped footprint becomes one or more clean
@@ -23,8 +23,8 @@ const size=24,cellOf=n=>floor(n/size),keyOf=(i,j)=>i*100003+j
 const water={stream:2.3,river:3.4}
 const lines=new Map()
 export const segments=[]
-for(const [id,type,points] of data.ways){
- const half=(widths[type]||0)/2||water[type]
+for(const [id,type,points,width] of ruas){
+ const half=width/2||water[type]
  if(!half)continue
  for(let i=1;i<points.length;i++){
   const [x,z]=points[i-1],[u,v]=points[i],length=hypot(u-x,v-z)
@@ -233,7 +233,7 @@ function index(list){
   }
  }
 }
-const verge=s=>s.wet?.7:s.half>=3.3?1.5:s.half>=1.5?1.15:.75
+const verge=s=>s.wet?.7:s.type==='tertiary'?1.5:s.half>=1.5?1.15:.75
 function clearRoads(r){
  const h=hypot(r.w,r.d)/2+5
  around(r.x,r.z,h,s=>{

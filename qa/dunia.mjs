@@ -101,7 +101,7 @@ const hook=`
    for(const b of all){
     const [width,length]=bikeSize[b.kind]||size[b.kind.replace(/\\d+$/,'')]||[2,4.6],v={...b,width,length}
     plan.around(b.x,b.z,14,s=>{
-     if(s.wet||s.half<2.2||s.type==='service')return
+     if(!['tertiary','unclassified','residential'].includes(s.type))return
      for(const dir of [1,-1]){
       const o=Math.min(1.54,s.half*.5),yaw=Math.atan2(s.dx*dir,s.dz*dir)
       for(let t=0;t<s.length;t+=1.5)if(overlaps({x:s.x+s.dx*t+dir*s.dz*o,z:s.z+s.dz*t-dir*s.dx*o,yaw,width:1.8,length:4.4},v,.05)){bad.push(b.kind+' '+Math.round(b.x)+','+Math.round(b.z));return}

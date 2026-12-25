@@ -1,12 +1,14 @@
 import data from './map.json'
 import {approachRoute} from './lintasan.js'
-import {ruas,widths,clearanceAt,built} from './lebar.js'
+import {ruas,widths,widthAt,clearanceAt,built} from './lebar.js'
 
 // Widths differ along the main road, see lebar.js. This is only the widest
 // stretch past the gate, for things placed by hand beside it.
 export const roadWidth=5
 // Class averages. A measured street has its own width in strips.
-export {widths}
+export {widths,ruas}
+// Half the main road's width at a distance along approachRoute().
+export const mainHalf=s=>widthAt(s)/2
 // Every street as short segments with the width it really has. Local lanes
 // share a spatial index for the terrain and nearby facades.
 export const strips=[]

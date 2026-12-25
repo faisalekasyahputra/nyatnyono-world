@@ -141,7 +141,7 @@ export function shape({post,spacing,originX,originZ,size,plain,grade,zones,lines
  // never belongs to a triangle which already climbs the bank. The nearest
  // piece of road counts most, otherwise a slope turns into a flight of steps.
  function pave(s,height,rank){
-  const inner=s.half+(s.half>1?1.45:.8),fall=s.half>2.4?6:4.4,R=inner+fall
+  const inner=s.half+(s.half>1?1.45:.8),fall=s.main||s.half>2.4?6:4.4,R=inner+fall
   within(min(s.x,s.u)-R,min(s.z,s.v)-R,max(s.x,s.u)+R,max(s.z,s.v)+R,(k,x,z)=>{
    const p=project(s,x,z)
    if(p.d>=R)return
