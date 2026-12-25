@@ -59,7 +59,8 @@ export function villager(parent,x,z,yaw,outfit,cloth,woman=false,style=0){
   normal.set((sample(-.16,0)-sample(.16,0))/.32,1,(sample(0,-.16)-sample(0,.16))/.32).normalize()
   ground.setFromUnitVectors(up,normal)
   const limit=Math.min(feet[0].place(hips,gait,sample,normal),feet[1].place(hips,gait,sample,normal))
-  hips.position.y+=Math.min(0,limit)
+  // Nobody stands or walks on half bent knees: rise most of the way the legs still allow.
+  hips.position.y+=limit<0?limit:.9*limit*(1-run)*(1-bow)
   torso.rotation.set(.031+.043*walk+.012*breath+1.11*bow,.166*wave-.084*relax*shift+.096*gesture,-.85*weight)
   joint(torso,p,6,gain*(1-.6*gesture))
   head.rotation.set(0,0,0)
