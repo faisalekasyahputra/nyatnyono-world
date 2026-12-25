@@ -9,7 +9,9 @@ dibuat dengan ImageGen. Rumah-Nyatnyono.glb berisi contoh ketujuh model.
 Tapak di dalam peta mengikuti data OpenStreetMap yang dikreditkan di bawah.
 Tiga variasi rumah terawat dan 17 warung terminal memakai atlas
 src/materials/warung.jpg. Interior rumah memakai src/materials/rumah-umi.jpg.
-Keduanya dibuat dengan ImageGen untuk proyek ini.
+Keduanya dibuat dengan ImageGen untuk proyek ini. Batako, pintu gulung,
+pintu lipat, jendela kayu dan pintu panel di rumah.jpg dan warung.jpg
+digambar oleh kode di qa/bahan-rumah.py.
 
 Kendaraan desa
 --------------

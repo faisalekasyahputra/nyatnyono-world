@@ -4,9 +4,25 @@
 
 ## Varian terawat dan warung
 
-[Contoh rumah terawat](http://127.0.0.1:4318/World.html#rumah-terawat) dan [warung terminal](http://127.0.0.1:4318/World.html#warung-terminal) dapat dibuka tanpa mengganti progres cerita. Hampir separuh rumah berukuran cukup memakai versi terawat. Sekitar dua pertiganya bergaya Jawa dengan tembok pastel, lis bawah berwarna, dan genteng merah. Sisanya memakai papan cat dan atap sirap. GLB tetap merupakan paket tujuh model awal.
+[Contoh rumah terawat](http://127.0.0.1:4318/World.html#rumah-terawat) dan [warung terminal](http://127.0.0.1:4318/World.html#warung-terminal) dapat dibuka tanpa mengganti progres cerita. Versi terawat bertembok plester dengan lis bawah berwarna, jendela kayu, dan genteng atau seng. Ada lima bentuk: teras (S1), dua lantai (S2), garasi (S3), toko berpintu gulung (S4), dan bangsal panjang beratap seng (S5). GLB tetap merupakan paket tujuh model awal (K0–K6).
 
-Atlas bersama [warung.jpg](../src/materials/warung.jpg) dibuat memakai ImageGen bawaan. Ringkasan arahan tekstur berupa atlas diffuse empat kali empat dalam gaya game RenderWare era PS2. Bahan mencakup anyaman bambu, kayu jati, genteng tanah liat, kain merah krem, panel wajik merah dan toska, papan cat, plester bersih, atap sirap, pintu garasi serta jendela berbingkai putih. Sebanyak 17 lapak memakai geometri tiga dimensi untuk kanopi, lampu, etalase, makanan, teko dan perlengkapan makan. Detail kecil hanya tampil dari jarak dekat.
+Atlas bersama [warung.jpg](../src/materials/warung.jpg) dibuat memakai ImageGen bawaan. Ringkasan arahan tekstur berupa atlas diffuse empat kali empat dalam gaya game RenderWare era PS2. Bahan mencakup anyaman bambu, kayu jati, genteng tanah liat, kain merah krem, panel wajik merah dan toska, dan plester bersih. Sebanyak 17 lapak memakai geometri tiga dimensi untuk kanopi, lampu, etalase, makanan, teko dan perlengkapan makan. Detail kecil hanya tampil dari jarak dekat.
+
+## Bahan dinding di jalan utama
+
+Hanya sekitar 9 dari 519 catatan survei menyebut rumah atau warung kayu. Karena itu papan kayu bergaya Amerika, atap sirap, dan jendela geser putih dihapus dari kedua atlas. [qa/bahan-rumah.py](../qa/bahan-rumah.py) mengisi sel yang kosong dengan batako, pintu gulung, pintu lipat, jendela kayu, pintu panel, dan seng. Semuanya digambar oleh kode; seng diambil dari sel seng di rumah.jpg.
+
+| Model | Dinding | Jalan utama | Kampung |
+| --- | --- | --- | --- |
+| S1–S5 | Plester berwarna; beberapa batako atau seng menurut catatan | 184 | 1.272 |
+| K0 | Plester dan bata, pintu lipat besi | 33 | 474 |
+| K1 | Plester, teras keramik | 47 | 660 |
+| K2, K5 | Batako tanpa plester | 47 | 648 |
+| K3 | Plester semen | 30 | 456 |
+| K4 | Bata terbuka | 30 | 415 |
+| K6 | Papan jati | 1 | 218 |
+
+Angka dihitung dari denah saat dokumen ini ditulis. Daftar `mix` di [src/tapak.js](../src/tapak.js) mengatur perbandingannya, dan rumah yang bersebelahan hampir tidak pernah memakai model yang sama (3 dari 536 pasang). Satu-satunya dinding papan di jalan utama ada di depan bangunan seng merah sebelah kantor, dinilai dengan mata dari panorama kantor. Bentuk bangunan yang dikenali tetap diatur di [src/tengara.js](../src/tengara.js), lihat [denah desa](desa.md).
 
 ## Penempatan
 
@@ -23,10 +39,13 @@ Lantai berada 34 cm di atas teras. Dasar pondasi masuk 30 cm di bawah titik tere
 Setelah `npm run build`, jalankan dengan Google Chrome terpasang.
 
 - `node qa/rumah.mjs --views` memeriksa denah, lantai, pondasi, dan jarak rumah pada kedua mode, kemudian merekam contoh tiap tipe di World.
+- `node qa/tengara.mjs` memastikan bangunan yang bernama tetap di tempatnya dan rumah kayu tidak kembali ke jalan utama.
 - `node qa/rumah-model.mjs` membuat ulang GLB dengan tujuh mesh dan satu tekstur tertanam, serta pratinjau `qa/rumah-model.jpg`.
 - `node qa/dunia.mjs` memeriksa jalan, pohon, teras, dan penghalang. `node qa/routine.mjs --check` memeriksa lintasan NPC.
 
 ## Pembuatan tekstur
+
+Bagian ini mencatat atlas awal. Sel papan (baris 2 kolom 2 dan 3, baris 3 kolom 1) sudah diganti oleh `qa/bahan-rumah.py`.
 
 Atlas dibuat memakai ImageGen bawaan dengan lima acuan bahan dari gambar 1, 2, 3, 5 dan 7. Geometri ketujuh tipe mengikuti seluruh referensi. Gambar hasil generasi dikodekan sebagai JPEG untuk dipakai di dalam game.
 

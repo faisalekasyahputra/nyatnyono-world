@@ -31,6 +31,28 @@ Jarak mendatar berikut dihitung dari jalur tur permainan. Titik nol berada sekit
 | 3.084–3.590 m | Tur turun kembali ke simpang masjid dan menuju [Warung Cinta Rasa](https://www.google.com/maps/@?api=1&map_action=pano&pano=0t6Cyk7K58XYrrfvmSZ4wQ&heading=251). Masuk sisi kiri ke arah [deretan kios dan tangga sendang](https://www.google.com/maps/@?api=1&map_action=pano&pano=UqJZEqJiJR9r8_wNyJuO7w&heading=252). |
 | 3.590–4.261 m | Kembali ke kantor melalui Hasan Munadi. Dari kantor, belok kiri ke [akses terminal](https://www.openstreetmap.org/way/623697089). [Pelataran](https://www.google.com/maps/@?api=1&map_action=pano&pano=RPi27Wmup5SAq-KEVQBtLw&heading=304) berpaving dengan bus di kiri dan van putih di kanan saat menghadap barat laut. [Pin parkir pilihan warga](https://www.google.com/maps/search/?api=1&query=-7.1479999,110.3857457) berada di dalam area parkir. |
 
+## Yang sudah dibangun menurut catatan
+
+Jarak dalam meter dari titik nol tur. Letak bertanda OSM berasal dari tapak peta. Yang lain ditempatkan menurut jarak dan sisi pada catatan, dan ukurannya ditaksir.
+
+| Posisi | Kiri | Kanan |
+| --- | --- | --- |
+| 249–257 | | Halaman truk tangki, tumpukan ban, bangunan rendah beratap seng (OSM) |
+| 435–500 | Bengkel (OSM), pos merah muda | Papan dan bangunan cuci mobil (OSM), pagar seng |
+| 565–660 | Rumah bata terbuka (OSM) | Pintu lipat hijau (OSM), gardu listrik, gedung seng putih (OSM) |
+| 694–795 | Pagar merah dan pot | Kantor Pos, kios ungu, gerbang RT 02 Branggah, toko balkon biru muda (OSM) |
+| 892–1.024 | Gedung hijau (OSM), pilar kuning, dinding mural | Gang berbingkai merah putih, tembok batu |
+| 1.110 | SM Mart (OSM): lis dan tiang merah, dua spanduk di kiri pintu | |
+| 1.236–1.300 | Bengkel las, gerobak merah muda, rumah berjajar | Bangsal kayu |
+| 1.390–1.521 | Teras seng berpintu lipat hijau, pagar merah muda | Jajanan Pagi, Cendana, rumah kuning berpagar krem, kios hijau putih |
+| 1.762–2.077 | Teras putih, fasad kuning, tembok krem hitam, truk hijau | Tembok motif batu, bangunan dua lantai abu-abu (OSM), papan Berkah |
+| 2.243–2.414 | Pintu biru (OSM), rangka papan, deret pintu lipat biru, rumah putih | Rumah abu-abu lis oranye, rumah putih, jemuran |
+| 2.498–2.641 | Pagar baluster, gerbang cokelat, gedung abu-abu (OSM), tembok blok | Pagar baluster, Melati Cell, rumah bata bertalud batu (OSM) |
+| 2.666–2.720 | Tembok batu di percabangan | Kantor Desa (OSM), bangunan seng merah (OSM), rumah dan pagar merah muda |
+| 2.734–2.835 | Rumah biru, hijau, dan hijau pucat, warung berkanopi | Talud batu berlumut, papan RIDER, bangunan bertingkat (OSM) |
+
+Bagian tanah di belakang talud 2.793–2.829 m belum setinggi di foto. Temboknya mengikuti tanah, jadi tetap pas saat tanahnya dinaikkan.
+
 ## Tanjakan di gapura peziarah
 
 [Dari bawah](https://www.google.com/maps/@?api=1&map_action=pano&pano=KMLtW_tUaO8yjRP-B8mGzQ&heading=268), jalur tangga berada di sebelah kanan gapura. [Setelah gapura](https://www.google.com/maps/@?api=1&map_action=pano&pano=KXmDChXSApOqVXPdGAdq7Q&heading=268), pegangan pipa tampak biru di samping talud. Simulasi menghaluskan elevasi di antara dua pelataran agar jalan tidak turun tajam. Jumlah, tinggi dan lebar anak tangga adalah perkiraan.
