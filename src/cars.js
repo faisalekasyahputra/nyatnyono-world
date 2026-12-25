@@ -15,11 +15,12 @@ export const spots={
  l300:[[210,-140,-1.15],[176.5,-137.5,1.79],[215.5,-143,-.97]],
  bus:[[214.28,-239.71,-2.19],[213.05,-240.58,-2.19],[191.19,-242.58,.95],[185.39,-238.71,-.62]]
 }
-// The player's motorbike rides off from the shop. This is its way out to the road.
-const wayOut=[[193.6,-132.83,-1.15]]
+// 9 m strips to the road: the motorbike's way out from the shop, and the walk
+// from the village hall (its place in routine.js).
+const waysOut=[[193.6,-132.83,-1.15],[187.63,-140.4,.43]]
 // No tree, hedge or post may grow into the ground where these vehicles stand.
 export function bayAt(x,z,r=0){
- for(const [kind,list] of [...Object.entries(spots),['motor',wayOut]]){
+ for(const [kind,list] of [...Object.entries(spots),['way',waysOut]]){
   const w=(kind==='bus'?2.55:1.7)/2+r+.2,l=(kind==='l300'?4.5:kind==='bus'?11.9:9)/2+r+.2
   for(const [X,Z,yaw] of list){
    const dx=x-X,dz=z-Z
