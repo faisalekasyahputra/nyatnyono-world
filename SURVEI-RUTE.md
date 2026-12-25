@@ -43,7 +43,7 @@ Jarak dalam meter dari titik nol tur. Letak bertanda OSM berasal dari tapak peta
 | 565–660 | Rumah bata terbuka (OSM) | Pintu lipat hijau (OSM), gardu listrik, gedung seng putih (OSM) |
 | 694–795 | Pagar merah dan pot | Kantor Pos, kios ungu, gerbang RT 02 Branggah, toko balkon biru muda (OSM) |
 | 856–1.064 | Pagar hijau (foto), gedung hijau (OSM), pilar kuning, dinding mural, tembok abu-abu (foto) | Talud batu (foto), gang berbingkai merah putih, tembok batu |
-| 1.110–1.126 | SM Mart (OSM): lis dan tiang merah, dua spanduk di kiri pintu; toko batako dua lantai (OSM, foto) | |
+| 1.110–1.126 | SM Mart (OSM; papan "SMmart" dipertahankan atas keputusan pengguna, 25 Desember 2026): lis dan tiang merah, dua spanduk di kiri pintu; toko batako dua lantai (OSM, foto) | |
 | 1.236–1.347 | Bengkel las, gerobak merah muda, rumah berjajar (DT), sepasang tugu 17-8-45 (foto) | Bangsal kayu, talud berlumut (foto), bangunan hijau muda dua lantai (DT, foto) |
 | 1.390–1.521 | Teras seng berpintu lipat hijau (DT), rumah panjang lama (DT, foto), pagar tanaman dan pagar putih biru (foto), pagar merah muda | Jajanan Pagi (DT), toko tiang kuning (DT, foto), Cendana (DT), rumah kuning berpagar krem (DT), kios hijau putih |
 | 1.577–1.608 | Pilar merah putih, rumah berdasar bata (OSM, foto) | Kios simpang, kios blok berpintu biru (foto) |
