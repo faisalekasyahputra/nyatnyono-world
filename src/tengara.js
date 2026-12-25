@@ -97,7 +97,7 @@ export const gaya={
 export const petak=[
  {id:900007,nama:'Deret pintu lipat biru',n:499,s:2373,sisi:-1,mundur:5.4,w:12,d:6.6,model:'S4',tingkat:1,pintu:0x4d86c6},
  {id:900008,nama:'Rumah putih bawah jalan',n:[35,36],s:2414,sisi:-1,mundur:3.6,w:9,d:8,model:'S1',warna:0xfdfcf7,kanopi:false},
- {id:900009,nama:'Tembok blok',n:40,s:2638,sisi:-1,mundur:2.2,w:8.6,d:6.4,model:'S1',dinding:'batako',kanopi:true},
+ {id:900009,nama:'Tembok blok',n:40,s:2636,sisi:-1,mundur:3.8,w:8.6,d:6.4,model:'S1',dinding:'batako',kanopi:true},
  // West arm of outline 1396579653, too narrow for the automatic plan. OSM.
  {id:900012,nama:'Garasi barat',osm:1396579653,x:161.5,z:-141.2,w:5.2,d:8.2,nx:0,nz:1,model:'S4',tingkat:1}
 ]
