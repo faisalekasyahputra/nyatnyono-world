@@ -143,6 +143,7 @@ node qa/dunia.mjs
 
 ```powershell
 node qa/macet.mjs
+node qa/linmas.mjs
 ```
 
 `qa/macet.mjs` menjalankan lalu lintas selama 15 menit simulasi di tujuh tempat, ditambah L300 yang ditinggal di bahu, yang menempel pada truk, dan yang menutup separuh mulut simpang. Tidak boleh ada truk yang berhenti lebih dari 60 detik atau kendaraan yang saling menembus.

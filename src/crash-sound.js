@@ -6,6 +6,11 @@ function sample(context,type){
  const rate=context.sampleRate,length=Math.ceil(rate*(type==='slide'?1.1:.85))
  const buffer=context.createBuffer(1,length,rate),data=buffer.getChannelData(0)
  let bass=0,low=0,last=0,peak=.01
+ if(type==='whistle'){
+  // A pea whistle: one long blow with a fast trill.
+  for(let i=0;i<length;i++){const t=i/rate;data[i]=.55*sin(2*PI*2750*t+3.2*sin(2*PI*31*t))*Math.min(1,t*45,Math.max(0,.6-t)*18)*(.72+.28*sin(2*PI*31*t))+.05*(Math.random()*2-1)*(t<.6?1:0)}
+  return buffer
+ }
  const metal=type==='metal',slide=type==='slide',fall=type==='fall'
  for(let i=0;i<length;i++){
   const t=i/rate,noise=Math.random()*2-1

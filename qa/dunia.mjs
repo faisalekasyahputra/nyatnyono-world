@@ -141,7 +141,8 @@ const hook=`
    for(let x=L;x<R;x+=.5)for(let z=TT;z<B;z+=.5){
     if(!hit(x,z,false)||!onLand(x,z))continue
     walls++
-    if(solid.trunkAt(x,z))continue
+    // Trunks and hedges are drawn near the camera only.
+    if(solid.trunkAt(x,z)||solid.obstacle(x,z)?.tag==='pagar tanaman')continue
     let near=false
     for(let i=-3;i<=3&&!near;i++)for(let j=-3;j<=3&&!near;j++)near=seen.has(key(x+i*S,z+j*S))
     if(near||[[1.2,0],[-1.2,0],[0,1.2],[0,-1.2]].every(([p,q])=>hit(x+p,z+q,false)))continue

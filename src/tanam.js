@@ -1,6 +1,7 @@
 import data from './map.json'
 import {lots,built,pieces,lotIndex,index,distanceTo,nearestRoad,segments,hash} from './tapak.js'
 import {approaches} from './geo.js'
+import {doorway} from './navigator.js'
 import {strips,nearestStreet,crowds} from './roadside.js'
 import {clearanceAt} from './lebar.js'
 import {edgeDistance,forestWidth} from './coast.js'
@@ -241,6 +242,7 @@ export function hedges(occupied){
   const v=r.d/2+1.95,open=1.05
   const to=(u,w)=>[r.x+r.nz*u+r.nx*w,r.z-r.nx*u+r.nz*w]
   const free=(x,z,m)=>{
+   if(crowds(x,z,.5)||doorway(x,z))return false
    const road=nearestStreet(x,z,1.4)
    if(road&&road.gap<m)return false
    const water=nearestRoad(x,z,1,true)

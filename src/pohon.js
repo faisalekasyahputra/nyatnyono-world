@@ -3,6 +3,7 @@ import {leafSheet,cutoutData,species,plantGeometry,tuftGeometry} from './daun.js
 import {plant,hedges,names,landAt} from './tanam.js'
 import {lotIndex,distanceTo,nearestRoad} from './tapak.js'
 import {nearestStreet} from './roadside.js'
+import {polygon} from './halang.js'
 import {guardAt} from './medan.js'
 import {ground2d} from './geo.js'
 import {settings} from './setelan.js'
@@ -145,6 +146,10 @@ export function forest({renderer,coast,occupied,trunk,elevation,mode=()=>'Otomat
 
  // Gardens in front of the houses. Drawn only nearby.
  const garden=hedges(occupied)
+ for(const {x,z,yaw} of garden.rows){
+  const c=Math.cos(yaw),s=Math.sin(yaw)
+  polygon([[-.5,-.2],[.5,-.2],[.5,.2],[-.5,.2]].map(([u,v])=>[x+c*u+s*v,z-s*u+c*v]),false,'pagar tanaman',true)
+ }
  const clipped=new T.MeshLambertMaterial({map,vertexColors:true})
  const hedge=new T.InstancedMesh(hedgeGeometry(),clipped,2600)
  const flowers=['bugenvil','perdu','pucuk','perdu'].map(n=>names.indexOf(n))

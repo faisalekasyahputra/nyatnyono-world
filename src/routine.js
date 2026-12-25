@@ -4,7 +4,7 @@ const buildings=doors.map(([id,x,z])=>({id,x,z})).sort((a,b)=>Math.hypot(a.x-110
 const homes=buildings.slice(0,580),taken=new Set()
 const places={Petani:'Lahan tani',Penjahit:'Rumah jahit',Pedagang:'Warung',Guru:'Ruang belajar',Perajin:'Bengkel kerajinan',Pekebun:'Kebun'}
 const shift=(p,x,z)=>({x:p.x+x,z:p.z+z})
-const shop={x:178.84,z:-129.48},mart={x:1015.77,z:-1090.53},mosque={x:-25.5,z:-91.2}
+const shop={x:178.84,z:-129.48},mart={x:1015.77,z:-1090.53},mosque={x:-25.5,z:-89.6}
 const distance=(p,q)=>Math.hypot(q.x-p.x,q.z-p.z)
 export const wib=()=>((Date.now()/1000+25200)%86400)
 export const timeScale=30
@@ -57,8 +57,9 @@ export function routine(d,n){
  const far=d.id==='umi'||d.id!=='mart'&&(n%9===0||distance(work,mart)<distance(work,shop))
  const store=far?mart:shop
  const shopName=far?'SM Mart':'Toko Umi'
- const market=shift(store,far?0:-(n%8)*.76,far?0:-Math.floor(n%16/8)*.66)
- const prayer=shift(mosque,(slot%4)*.95,Math.floor(slot%32/4)*.78)
+ // Customers of Toko Umi wait in the small yard beside it, clear of the trucks.
+ const market=far?store:{x:181.3+n%6*.8,z:-128.3+Math.floor(n%18/6)*.8}
+ const prayer=shift(mosque,(slot%6)*.95,Math.floor(slot%30/6)*.78)
  const stops=[home,work,market,prayer,home]
  const legs=stops.slice(1).map((to,i)=>walk(stops[i],to))
  const speed=1.15+(n%17)*.018

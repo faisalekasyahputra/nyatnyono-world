@@ -1,4 +1,5 @@
 import data from './map.json'
+import doors from './doors.json'
 import {gatePoint,itinerary,terminalPoint} from './lintasan.js'
 import {covered} from '../registry.mjs'
 
@@ -92,6 +93,19 @@ export function footAccess(p){
  network??=graph()
  const {x,z}=snap(p,false)
  return {x,z}
+}
+// Whether a place is on the way from a front door to the street. Those stay open.
+let doorways
+const step=(x,z)=>Math.floor(x*2)*100003+Math.floor(z*2)
+export function doorway(x,z){
+ if(!doorways){
+  doorways=new Set()
+  for(const [,x,z] of doors){
+   const q=footAccess({x,z}),n=Math.ceil(distance(q,{x,z})*4)||1
+   for(let i=0;i<=n;i++)for(const a of [-.75,0,.75])for(const b of [-.75,0,.75])doorways.add(step(x+(q.x-x)*i/n+a,z+(q.z-z)*i/n+b))
+  }
+ }
+ return doorways.has(step(x,z))
 }
 function snap(p,drive){
  let best=Infinity,result

@@ -26,6 +26,7 @@ import {streetLamps,headlamp} from './lampu.js'
 import {edgeDistance} from './coast.js'
 import {mainTraffic} from './traffic.js'
 import {villageTraffic} from './lalu-lintas.js'
+import {linmas} from './linmas.js'
 import {tokoHit} from './umi.js'
 import {bayAt} from './cars.js'
 import {balai,person,hall,outside,inside,floor,model} from './warga.js'
@@ -90,7 +91,7 @@ const shadow=mesh(scene,new T.PlaneGeometry(1.25,.78),new T.MeshBasicMaterial({t
 })}))
 shadow.rotation.x=-PI/2;shadow.castShadow=false
 const position=outside(0,14.8)
-const motion=locomotion({position,canStep:(x,z)=>!hit(x,z,false)&&!rides.occupied({x,z})&&Math.abs(floor(x,z)-floor(position.x,position.z))<.47})
+const motion=locomotion({position,canStep:(x,z)=>!hit(x,z,false)&&!rides.occupied({x,z})&&!rides.fleet.bumps(x,z)&&Math.abs(floor(x,z)-floor(position.x,position.z))<.47})
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let routeYaw=null
 let lift=0,rise=0,settle=0
@@ -177,6 +178,7 @@ const rides=scooters({camera,actor,position,hit,sight,eaves,clear,shadow,onFoot(
 }})
 mainTraffic(elevation,position,rides.fleet)
 const localTraffic=villageTraffic(position,rides.fleet,hit)
+const guards=linmas({position,rides,hit})
 const review=survey({show,position,hit,visit(p){
  close();warp({x:p.x,z:p.z},p.yaw);streetCam(true)
  selectedPoint=p
@@ -440,6 +442,7 @@ function nextFrame(){
 const meter=QA?profiler(renderer):null
 if(QA){
  window.residents=residents;window.village=village
+ window.guards=guards
  window.measure=()=>meter.report()
  window.footLevel=floor
  window.checkStreet=(x,z)=>!onLand(x,z)?-1:Number(hit(x,z))

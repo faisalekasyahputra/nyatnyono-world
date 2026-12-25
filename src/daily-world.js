@@ -7,9 +7,16 @@ import {wib,clockText,timeScale} from './routine.js'
 import {walkers} from './parking.js'
 import {eventAt,gathering,sweep} from './kegiatan.js'
 import {level} from './setelan.js'
+import {nearestStreet} from './roadside.js'
+import {clearanceAt} from './lebar.js'
 
 const palette=[0x205947,0x904538,0xa97a3c,0x3c5287,0xf3e3bf,0x863966,0x427c81,0x504364]
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+// How far beside the middle of the road people walk: clear of two trucks that pass.
+function verge({p,q}){
+ const road=nearestStreet((p.x+q.x)/2,(p.z+q.z)/2,2)
+ return road?Math.max(1.26,road.s.main?clearanceAt(road.s.half*2)+.2:road.s.half+.3):1.26
+}
 export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib,day=()=>1}){
  const meeting=gathering(position)
  const hud=document.getElementById('dayPreview'),[caption,next,exit]=hud.children
@@ -231,9 +238,11 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
    const moving=p.leg!=null
    const clear=(x,z)=>!hit(x,z)&&!rides.occupied({x,z})&&placed.every(q=>(q.x-x)**2+(q.z-z)**2>.54**2)
    if(moving){
-    const side=Math.min(1.26,p.dist*.5,(r.day.legs[p.leg].length-p.dist)*.5)
-    const u=x+side*Math.cos(p.yaw),v=z-side*Math.sin(p.yaw)
-    if(clear(u,v)){x=u;z=v}
+    const leg=r.day.legs[p.leg],edge=leg.edges.find(e=>e.end>=p.dist),room=Math.min(p.dist,leg.length-p.dist)*.5
+    if(edge)for(const wide of [edge.verge??=verge(edge),1.26]){
+     const side=Math.min(wide,room),u=p.x+side*Math.cos(p.yaw),v=p.z-side*Math.sin(p.yaw)
+     if(clear(u,v)){x=u;z=v;break}
+    }
    }
    if(!clear(x,z)){
     outer:for(let radius=.58;radius<4.6;radius+=.58)for(let i=0;i<12;i++){
@@ -248,15 +257,20 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
    const dx=x-model.x,dz=z-model.z
    const gap=reset?0:Math.hypot(dx,dz)
    const delta=Math.min(gap,dt*(r.day.speed+.16))
+   // Caught behind a corner: after two seconds take the straight way back.
+   if(gap<.3)model.caught=0
    if(gap>delta){
     x=model.x+dx*delta/gap;z=model.z+dz*delta/gap
-    if(hit(x,z)){
-     if(!hit(x,model.z))z=model.z
-     else if(!hit(model.x,z))x=model.x
+    // They wait beside a vehicle, or walk round it.
+    const inside=rides.occupied(model),stop=(x,z)=>hit(x,z)&&!(model.caught>2)||!inside&&rides.occupied({x,z})
+    if(stop(x,z)){
+     if(!stop(x,model.z))z=model.z
+     else if(!stop(model.x,z))x=model.x
      else{x=model.x;z=model.z}
     }
    }
    const travel=reset?0:Math.hypot(x-model.x,z-model.z)
+   if(!(model.caught>2))model.caught=travel<delta*.3?(model.caught||0)+dt:0
    model.x=x;model.z=z;model.last=t
    placed.push({x,z,r})
    const velocity=dt?Math.min(1,travel/dt/.81):Number(moving)

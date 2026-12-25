@@ -89,6 +89,15 @@ Sopir truk memiliki kecepatan dan kesabaran masing-masing. Saat ada kendaraan di
 
 Banyak ruas jalan utama terlalu sempit untuk dua truk. Yang datang belakangan menunggu di luar ruas itu sampai lawannya lewat. Jika dua kendaraan tetap berhadapan, salah satunya mundur sampai ada ruang. Mobil dan motor warga mengikuti aturan yang sama.
 
+### Petugas Linmas
+
+Dua petugas Linmas berjaga di simpang balai desa dan simpang masjid. Saat antrean di dekat posnya lebih dari 12 detik, petugas mendatangi antrean, meniup peluit dan mempersilakan kedua arah lewat bergantian.
+
+- **Kendaraan Anda menutup jalan**. Petugas menegur dahulu. Pindahkan dalam 15 detik, atau 25 detik jika Anda di dalam kendaraan. Setelah itu petugas memindahkannya ke tepi jalan.
+- **Anda berdiri di jalur kendaraan**. Petugas meminta Anda minggir. Petugas tidak memindahkan avatar.
+
+Sopir mengerem untuk warga yang ada di depannya. Avatar tidak dapat berjalan menembus warga, bangku, gerobak dan pagar tanaman.
+
 ### Menyapa warga
 
 Dekati warga yang terjaga sampai tombol **Sapa** muncul. Tekan **G** atau ketuk tombol tersebut. Avatar dan warga bergantian bicara lewat teks. Animasi mulut mengikuti huruf dan jeda dialog tanpa suara. Wajah dapat terlihat tenang, senang, fokus, terkejut, cemas, atau lelah. Di pratinjau jadwal, sapaan tidak dicatat dalam ingatan permanen.

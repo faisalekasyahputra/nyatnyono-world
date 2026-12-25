@@ -207,7 +207,7 @@ export function scooters({camera:worldCamera,actor,position,hit,sight,eaves,clea
  })
  function setPhase(value){
  phase=value
- if(value==='drive')lastBump=-2
+ if(value==='drive'){lastBump=-2;active.driven=true}
  if(value==='exit'||value==='take'||value==='mount')el('rideNote').hidden=true
  impact=0
  passengerView=false
@@ -632,6 +632,15 @@ export function scooters({camera:worldCamera,actor,position,hit,sight,eaves,clea
   Object.assign(active,p,{speed:0,steer:0,lean:0})
   Object.assign(position,{x:p.x,z:p.z})
   follow=p.yaw;freeYaw=tilt=0;camBlend=1
+  return true
+ },
+ // For the guards, who move a vehicle out of the way.
+ sound,free:(v,p)=>v.car?fits(v,p,hit,occupied):valid(p,v),
+ shove(v,p){
+  if(v===active&&phase!=='drive')return false
+  Object.assign(v,p,{speed:0,steer:0,lean:0})
+  if(v===active){Object.assign(position,{x:p.x,z:p.z});follow=p.yaw}
+  align(v)
   return true
  },
  dropPassenger(){

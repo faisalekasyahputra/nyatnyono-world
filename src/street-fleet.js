@@ -135,6 +135,37 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
    b.roll+=dt*b.speed/b.radius;align(b);if(b.level!==2)b.people.update(t)
   }
  }
+ // The villagers around the player, where they stood in the last frame.
+ let crowd=[]
+ // A driver stops for whoever is in the way. After five seconds it creeps on, and
+ // they step aside: nobody may hold up the road for good.
+ function someone(car,own,v,d,hard){
+  const creep=car.creep>time
+  if(creep&&car.velocity<1.1)return false
+  const s=sin(v.yaw),c=cos(v.yaw)
+  for(const p of crowd){
+   const dx=p.x-v.x,dz=p.z-v.z,ahead=dx*s+dz*c
+   if(ahead<0||ahead>v.length*.5+d+.5||Math.abs(dx*c-dz*s)>v.width*.5+.35)continue
+   if(hard&&(!touches(p,v,.3)||touches(p,own,.3)))continue
+   if(creep)return true
+   if(!(time-car.met<1))car.waits=time
+   car.met=time
+   if(time-car.waits>5){car.creep=time+2.5;car.met=null}
+   return true
+  }
+  return false
+ }
+ // Whether a step to x,z would lead the player into somebody. Stepping away is free.
+ const bumps=(x,z)=>crowd.some(p=>{
+  const d=(p.x-x)**2+(p.z-z)**2
+  return d<.45**2&&d<(p.x-position.x)**2+(p.z-position.z)**2
+ })
+ // Since when drivers wait for the player on foot, for the guards.
+ let held=null
+ function wait(car){
+  if(Math.abs(car.velocity)<.3){if(held&&time-held.last<1)held.last=time;else held={since:time,last:time}}
+  return true
+ }
  function brake(car,x,z,yaw,hard=false){
   const own=car.body||car
   const v={x,z,yaw,width:own.width,length:own.length}
@@ -145,8 +176,9 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
   if(!driving()){
    const dx=position.x-x,dz=position.z-z
    const ahead=dx*sin(yaw)+dz*cos(yaw),side=dx*cos(yaw)-dz*sin(yaw)
-   if(hard?touches(position,v,.4):Math.abs(side)<v.width*.5+.72&&ahead>-v.length*.5-1&&ahead<v.length*.5+d+1)return true
+   if(hard?touches(position,v,.4):Math.abs(side)<v.width*.5+.72&&ahead>-v.length*.5-1&&ahead<v.length*.5+d+1)return wait(car)
   }
+  if(someone(car,own,v,d,hard))return true
   // Only what lies ahead can hold a driver back. A follower which has closed
   // up to the rear bumper must not lock both vehicles in place.
   return some(own,other=>{
@@ -287,13 +319,14 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
    if(!angle&&t>.81)b.recoil=null
   }
   const nearby=[...cars,...bikes,...waiting].filter(b=>Math.hypot(b.x-position.x,b.z-position.z)<65)
+  const seen=crowd,afoot=!driving();crowd=[]
   for(const w of walkers){
    const {actor,origin}=w
    if(!actor.visible||!actor.parent.visible)continue
    if(origin)actor.position.copy(origin)
    actor.getWorldPosition(point)
-   if(Math.hypot(point.x-position.x,point.z-position.z)>48)continue
-   let dx=0,dz=0
+   if(Math.hypot(point.x-position.x,point.z-position.z)>75)continue
+   let dx=0,dz=0,fast=false
    for(const b of nearby){
     const u=point.x-b.x,v=point.z-b.z
     if(u*u+v*v>22*22)continue
@@ -302,13 +335,13 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
     const gap=b.width*.5+w.space-Math.abs(side)
     const ahead=along*Math.sign(b.speed||b.velocity||0)>0
     const depth=b.length*.5+.5-Math.abs(along)
-    const look=ahead?Math.abs(b.speed??b.velocity??0)*w.look:0
+    const pace=Math.abs(b.speed??b.velocity??0),look=ahead?Math.max(pace>.2?1.5:0,pace*w.look):0
     if(gap<=0||depth+look<=0)continue
     const shift=side<0?-gap:gap
     const end=along<0?-depth:depth
     const sideways=look>.15||gap<depth
     const x=sideways?shift*c:end*s,z=sideways?-shift*s:end*c
-    if(!hit(point.x+x,point.z+z)&&Math.hypot(dx,dz)<Math.hypot(x,z)){dx=x;dz=z}
+    if(!hit(point.x+x,point.z+z)&&Math.hypot(dx,dz)<Math.hypot(x,z)){dx=x;dz=z;fast=Math.abs(b.speed||b.velocity||0)>4}
    }
    const danger=!!(dx||dz)
    if(danger&&!w.alert){
@@ -318,13 +351,27 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
    if(danger)w.wait=w.patience
    else if((w.wait-=dt)>0){dx=w.x;dz=w.z}
    else w.alert=false
+   // Keep an arm's length from each other and from the player.
+   {
+    let x=0,z=0
+    const part=(q,room)=>{
+     const u=point.x-q.x,v=point.z-q.z,d=Math.hypot(u,v)
+     if(d>=room)return
+     const a=d>.01?Math.atan2(u,v):walkers.indexOf(w)
+     x+=(room-d)*sin(a);z+=(room-d)*cos(a)
+    }
+    for(const q of seen)if(q.w!==w)part(q,.52)
+    if(afoot)part(position,.62)
+    if((x||z)&&!hit(point.x+dx+x,point.z+dz+z)){dx+=x;dz+=z}
+   }
    const ease=1-Math.exp(-(danger?w.reaction:4)*dt)
-   const f=w.daily?Math.min(ease,dt*(danger?1.45:.7)/Math.max(.001,Math.hypot(dx-w.x,dz-w.z))):ease
+   const f=w.daily?Math.min(ease,dt*(fast?5:danger?2:1.1)/Math.max(.001,Math.hypot(dx-w.x,dz-w.z))):ease
    w.x+=(dx-w.x)*f;w.z+=(dz-w.z)*f
-   if(Math.abs(w.x)+Math.abs(w.z)<.005)continue
+   if(Math.abs(w.x)+Math.abs(w.z)<.005){crowd.push({x:point.x,z:point.z,w});continue}
    const y=floor(point.x,point.z)
    point.x+=w.x;point.z+=w.z
    point.y+=floor(point.x,point.z)-y
+   crowd.push({x:point.x,z:point.z,w})
    actor.position.copy(actor.parent.worldToLocal(point))
   }
  }
@@ -345,5 +392,5 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
   const own=car.body||car
   return fits(own,p,hit,{vehicle:()=>some(own,v=>overlaps(own,v,.19,p))})
  }
- return {ready,move,brake,take,unseat,handover,some,avoid,talk,clearLane,retire}
+ return {ready,move,brake,take,unseat,handover,some,avoid,bumps,held:()=>held,talk,clearLane,retire}
 }

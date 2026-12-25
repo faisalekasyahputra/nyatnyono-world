@@ -211,6 +211,10 @@ export function turns({length,samples,pose,lane,usual,largest,world,avatar}){
  const live=(u,t)=>!u.taken&&u.turn&&t-u.turn.seen<1
  const unit=v=>v.traffic||v
  let now=0
+ // A guard lets one direction through: who asked is kept in front of the stretch.
+ const orders=new Map()
+ const order=(guard,o)=>{if(o)orders.set(guard,o);else orders.delete(guard)}
+ const stopped=(u,z)=>[...orders.values()].some(o=>o.dir!==u.turn.dir&&o.from<=z.to&&o.to>=z.from)
  function leave(u){
   for(const z of zones)z.inside.delete(u)
   u.turn.wants.clear()
@@ -264,10 +268,11 @@ export function turns({length,samples,pose,lane,usual,largest,world,avatar}){
    if(p)wait(w,Math.min(1e3,me.side?-1:along(me.s,entry(p,me.dir),me.dir)))
   }
   if(mine)return hold
+  if(stopped(u,z))wait(null,gap)
   const n=full(u,z,t)
   if(n)wait(n,gap)
   const since=me.wants.get(z)??t
-  for(const w of users)if(w!==u&&live(w,t)&&!z.inside.has(w)&&(w.turn.wants.get(z)??1e9)<since&&!w.turn.block&&clash(z,u,w)&&!full(w,z,t))wait(w,gap)
+  for(const w of users)if(w!==u&&live(w,t)&&!z.inside.has(w)&&(w.turn.wants.get(z)??1e9)<since&&!w.turn.block&&!stopped(w,z)&&clash(z,u,w)&&!full(w,z,t))wait(w,gap)
   return hold
  }
  const stopping=v=>v*v/15+v*.15+.7
@@ -472,6 +477,8 @@ export function turns({length,samples,pose,lane,usual,largest,world,avatar}){
   return best
  }
  const within=s=>zones.some(z=>s>=z.from-1&&s<=z.to+1)
+ // Nearest place on the main road, whatever the distance.
+ const at=({x,z})=>nearest({x,z,yaw:0},1e9)
  merge()
- return {zones,part,handles,follow,oncoming,backed,behind,behindUs,waiting,on,within}
+ return {length,lane,at,order,zones,part,handles,follow,oncoming,backed,behind,behindUs,waiting,on,within}
 }
