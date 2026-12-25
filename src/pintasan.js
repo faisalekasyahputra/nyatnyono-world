@@ -28,7 +28,8 @@ export const sites=[
  {title:'Jalan menuju gapura',symbol:'Jalan',site:1,x:-44,z:-91,yaw:2.06},
  {title:'Gapura peziarah',symbol:'Gapura',site:2,x:-60,z:-81,yaw:2.11},
  {title:'Tangga makam',symbol:'Jalan',x:-131,z:-33,yaw:0},
- {title:'Kantor Desa / Balai Desa',id:'office',symbol:'Kampung',...outside(0,14.8),yaw:hall.yaw},
+ // A little to the right: the player's BeAT is parked on the straight line to the door.
+ {title:'Kantor Desa / Balai Desa',id:'office',symbol:'Kampung',...outside(.9,14.8),yaw:hall.yaw+.064},
  {title:'Terminal Bus Nyatnyono',symbol:'Bus',id:'bus',x:terminalPoint[0],z:terminalPoint[1],yaw:1.015},
  shopSite,
  ...shops.map(([title,p,yaw],shop)=>({title,...p,yaw,shop,symbol:'Kampung'}))
