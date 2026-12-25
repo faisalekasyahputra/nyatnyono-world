@@ -91,6 +91,14 @@ function place(car,road,H,camera,avatar,world,dt,t,negotiate,fleet,halfAt){
   const yaw=b.yaw+T.MathUtils.clamp(diff,-dt,dt)
   if(Math.abs(diff)>.01){
    if(!world.brake(car,b.x,b.z,yaw,true))world.move(car,b.x,b.z,yaw,dt,t)
+   // No room to turn beside the vehicle that pushed us. Slide away from it first.
+   else for(const f of [.18*dt,-.18*dt]){
+    const x=Math.cos(b.yaw)*f,z=-Math.sin(b.yaw)*f,sx=(car.shiftX||0)+x,sz=(car.shiftZ||0)+z
+    if(Math.hypot(sx,sz)>2||world.brake(car,b.x+x,b.z+z,b.yaw,true))continue
+    car.shiftX=sx;car.shiftZ=sz
+    world.move(car,b.x+x,b.z+z,b.yaw,dt,t)
+    break
+   }
    return
   }
   car.recoverYaw=null
@@ -137,9 +145,11 @@ function place(car,road,H,camera,avatar,world,dt,t,negotiate,fleet,halfAt){
   // Brake early, then check every small advance. A dropped frame or a
   // sharp turn must not let the rear corner sweep through another vehicle.
   let stop=hold||world.brake(car,pose.x,pose.z,pose.yaw),pace=car.pass||over?4:car.mind.pace
+  // Right behind a parked car: move over on the spot, then drive on.
+  if(turn.near&&car.velocity<.3&&Math.abs(avoid-car.o)>.3)stop=true
   // Beside a parked car in a bend, the look straight ahead sees that car. Creep
   // round it as long as the lane itself is free.
-  if(stop&&!hold&&avoid!=null&&car.velocity<1){
+  if(stop&&!hold&&avoid!=null&&car.velocity<1&&Math.abs(avoid-car.o)<.3){
    const q=shifted(car.s+dir*.8)
    if(!world.brake(car,q.x,q.z,q.yaw,true)){stop=false;pace=.9}
   }
