@@ -6,6 +6,7 @@ Jaringan jalan mengikuti peta dan tidak diubah. Semua yang berada di sekelilingn
 | --- | --- | --- |
 | Denah | [src/tapak.js](../src/tapak.js) | Mengubah tapak peta menjadi rumah persegi |
 | Tanah | [src/medan.js](../src/medan.js) | Permukaan 2 m yang dipakai kaki, roda, dan gambar |
+| Tengara | [src/tengara.js](../src/tengara.js), [src/tengara-bentuk.js](../src/tengara-bentuk.js) | Bangunan, pagar, papan, dan kios yang disebut catatan survei |
 | Rumah | [src/rumah.js](../src/rumah.js) | Model, teras, tangga, dan pemuatan bertahap |
 | Tanaman | [src/tanam.js](../src/tanam.js), [src/daun.js](../src/daun.js), [src/pohon.js](../src/pohon.js) | Aturan tanam, bentuk pohon, dan cara menggambarnya |
 | Air | [src/air.js](../src/air.js) | Aliran sungai dan pagar jembatan |
@@ -14,12 +15,44 @@ Jaringan jalan mengikuti peta dan tidak diubah. Semua yang berada di sekelilingn
 
 ## Denah rumah
 
-Setiap tapak OpenStreetMap diganti persegi terbesar yang muat di dalamnya. Tapak panjang dibagi menjadi beberapa rumah, dan bangunan berbentuk L mendapat rumah kedua. Dari 3.770 tapak, denah ini menghasilkan 4.519 rumah.
+Setiap tapak OpenStreetMap diganti persegi terbesar yang muat di dalamnya. Tapak panjang dibagi menjadi beberapa rumah, dan bangunan berbentuk L mendapat rumah kedua. Tapak dari data terbuka lain di `src/bukti.js` ikut diolah dengan cara yang sama. Denah ini menghasilkan 4.587 rumah.
 
 - Jarak antarrumah sekitar satu meter. Atap tidak lagi saling menembus.
 - Dinding berada paling dekat 0,7 meter dari tepi jalan.
-- Pintu depan menghadap jalan terdekat yang bisa dicapai tanpa menembus rumah lain.
+- Pintu depan menghadap jalan terdekat yang bisa dicapai tanpa menembus rumah lain. Bangunan tengara menghadap jalan utama.
 - Rumah yang dibuat tangan di jalur ziarah masuk ke denah yang sama, jadi rumah lain, pohon, dan tanah menyesuaikan diri.
+
+## Tengara dan buktinya
+
+Setiap bangunan yang bisa dikenali di jalan utama punya dasar yang tercatat di `src/tengara.js`. Kolom `n` menunjuk baris di [Panorama.csv](../Panorama.csv), dan `foto` menunjuk nomor foto KartaView.
+
+| Tanda | Yang diketahui | Yang ditaksir |
+| --- | --- | --- |
+| OSM | Letak, ukuran, dan arah dari tapak peta | Tinggi, warna, dan bagian yang tidak disebut catatan |
+| Catatan | Ada, sisi jalan, dan jarak sepanjang jalan | Lebar, kedalaman, dan jarak dari aspal |
+| Data terbuka | Letak dan ukuran dari Overture (Google Open Buildings atau Microsoft ML Buildings), didukung raster keberadaan 2023 | Rupa, kecuali ada catatan atau foto |
+| Foto | Bentuk, bahan, dan urutan dari foto jalan KartaView, kebanyakan tahun 2020 | Ukuran; letak foto bisa meleset sekitar 15 m sepanjang jalan |
+| Raster tinggi | Cukup tinggi untuk dua lantai atau tidak | Tinggi sebenarnya |
+| Perkiraan | Tidak ada ukuran | Bentuk atau warna dinilai dengan mata |
+
+Warna, jumlah lantai, atau bahan yang tidak disebut sumber pada barisnya adalah perkiraan. Papan nama yang warnanya tidak tercatat dibuat krem polos. Sejak 25 Desember 2026 tidak ada fakta baru yang diambil dari Google Street View.
+
+| Kelompok | Isi | Dasar |
+| --- | --- | --- |
+| `gaya` | Rupa tetap untuk tapak peta, seperti gedung Kantor Pos, Cendana, dan Cinta Rasa | OSM atau data terbuka, catatan, foto |
+| `petak` | Empat bangunan tanpa tapak di peta mana pun, seperti deret pintu lipat biru | Catatan |
+| `pernak` | Pagar, tembok, papan, kios, tugu 17-8-45, gerbang gang, bangsal kayu, dan halaman truk tangki | Catatan dan foto |
+| [src/bukti.js](../src/bukti.js) | 67 tapak tambahan dan daftar 44 tapak berlantai dua | Data terbuka, lihat [rumah](rumah.md) |
+
+Kantor Desa mengikuti [tapak 1396579655](https://www.openstreetmap.org/way/1396579655) termasuk sayap belakangnya. Toko Umi dibiarkan menjorok ke simpang. Bangunan sisi barat toilet mengikuti [tapak 1396579728](https://www.openstreetmap.org/way/1396579728), tetapi tingginya perkiraan.
+
+Jarak dari jalan dihitung dari tepi aspal di `src/roadside.js`, jadi semuanya ikut bergeser jika lebar jalan berubah. Letak yang benar disimpan di [qa/tengara.json](../qa/tengara.json). `node qa/tengara.mjs` gagal jika satu tengara hilang atau bergeser lebih dari 3 meter. Setelah memindahkan sesuatu dengan sengaja, tulis ulang catatannya dengan `node qa/tengara.mjs --catat`.
+
+Yang belum cocok dengan peta:
+
+- Lima tapak menempel atau menumpang pada garis jalan OSM, sehingga rumahnya dibuat lebih kecil: 1085741481, 1411612518, 1411612521, dan 1411612524. Tapak 535722211 di 1.890 m belum bisa dibangun karena hanya 0,6 m dari tengah jalan.
+- Cungkup makam berdiri sekitar 14 m dari tapak 1396579665. Rute ziarah berakhir di sana, jadi pemindahannya harus bersama `src/lintasan.js`.
+- Badan masjid lebih kecil daripada tapak 1396579666. Selasar timurnya kini berakhir sejajar dengan titik paling utara tapak itu.
 
 ## Tanah
 

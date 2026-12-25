@@ -25,7 +25,7 @@ window.models=async()=>{
  scene.add(sun,new T.HemisphereLight(0xf0f7ff,0xfde5d1,1.78),ground)
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.setSize(960,660)
- const names=['Bata & pintu lipat','Teras keramik','Papan kapur','Serambi kayu','Papan & bata','Seng kelabu','Limasan']
+ const names=['Bata & pintu lipat','Teras keramik','Batako','Plester semen','Bata terbuka','Batako & seng','Jati']
  const camera=new T.OrthographicCamera(-8,8,5.5,-5.5,.05,90)
  ctx.fillStyle='#eee9dc';ctx.fillRect(0,0,1920,840)
  ctx.fillStyle='#153d36';ctx.fillRect(0,0,480,420)

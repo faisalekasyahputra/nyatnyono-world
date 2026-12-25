@@ -1,5 +1,5 @@
 import data from './map.json'
-import {lots,built,lotIndex,index,distanceTo,nearestRoad,segments,hash} from './tapak.js'
+import {lots,built,pieces,lotIndex,index,distanceTo,nearestRoad,segments,hash} from './tapak.js'
 import {approaches} from './geo.js'
 import {edgeDistance,forestWidth} from './coast.js'
 import {approachRoute,eastStreet,gatePoint,gateYaw} from './lintasan.js'
@@ -44,7 +44,7 @@ export const landAt=(x,z)=>{
 
 export function plant({coast,occupied}){
  survey()
- const list=[],cells=new Map(),size=7,at=(i,j)=>i*100003+j,houses=index(built)
+ const list=[],cells=new Map(),size=7,at=(i,j)=>i*100003+j,houses=index([...built,...pieces])
  // Front walks as short segments in the same kind of grid.
  const paths=new Map()
  for(const {line:[,a,b]} of approaches){
@@ -232,7 +232,7 @@ export function plant({coast,occupied}){
 // shrub at the corners. They never stand on a road, a walk or another plot.
 export function hedges(occupied){
  const rows=[],shrubs=[]
- const houses=index(built)
+ const houses=index([...built,...pieces])
  for(const r of lots){
   const h=r.seed>>>5
   if(h%100>=62||r.w<5)continue

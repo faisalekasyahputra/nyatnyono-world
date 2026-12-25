@@ -14,7 +14,7 @@ import {office} from './kantor.js'
 import {strideCycle} from './pov.js'
 import {palette} from '../registry.mjs'
 const timber=0x784027,ivory=0xffefcf,green=0x115442,brass=0xe4b453,dark=0x223238,glass=0x345e60
-const yaw=.05
+const yaw=.437
 export const hall={x:185,z:-153,y:-33.14,yaw}
 export function outside(x,z){
  return {x:hall.x+x*cos(yaw)+z*sin(yaw),z:hall.z-x*sin(yaw)+z*cos(yaw)}

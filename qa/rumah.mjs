@@ -34,7 +34,7 @@ async function check(world){
  await page.goto('http://localhost/test#balai-desa')
  await page.waitForFunction(()=>window.housing&&!document.querySelector('#loading,#load'),null,{timeout:60000})
  const report=await page.evaluate(()=>{
-  const {sites,terrain}=housing,types=Array(10).fill(0)
+  const {sites,terrain}=housing,types=Array(12).fill(0)
   // 1. Ground under and around every house, on the same heights as the feet.
   let clear=Infinity,depth=Infinity,points=0
   const walls=[]
@@ -74,7 +74,8 @@ async function check(world){
  console.log(src,report)
  assert.equal(report.unik,report.rumah);assert.equal(report.reserved,0)
  assert(report.rumah>4300&&report.tapak>3600)
- assert(report.types.every(n=>n>40))
+ // The long shed (style 5) only stands where a landmark asks for it.
+ assert(report.types.slice(0,11).every(n=>n>40)&&report.types[11]>0)
  assert(report.clear>.1,'Tanah menembus lantai');assert(report.depth>.2,'Pondasi menggantung')
  assert(report.dinding[1]<2,'Terlalu banyak dinding pondasi tinggi')
  assert.equal(report.tight,0);assert.equal(report.onRoad,0)

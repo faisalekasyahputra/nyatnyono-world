@@ -4,7 +4,7 @@ const buildings=doors.map(([id,x,z])=>({id,x,z})).sort((a,b)=>Math.hypot(a.x-110
 const homes=buildings.slice(0,580),taken=new Set()
 const places={Petani:'Lahan tani',Penjahit:'Rumah jahit',Pedagang:'Warung',Guru:'Ruang belajar',Perajin:'Bengkel kerajinan',Pekebun:'Kebun'}
 const shift=(p,x,z)=>({x:p.x+x,z:p.z+z})
-const shop={x:178.84,z:-129.48},mart={x:1015.77,z:-1090.53},mosque={x:-25.35,z:-95.4}
+const shop={x:178.84,z:-129.48},mart={x:1015.77,z:-1090.53},mosque={x:-25.5,z:-91.2}
 const distance=(p,q)=>Math.hypot(q.x-p.x,q.z-p.z)
 export const wib=()=>((Date.now()/1000+25200)%86400)
 export const timeScale=30
@@ -58,7 +58,7 @@ export function routine(d,n){
  const store=far?mart:shop
  const shopName=far?'SM Mart':'Toko Umi'
  const market=shift(store,far?0:-(n%8)*.76,far?0:-Math.floor(n%16/8)*.66)
- const prayer=shift(mosque,(slot%3)*1.28,Math.floor(slot%30/3)*1.01)
+ const prayer=shift(mosque,(slot%4)*.95,Math.floor(slot%32/4)*.78)
  const stops=[home,work,market,prayer,home]
  const legs=stops.slice(1).map((to,i)=>walk(stops[i],to))
  const speed=1.15+(n%17)*.018
