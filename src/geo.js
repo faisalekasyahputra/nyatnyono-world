@@ -2,8 +2,8 @@ import {buildHouses,layout,rooms,stairs} from './rumah.js'
 import {lots,built,lotIndex,inside} from './tapak.js'
 import {shape,groundAt,ground,footing,left,top,right,bottom} from './medan.js'
 import {archHeight} from './tangga.js'
-import {fieldDetails,observedPaving} from './field.js'
-import {martGrade,martHold,createMart} from './mart.js'
+import {fieldDetails,observedPaving,roadFinish} from './field.js'
+import {martGrade,martHold,createMart,martTile} from './mart.js'
 import {T,scene,land,mesh,stone,blob,pole,texture,rand,pick,cos,sin,min,max,abs,animate} from './kit.js'
 import {tar,soil,rock,ziarah,pilgrim,scooter,label} from './ziarah.js'
 import {approach,gatePoint,stairBase,stairRise,stepsAt} from './lintasan.js'
@@ -120,6 +120,7 @@ function line(p){
  p.forEach(([x,y],i)=>i?path.lineTo(x,y):path.moveTo(x,y));return path
 }
 const streetPaths=new Map(paths.map(p=>[p.id,p.path]))
+const plazas=paths.filter(p=>p.type==='plaza')
 const span=3648
 // Redraw the local vector layer at 16cm per pixel for close views.
 const focus=new T.Vector2(-5,-5)
@@ -300,13 +301,34 @@ function surface(world){
 }
 // Verandas and front steps the player can walk on, in 12 m cells.
 const decks=new Map(),deckKey=(x,z)=>Math.floor(x/12)*100003+Math.floor(z/12)
-export function deckFloor(x,z,base){
+function deckAt(x,z){
  const list=decks.get(deckKey(x,z))
  if(list)for(const d of list){
   const u=(x-d.x)*d.ux+(z-d.z)*d.uz,v=(x-d.x)*d.vx+(z-d.z)*d.vz
-  if(u>=d.l&&u<=d.r&&v>=d.a&&v<=d.b)return max(base,d.y)
+  if(u>=d.l&&u<=d.r&&v>=d.a&&v<=d.b)return d
  }
- return base
+}
+export function deckFloor(x,z,base){
+ const deck=deckAt(x,z)
+ return deck?max(base,deck.y):base
+}
+// Sample only at foot contact. Reuse the painted paths in village coordinates,
+// not texture pixels: the fine sheet moves with the camera.
+export function pavingAt(x,z){
+ if(martTile(x,z))return 'keramik'
+ const deck=deckAt(x,z)
+ if(deck)return deck.finish
+ const c=fine.image.getContext('2d')
+ c.save();c.resetTransform();c.lineCap=c.lineJoin='round'
+ let paved=c.isPointInPath(busLot,x,z)||c.isPointInPath(apron,x,z)||c.isPointInPath(forecourt,x,z)
+ if(!paved)for(const p of plazas){
+  c.lineWidth=p.w
+  if(c.isPointInStroke(p.path,x,z)){paved=true;break}
+ }
+ c.restore()
+ if(paved)return 'beton'
+ const road=nearestRoad(x,z,.96)
+ if(road)return road.gap<=0?roadFinish(road.s,x,z):'kerikil'
 }
 // Generated houses: one entry per rectangle of the site plan.
 function blocks({polygon,coast}){
@@ -324,7 +346,8 @@ function blocks({polygon,coast}){
  const [sx,sz]=at(site.plan.door[0],0),street=nearestRoad(sx,sz,5)
  site.rise=max(0,drop(site.plan.door[0],-.55))
  site.stairs=stairs(site.plan,r.floor,w,street?street.gap-.08:5,drop)
- const levels=[...site.plan.open.map(([l,e,a,b])=>({l,r:e,a,b,y:r.floor})),...site.stairs.map(k=>({...k}))]
+ const finish=site.style||site.kind===1||site.kind===4?'keramik':site.kind===3?'kayu':'beton'
+ const levels=[...site.plan.open.map(([l,e,a,b])=>({l,r:e,a,b,y:r.floor,finish})),...site.stairs.map(k=>({...k,finish:'beton'}))]
  for(const k of levels){
   Object.assign(k,{x:q[0][0],z:q[0][1],ux,uz,vx,vz})
   const xs=[],zs=[]

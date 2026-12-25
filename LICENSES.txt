@@ -35,6 +35,39 @@ Empat efek suara dibuat di Venice AI Studio dengan Sonilo V1.1 Sound Effects.
 Berkas src/audio/{ayam,burung,motor,malam}.bin berisi MP3 mono 32 kHz.
 Tiga suara berulang disambung dengan crossfade. Lihat docs/perjalanan.md.
 
+Langkah kaki dan pendaratan
+---------------------------
+Rekaman Foley dari Freesound, Creative Commons Zero 1.0 Universal (CC0).
+https://creativecommons.org/publicdomain/zero/1.0/
+Pijakan dipotong, dicampur, disetarakan dan dikemas dalam src/audio/langkah.bin
+(MP3 mono 32 kHz). Urutan per permukaan: 5 jalan, 5 lari, 2 mendarat.
+
+launemax — jalan aspal, hentakan sepatu, batu
+https://freesound.org/people/launemax/sounds/249914/
+https://freesound.org/people/launemax/sounds/249923/
+https://freesound.org/people/launemax/sounds/249919/
+https://freesound.org/people/launemax/sounds/249921/
+https://freesound.org/people/launemax/sounds/249922/
+
+SecureSubset dan LewisEmmott5 — beton
+https://freesound.org/people/SecureSubset/sounds/813622/
+https://freesound.org/people/LewisEmmott5/sounds/732571/
+
+Nox_Sound — tanah, air, dedaunan, kayu, batu, lumpur, keramik, kerikil,
+rumput serta lompatan dan pendaratan di atas batu
+https://freesound.org/people/Nox_Sound/sounds/490951/
+https://freesound.org/people/Nox_Sound/sounds/530384/
+https://freesound.org/people/Nox_Sound/sounds/533044/
+https://freesound.org/people/Nox_Sound/sounds/543685/
+https://freesound.org/people/Nox_Sound/sounds/543806/
+https://freesound.org/people/Nox_Sound/sounds/548384/
+https://freesound.org/people/Nox_Sound/sounds/555868/
+https://freesound.org/people/Nox_Sound/sounds/556002/
+https://freesound.org/people/Nox_Sound/sounds/556042/
+https://freesound.org/people/Nox_Sound/sounds/558471/
+https://freesound.org/people/Nox_Sound/sounds/558472/
+https://freesound.org/people/Nox_Sound/sounds/558477/
+
 Adaptasi mode pengemudi di Nyatnyono World
 Saat berkas L300 dan BUSSID dimuat, program memisahkan panel pintu,
 kaca dan roda untuk animasi. Kabin dan kursi disusun ulang. Dasbor,

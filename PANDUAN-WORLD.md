@@ -20,6 +20,8 @@ Saat [layar pembuka](http://127.0.0.1:4318/#selamat-datang) tampil, pilih **Mula
 
 Gerakkan avatar dengan WASD, tombol arah, atau joystick. Tahan Shift atau aktifkan **Lari** untuk berlari. Tekan Spasi atau **Lompat** saat kaki menyentuh tanah. Saat berkendara, Spasi menjadi rem.
 
+Suara langkah mengikuti pijakan kaki, kecepatan dan permukaan jalan. Saat melompat, langkah berhenti sampai terdengar bunyi mendarat. Atur **Pengaturan → Suara → Langkah kaki** untuk mengubah volumenya tanpa mematikan suara alam atau kendaraan.
+
 Tekan **V** atau ketuk ikon kamera untuk beralih antara tampilan belakang, mata avatar, dekat bahu, dan pandangan jauh. Seret layar atau gunakan Q dan R untuk menoleh. Di desktop, klik dua kali pada dunia untuk mengarahkan kamera dengan mouse, lalu tekan Esc untuk melepasnya. Gulir untuk mengatur jarak kamera luar. Tekan **F** atau ikon layar penuh di pojok atas untuk beralih layar penuh jika peramban mendukungnya.
 
 | Menu | Penggunaan |

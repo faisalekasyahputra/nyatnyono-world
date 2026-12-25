@@ -5,9 +5,10 @@ import burung from './audio/burung.bin'
 import motor from './audio/motor.bin'
 import malam from './audio/malam.bin'
 import {settings,onSetting,volume} from './setelan.js'
+import {langkah} from './langkah.js'
 
 export function suasana(){
- let ctx,loading,lastCrow=-Infinity,enabled=settings.suara,daybreak=false
+ let ctx,feet,lastCrow=-Infinity,enabled=settings.suara,daybreak=false
  const sounds={},loops={}
  function play(name,loop,volume){
   const source=ctx.createBufferSource(),gain=ctx.createGain()
@@ -20,8 +21,8 @@ export function suasana(){
   if(!enabled||document.hidden||!window.AudioContext)return
   ctx??=new AudioContext()
   if(ctx.state==='suspended')ctx.resume().catch(()=>{})
-  if(loading)return
-  loading=true
+  if(feet)return
+  feet=langkah(ctx)
   for(const [name,bytes] of Object.entries({ayam,burung,motor,malam})){
    ctx.decodeAudioData(bytes.slice().buffer).then(buffer=>{
     sounds[name]=buffer
@@ -29,10 +30,11 @@ export function suasana(){
    }).catch(()=>console.warn('Audio tidak terbaca',name))
   }
  }
+ function suspend(){feet?.clear();ctx?.suspend()}
  for(const e of ['pointerdown','keydown'])window.addEventListener(e,unlock,{capture:true})
  document.addEventListener('visibilitychange',()=>{
   if(!ctx||!enabled)return
-  if(document.hidden)ctx.suspend()
+  if(document.hidden)suspend()
   else unlock()
  })
  function update(minutes,indoors,bike){
@@ -51,11 +53,12 @@ export function suasana(){
   loops.motor?.gain.setTargetAtTime(bike?.145*engine:0,t,.12)
   if(bike)loops.motor?.source.playbackRate.setTargetAtTime(.82+Math.min(1.25,Math.abs(bike.speed)*.074),t,.16)
  }
- onSetting(()=>{
+ onSetting(name=>{
+  if(name==='langkah'||name==='utama'||name==='suara')feet?.level()
   if(enabled===settings.suara)return
   enabled=settings.suara
-  if(!enabled)ctx?.suspend()
+  if(!enabled)suspend()
   else unlock()
  })
- return {update,wake(){daybreak=false}}
+ return {update,wake(){daybreak=false},step(surface,gait,land){feet?.step(surface,gait,land)}}
 }

@@ -19,6 +19,11 @@ export function martHold(x,z){
  const [a,b]=local(x,z)
  return 1-T.MathUtils.smoothstep(Math.max(Math.abs(a)-6.4,-19.9-b,b-3.9),0,4)
 }
+export function martTile(x,z){
+ if(Math.abs(x-X)>25||Math.abs(z-Z)>22)return false
+ const [a,b]=local(x,z)
+ return Math.abs(a)<6.17&&b>=-17.58&&b<=.42
+}
 export function atMart({x,z}){
  if(Math.abs(x-X)>25||Math.abs(z-Z)>22)return false
  const [a,b]=local(x,z)
