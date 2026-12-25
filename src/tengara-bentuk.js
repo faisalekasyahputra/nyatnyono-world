@@ -52,6 +52,15 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
   }
   return true
  }
+ // Puts a truck on its wheels: pitch and roll follow the ground.
+ const settle=g=>{
+  g.updateMatrixWorld(true)
+  const at=(x,z)=>{const p=V(x,0,z).applyMatrix4(g.matrixWorld);return H(p.x,p.z)}
+  const [a,b,c,d]=[at(-.86,1.95),at(.86,1.95),at(-.86,-2.5),at(.86,-2.5)],front=(a+b)/2,back=(c+d)/2
+  g.position.y+=back+(front-back)*2.5/4.45-g.getWorldPosition(V()).y
+  g.rotation.order='YXZ';g.rotation.x=Math.atan2(back-front,4.45);g.rotation.z=Math.atan2(b-a+d-c,3.44)
+  return g
+ }
  const wheel=(g,x,z,r,w=.2)=>{pole(g,coal,x,r,z,r,w).rotation.z=PI/2}
  // One bay of a fence or wall, w wide.
  const bay={
@@ -59,7 +68,7 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
    box(g,alas==='batu'?rock:tone(warna,.9),0,h/2-.6,0,w,h+1.2,.26)
    const n=Math.round(w/.27)
    for(let i=0;i<n;i++)box(g,warna,w*((i+.5)/n-.5),h+.32,0,.1,.64,.1)
-   box(g,warna,0,h+.68,0,w,.1,.22);box(g,warna,-w/2,h/2+.45,0,.26,h+.98,.28)
+   box(g,warna,0,h+.05,0,w,.12,.3);box(g,warna,0,h+.68,0,w,.1,.22);box(g,warna,-w/2,h/2+.45,0,.26,h+.98,.28)
   },
   besi(g,w,{warna,alas=0xcfcabb}){
    box(g,alas,0,-.3,0,w,1.3,.18);box(g,alas,-w/2,.75,0,.24,1.7,.26);box(g,0xe8c23d,-w/2,1.64,0,.3,.1,.32)
@@ -207,11 +216,11 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
    for(let j=0;j<m;j++)for(let i=0;i<n;i++)p.quad(at(i,j+1),at(i+1,j+1),at(i+1,j),at(i,j),[0xa39a8b,0x9c9284,0xaaa08f][(i*5+j*3)%3])
    p.build(g,undefined,false)
    for(const [x,z,turn,c] of [[-7,-4,.12,0x58b95a],[-2.6,-4.6,.05,0x3f7fc4],[2.2,-4.2,-.06,0xdfe5e8],[7,3.4,1.5,0x3f7fc4]]){
-    const v=V(x,0,z).applyMatrix4(g.matrixWorld);tanker(group(g,x,H(v.x,v.z)-g.position.y+.05,z,turn),c)
+    tanker(settle(group(g,x,0,z,turn)),c)
    }
   },
   truk(o){
-   const g=place(o.s,o.sisi,o.mundur+1.1);g.rotation.y+=PI/2
+   const g=place(o.s,o.sisi,o.mundur+1.1);g.rotation.y+=PI/2;settle(g)
    cab(g,o.warna);box(g,coal,0,.72,-1.1,1.9,.2,4.6)
    for(const k of [-1,1])box(g,o.warna,k*.98,1.35,-1.3,.08,1.1,4.2)
    box(g,o.warna,0,1.35,-3.4,2.04,1.1,.08);box(g,tone(o.warna,.7),0,.86,-1.3,1.96,.12,4.2)

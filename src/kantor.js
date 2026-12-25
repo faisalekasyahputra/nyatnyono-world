@@ -147,8 +147,8 @@ export function office(g){
  for(let i=-16;i<=16;i++)box(g,0xb89877,i*.5,.002,0,.009,.004,11.5)
  for(let k=-11;k<=11;k++)box(g,0xb89877,0,.002,k*.5,16.68,.004,.009)
  wing(g);parking(g)
- // Level ground ends at x 8.6; past it the courtyard drops a metre.
- for(let i=0;i<3;i++)scooter(g,5.95+i*1.1,-.134,6.844,.51,[0x293541,0xa3372a,0x403432][i])
+ // Level ground ends at x 8.6. roomHit() in world.js blocks x 6.3 to 10.55 here.
+ for(let i=0;i<3;i++)scooter(g,6.45+i*1.05,-.134,6.844,.51,[0x293541,0xa3372a,0x403432][i])
  pole(g,0x77756c,4.16,2.82,9.619,.043,6.38)
  rod(g,metal,[4.16,5.995,9.619],[4.16,6.23,9.023],.043)
  box(g,darkGrey,4.16,6.24,8.91,.31,.073,.55)

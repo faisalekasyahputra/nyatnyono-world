@@ -122,7 +122,7 @@ export const pernak=[
  {jenis:'pagar',gaya:'besi',n:302,s:[1802,1808],sisi:-1,mundur:.7,warna:0x30343a},
  {jenis:'pagar',gaya:'tembok',nama:'Tembok krem hitam',n:213,s:[1843,1853],sisi:-1,mundur:1.1,h:1.9,warna:0xeadfbe,alas:0x33302c},
  {jenis:'papan',nama:'Papan Berkah',n:252,s:2001,sisi:1,mundur:1.4,teks:['BERKAH'],bg:'#f6f1df',fg:'#26683f',w:1.5,h:.7},
- {jenis:'truk',nama:'Truk hijau',n:30,s:2077,sisi:-1,mundur:1.7,warna:0x4fb04c},
+ {jenis:'truk',nama:'Truk hijau',n:30,s:2066,sisi:-1,mundur:1.7,warna:0x4fb04c},
  {jenis:'pagar',gaya:'baluster',n:319,s:[2243,2254],sisi:1,mundur:1.1,warna:0xf6f4ec},
  {jenis:'jemuran',nama:'Jemuran',n:32,s:2321,sisi:1,mundur:2.2},
  {jenis:'kerangka',nama:'Rangka papan kosong',n:[33,34],s:2338,sisi:-1,mundur:1.1,warna:0x4b5055},
