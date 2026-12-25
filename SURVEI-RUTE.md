@@ -33,23 +33,28 @@ Jarak mendatar berikut dihitung dari jalur tur permainan. Titik nol berada sekit
 
 ## Yang sudah dibangun menurut catatan
 
-Jarak dalam meter dari titik nol tur. Letak bertanda OSM berasal dari tapak peta. Yang lain ditempatkan menurut jarak dan sisi pada catatan, dan ukurannya ditaksir.
+Jarak dalam meter dari titik nol tur. Letak bertanda OSM berasal dari tapak peta, dan bertanda DT dari data terbuka lain (Overture). Yang lain ditempatkan menurut jarak dan sisi pada catatan atau foto, dan ukurannya ditaksir. Tanda foto berarti rupanya dicocokkan dengan foto KartaView, yang kebanyakan diambil tahun 2020.
 
 | Posisi | Kiri | Kanan |
 | --- | --- | --- |
-| 249–257 | | Halaman truk tangki, tumpukan ban, bangunan rendah beratap seng (OSM) |
+| 66–92 | Bangsal hijau (OSM, foto), tembok krem (foto) | |
+| 249–286 | Rumah krem dua lantai (OSM, foto) | Halaman truk tangki, tumpukan ban, bangunan rendah beratap seng (OSM) |
 | 435–500 | Bengkel (OSM), pos merah muda | Papan dan bangunan cuci mobil (OSM), pagar seng |
 | 565–660 | Rumah bata terbuka (OSM) | Pintu lipat hijau (OSM), gardu listrik, gedung seng putih (OSM) |
 | 694–795 | Pagar merah dan pot | Kantor Pos, kios ungu, gerbang RT 02 Branggah, toko balkon biru muda (OSM) |
-| 892–1.024 | Gedung hijau (OSM), pilar kuning, dinding mural | Gang berbingkai merah putih, tembok batu |
-| 1.110 | SM Mart (OSM): lis dan tiang merah, dua spanduk di kiri pintu | |
-| 1.236–1.300 | Bengkel las, gerobak merah muda, rumah berjajar | Bangsal kayu |
-| 1.390–1.521 | Teras seng berpintu lipat hijau, pagar merah muda | Jajanan Pagi, Cendana, rumah kuning berpagar krem, kios hijau putih |
-| 1.762–2.066 | Teras putih, fasad kuning, tembok krem hitam, truk hijau | Tembok motif batu, bangunan dua lantai abu-abu (OSM), papan Berkah |
+| 856–1.064 | Pagar hijau (foto), gedung hijau (OSM), pilar kuning, dinding mural, tembok abu-abu (foto) | Talud batu (foto), gang berbingkai merah putih, tembok batu |
+| 1.110–1.126 | SM Mart (OSM): lis dan tiang merah, dua spanduk di kiri pintu; toko batako dua lantai (OSM, foto) | |
+| 1.236–1.347 | Bengkel las, gerobak merah muda, rumah berjajar (DT), sepasang tugu 17-8-45 (foto) | Bangsal kayu, talud berlumut (foto), bangunan hijau muda dua lantai (DT, foto) |
+| 1.390–1.521 | Teras seng berpintu lipat hijau (DT), rumah panjang lama (DT, foto), pagar tanaman dan pagar putih biru (foto), pagar merah muda | Jajanan Pagi (DT), toko tiang kuning (DT, foto), Cendana (DT), rumah kuning berpagar krem (DT), kios hijau putih |
+| 1.577–1.608 | Pilar merah putih, rumah berdasar bata (OSM, foto) | Kios simpang, kios blok berpintu biru (foto) |
+| 1.762–2.066 | Teras putih, fasad kuning, tembok krem hitam dengan lampu bola dan rumah besar (OSM, foto), truk hijau | Tembok motif batu, bangunan dua lantai abu-abu (OSM), papan Berkah |
+| 2.110–2.166 | Tembok semen, pintu seng biru (foto), bangsal besar (DT) | Tiga rumah biru berpagar hitam (OSM, foto) |
 | 2.243–2.414 | Pintu biru (OSM), rangka papan, deret pintu lipat biru, rumah putih | Rumah abu-abu lis oranye, rumah putih, jemuran |
-| 2.498–2.641 | Pagar baluster, gerbang cokelat, gedung abu-abu (OSM), tembok blok | Pagar baluster, Melati Cell, rumah bata bertalud batu (OSM) |
+| 2.498–2.641 | Pagar baluster, gerbang cokelat, gedung abu-abu (OSM), tembok blok | Pagar baluster, Melati Cell, pagar merah putih (foto), rumah bata bertalud batu (OSM) |
 | 2.666–2.720 | Tembok batu di percabangan | Kantor Desa (OSM), bangunan seng merah (OSM), rumah dan pagar merah muda |
-| 2.734–2.835 | Rumah biru, hijau, dan hijau pucat, warung berkanopi | Talud batu berlumut, papan RIDER, bangunan bertingkat (OSM) |
+| 2.734–2.835 | Rumah biru dan hijau (DT), warung berkanopi (DT) | Talud batu berlumut bertepi hitam putih (foto), papan RIDER, bangunan bertingkat (OSM, foto) |
+
+Seluruhnya ada 67 tapak dari data terbuka, termasuk yang bertanda DT di atas. Kebanyakan berada di 1.273–1.546 m dan 2.715–2.911 m, dua ruas yang hampir kosong di OSM.
 
 Bagian tanah di belakang talud 2.793–2.829 m belum setinggi di foto. Temboknya mengikuti tanah, jadi tetap pas saat tanahnya dinaikkan.
 

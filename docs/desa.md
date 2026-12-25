@@ -15,7 +15,7 @@ Jaringan jalan mengikuti peta dan tidak diubah. Semua yang berada di sekelilingn
 
 ## Denah rumah
 
-Setiap tapak OpenStreetMap diganti persegi terbesar yang muat di dalamnya. Tapak panjang dibagi menjadi beberapa rumah, dan bangunan berbentuk L mendapat rumah kedua. Denah ini menghasilkan 4.515 rumah.
+Setiap tapak OpenStreetMap diganti persegi terbesar yang muat di dalamnya. Tapak panjang dibagi menjadi beberapa rumah, dan bangunan berbentuk L mendapat rumah kedua. Tapak dari data terbuka lain di `src/bukti.js` ikut diolah dengan cara yang sama. Denah ini menghasilkan 4.587 rumah.
 
 - Jarak antarrumah sekitar satu meter. Atap tidak lagi saling menembus.
 - Dinding berada paling dekat 0,7 meter dari tepi jalan.
@@ -24,19 +24,25 @@ Setiap tapak OpenStreetMap diganti persegi terbesar yang muat di dalamnya. Tapak
 
 ## Tengara dan buktinya
 
-Setiap bangunan yang bisa dikenali di jalan utama punya dasar yang tercatat di `src/tengara.js`. Kolom `n` menunjuk baris di [Panorama.csv](../Panorama.csv).
+Setiap bangunan yang bisa dikenali di jalan utama punya dasar yang tercatat di `src/tengara.js`. Kolom `n` menunjuk baris di [Panorama.csv](../Panorama.csv), dan `foto` menunjuk nomor foto KartaView.
 
 | Tanda | Yang diketahui | Yang ditaksir |
 | --- | --- | --- |
 | OSM | Letak, ukuran, dan arah dari tapak peta | Tinggi, warna, dan bagian yang tidak disebut catatan |
 | Catatan | Ada, sisi jalan, dan jarak sepanjang jalan | Lebar, kedalaman, dan jarak dari aspal |
+| Data terbuka | Letak dan ukuran dari Overture (Google Open Buildings atau Microsoft ML Buildings), didukung raster keberadaan 2023 | Rupa, kecuali ada catatan atau foto |
+| Foto | Bentuk, bahan, dan urutan dari foto jalan KartaView, kebanyakan tahun 2020 | Ukuran; letak foto bisa meleset sekitar 15 m sepanjang jalan |
+| Raster tinggi | Cukup tinggi untuk dua lantai atau tidak | Tinggi sebenarnya |
 | Perkiraan | Tidak ada ukuran | Bentuk atau warna dinilai dengan mata |
+
+Warna, jumlah lantai, atau bahan yang tidak disebut sumber pada barisnya adalah perkiraan. Papan nama yang warnanya tidak tercatat dibuat krem polos. Sejak 25 Desember 2026 tidak ada fakta baru yang diambil dari Google Street View.
 
 | Kelompok | Isi | Dasar |
 | --- | --- | --- |
-| `gaya` | Rupa tetap untuk tapak peta, seperti gedung Kantor Pos, rumah merah muda di samping kantor, dan Cinta Rasa | OSM dan catatan |
-| `petak` | Bangunan tanpa tapak di peta, seperti Jajanan Pagi, Cendana, dan warung berkanopi | Catatan |
-| `pernak` | Pagar, tembok, papan, kios, gerbang gang, bangsal kayu, dan halaman truk tangki | Catatan |
+| `gaya` | Rupa tetap untuk tapak peta, seperti gedung Kantor Pos, Cendana, dan Cinta Rasa | OSM atau data terbuka, catatan, foto |
+| `petak` | Empat bangunan tanpa tapak di peta mana pun, seperti deret pintu lipat biru | Catatan |
+| `pernak` | Pagar, tembok, papan, kios, tugu 17-8-45, gerbang gang, bangsal kayu, dan halaman truk tangki | Catatan dan foto |
+| [src/bukti.js](../src/bukti.js) | 67 tapak tambahan dan daftar 44 tapak berlantai dua | Data terbuka, lihat [rumah](rumah.md) |
 
 Kantor Desa mengikuti [tapak 1396579655](https://www.openstreetmap.org/way/1396579655) termasuk sayap belakangnya. Toko Umi dibiarkan menjorok ke simpang. Bangunan sisi barat toilet mengikuti [tapak 1396579728](https://www.openstreetmap.org/way/1396579728), tetapi tingginya perkiraan.
 

@@ -14,15 +14,26 @@ Hanya sekitar 9 dari 519 catatan survei menyebut rumah atau warung kayu. Karena 
 
 | Model | Dinding | Jalan utama | Kampung |
 | --- | --- | --- | --- |
-| S1–S5 | Plester berwarna; beberapa batako atau seng menurut catatan | 184 | 1.272 |
-| K0 | Plester dan bata, pintu lipat besi | 33 | 474 |
-| K1 | Plester, teras keramik | 47 | 660 |
-| K2, K5 | Batako tanpa plester | 47 | 648 |
-| K3 | Plester semen | 30 | 456 |
-| K4 | Bata terbuka | 30 | 415 |
-| K6 | Papan jati | 1 | 218 |
+| S1–S5 | Plester berwarna; beberapa batako atau seng menurut catatan | 237 | 1.276 |
+| K0 | Plester dan bata, pintu lipat besi | 40 | 470 |
+| K1 | Plester, teras keramik | 50 | 658 |
+| K2, K5 | Batako tanpa plester | 54 | 648 |
+| K3 | Plester semen | 36 | 448 |
+| K4 | Bata terbuka | 32 | 421 |
+| K6 | Papan jati | 0 | 217 |
 
-Angka dihitung dari denah saat dokumen ini ditulis. Daftar `mix` di [src/tapak.js](../src/tapak.js) mengatur perbandingannya, dan rumah yang bersebelahan hampir tidak pernah memakai model yang sama (3 dari 536 pasang). Satu-satunya dinding papan di jalan utama ada di depan bangunan seng merah sebelah kantor, dinilai dengan mata dari panorama kantor. Bentuk bangunan yang dikenali tetap diatur di [src/tengara.js](../src/tengara.js), lihat [denah desa](desa.md).
+Angka dihitung dari denah saat dokumen ini ditulis. Daftar `mix` di [src/tapak.js](../src/tapak.js) mengatur perbandingannya, dan rumah yang bersebelahan hampir tidak pernah memakai model yang sama (11 dari 721 pasang). Tidak ada dinding papan di jalan utama. Warna genteng mengikuti 50 foto KartaView di sepanjang jalan: kebanyakan cokelat tua dan lapuk, sebagian jingga kecokelatan. Bentuk bangunan yang dikenali tetap diatur di [src/tengara.js](../src/tengara.js), lihat [denah desa](desa.md).
+
+## Dua lantai dan bangunan yang belum ada di peta
+
+Tinggi diambil dari Google Open Buildings 2.5D tahun 2023, yang rincian sebenarnya sekitar 4 meter dan galat rata-ratanya 1,5 meter. Belum ada uji ketelitiannya di Indonesia, jadi datanya hanya dipakai untuk memilih satu atau dua lantai.
+
+1. Raster dan tapak OSM tidak berimpit. Di jalan utama geseran terbaiknya 0–2 m ke timur dan 3–5 m ke utara, dihitung per 60 meter jalan. Setelah digeser, kecocokannya naik dari sekitar 0,5 menjadi 0,7.
+2. Sebanyak 366 dari 409 tapak dalam 30 meter dari jalan punya nilai keberadaan di atas 0,5. Hanya ini yang dipercaya. Median tingginya 5,0 m.
+3. Rumah yang tercatat berlantai dua terbaca 5,0–7,0 m, dan yang berlantai satu 3–6 m. Batasnya dipasang tinggi, 6,5 m, untuk tapak 20–400 m². Bangsal besar tidak dihitung karena satu lantainya memang tinggi.
+4. Rumah lain di jalan utama berlantai satu, kecuali catatan atau foto menyebut dua lantai. Hasilnya 55 dari 449 rumah.
+
+Dari 154 calon Overture dalam 30 meter dari jalan, 67 diterima. Syaratnya belum ada di OSM, luas minimal 28 m², dan keberadaan di atas 0,5, atau terlihat di foto. Tapak Microsoft digeser 1 m ke timur dan 3 m ke utara supaya sejajar dengan raster dan OSM. Rilis, nomor asal, dan nilai keberadaan tiap bangunan tertulis di [src/bukti.js](../src/bukti.js).
 
 ## Penempatan
 

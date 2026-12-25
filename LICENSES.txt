@@ -106,6 +106,23 @@ Data dan tekstur
 Data peta © OpenStreetMap contributors, ODbL 1.0
 https://www.openstreetmap.org/copyright
 https://opendatacommons.org/licenses/odbl/1-0/
+
+Bangunan di tepi jalan utama yang belum ada di OpenStreetMap (src/bukti.js)
+berasal dari Overture Maps Foundation, tema buildings, rilis 2026-12-16.0,
+ODbL 1.0. https://docs.overturemaps.org/attribution/
+Isinya memuat Google Open Buildings (CC BY 4.0) dan Microsoft Global ML
+Building Footprints (ODbL 1.0). src/bukti.js tetap berlisensi ODbL 1.0.
+
+Pilihan satu atau dua lantai dan pemeriksaan keberadaan bangunan memakai
+Google Open Buildings 2.5D Temporal Dataset, tahun 2023, CC BY 4.0.
+https://sites.research.google/gr/open-buildings/temporal/
+https://creativecommons.org/licenses/by/4.0/
+
+Foto jalan yang dilihat sebagai acuan bentuk, bahan, dan urutan bangunan:
+© Grab and KartaView Contributors, CC BY-SA 4.0. https://kartaview.org
+https://creativecommons.org/licenses/by-sa/4.0/
+Tidak ada foto, tekstur, wajah, atau pelat nomor dari foto itu di dalam proyek.
+Nomor fotonya tertulis sebagai foto:<nomor> di src/tengara.js.
 Elevasi Mapzen Terrain Tiles, petak Skadi S08E110, termasuk NASA SRTM
 https://registry.opendata.aws/terrain-tiles/
 https://github.com/tilezen/joerd/blob/master/docs/attribution.md
