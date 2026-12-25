@@ -3,6 +3,7 @@ import {ruas,widths} from './lebar.js'
 import {trace} from './lintasan.js'
 import {bikeSize} from './contact.mjs'
 import {onLand} from './coast.js'
+import {mainRoad} from './giliran.mjs'
 import {level} from './setelan.js'
 
 // Directed road segments share the map's junctions. Waterways, steps and
@@ -112,7 +113,7 @@ export function villageTraffic(position,world,hit){
  const sizes={l300:[1.66,4.38],rz:[1.86,4.64],a90:[2.054,4.54],kuhl:[2.054,4.54]}
  for(const [i,kind] of kinds.entries()){
   const [width,length]=bikeSize[kind]||sizes[kind]
-  fleet.push({key:'lintas-'+kind+i,kind,width,length,local:true,node:new T.Group(),velocity:0})
+  fleet.push({key:'lintas-'+kind+i,kind,width,length,local:true,node:new T.Group(),velocity:0,size:{width,length}})
  }
  let last=0,next=0,epoch=0
  function spawn(){
@@ -131,10 +132,11 @@ export function villageTraffic(position,world,hit){
     if(!path)continue
     const end=path.pose(path.end)
     if(Math.hypot(end.x-position.x,end.z-position.z)<32)continue
-    const p=path.pose(path.start)
+    const p=path.pose(path.start),there=mainRoad.turns?.on(p)
+    if(there&&mainRoad.turns.within(there.s))continue
     if(!world.clearLane(unit,p)||world.brake(unit,p.x,p.z,p.yaw,true))continue
     const pace=Math.min(s.up.w*1.35,6.2+i%4*.58)
-    Object.assign(unit,p,{path,s:path.start,pace,velocity:pace*.7,shiftX:0,shiftZ:0,stopped:0})
+    Object.assign(unit,p,{path,s:path.start,pace,velocity:pace*.7,shiftX:0,shiftZ:0,stopped:0,turn:undefined})
     world.move(unit,p.x,p.z,p.yaw,0,last)
     break
    }
@@ -147,6 +149,9 @@ export function villageTraffic(position,world,hit){
   const {path,s,width,length}=unit
   const span=length+15
   if(path.end-s<span)return
+  // Not while turning into the main road, that would end on the wrong half.
+  const main=d=>mainRoad.turns?.on(path.pose(d))
+  if(main(s+span)&&!main(s))return
   for(const offset of [-.72,-1.28,-2.31,-2.95]){
    const plan={start:s,span,offset}
    let free=true
@@ -165,6 +170,11 @@ export function villageTraffic(position,world,hit){
   p.x+=shift*Math.cos(p.yaw);p.z-=shift*Math.sin(p.yaw)
   return p
  }
+ // Stay where the bypass has led so far and return to the lane from there.
+ function giveUp(unit,t){
+  const a=poseAt(unit,unit.s),p=unit.path.pose(unit.s)
+  unit.shiftX+=a.x-p.x;unit.shiftZ+=a.z-p.z;unit.pass=null;unit.retry=t+6
+ }
  function tick(t,camera){
   const dt=T.MathUtils.clamp(t-last,0,.1);last=t
   for(const unit of fleet){
@@ -180,6 +190,40 @@ export function villageTraffic(position,world,hit){
     world.retire(unit);unit.path=null;continue
    }
    if(unit.pass&&unit.s>=unit.pass.start+unit.pass.span)unit.pass=null
+   // Somebody closed the gap meanwhile. Give up and drift back into the lane.
+   if(unit.pass&&unit.stopped>4)giveUp(unit,t)
+   // On the main road they take turns with the trucks. Everywhere, one of two
+   // drivers who block each other reverses.
+   const rules=mainRoad.turns
+   let on=rules?.on(b)
+   if(rules&&!on){
+    const soon=rules.on(path.pose(Math.min(path.end,unit.s+unit.velocity**2/15+unit.length/2+3)))
+    if(soon)on={...soon,side:true}
+   }
+   const turn=rules?.follow(unit,on,unit.size,t)
+   if(turn?.back){
+    if(unit.pass)giveUp(unit,t)
+    unit.velocity=unit.velocity>0?Math.max(0,unit.velocity-7.5*dt):Math.max(-1.1,unit.velocity-1.2*dt)
+    const travel=Math.min(turn.back.left,unit.s,Math.max(0,-unit.velocity)*dt),d=unit.s-travel,q=path.pose(d)
+    const ease=Math.max(0,1-travel*.4/Math.max(.001,Math.hypot(unit.shiftX,unit.shiftZ)))
+    let shiftX=unit.shiftX*ease,shiftZ=unit.shiftZ*ease
+    q.x+=shiftX;q.z+=shiftZ
+    q.yaw=b.yaw+T.MathUtils.clamp(Math.atan2(Math.sin(q.yaw-b.yaw),Math.cos(q.yaw-b.yaw)),-travel*.4,travel*.4)
+    let by=travel>0&&rules.behind(unit,q)
+    if(by){
+     // The bend would swing our nose into somebody. Reverse straight then.
+     const p={x:unit.x-Math.sin(b.yaw)*travel,z:unit.z-Math.cos(b.yaw)*travel,yaw:b.yaw},lane=path.pose(d)
+     if(Math.hypot(p.x-lane.x,p.z-lane.z)<1.2&&!rules.behind(unit,p)&&!hit(p.x,p.z)){
+      Object.assign(q,p);shiftX=p.x-lane.x;shiftZ=p.z-lane.z;by=null
+     }
+    }
+    if(by||hit(q.x,q.z)){unit.velocity=0;rules.backed(unit,0,by,t)}
+    else{Object.assign(unit,q,{s:d,shiftX,shiftZ});rules.backed(unit,travel,null,t)}
+    if(!turn.back)unit.velocity=0
+    unit.stopped=0
+    world.move(unit,unit.x,unit.z,unit.yaw,dt,t)
+    continue
+   }
    // Keep driving: join a fresh route well before the current one runs out.
    if(!unit.pass&&path.end-unit.s<70&&t>=(unit.replan||0)){
     unit.replan=t+2.5
@@ -191,10 +235,12 @@ export function villageTraffic(position,world,hit){
      continue
     }
    }
-   if(!unit.pass&&unit.stopped>1.7&&t>=(unit.retry||0)){
+   const queue=turn?.hold||turn?.block?.traffic?.turn
+   if(queue)unit.retry=Math.max(unit.retry||0,t+1.7)
+   if(!unit.pass&&!queue&&unit.stopped>1.7&&t>=(unit.retry||0)){
     unit.retry=t+1.35;unit.pass=bypass(unit)
    }
-   const stop=unit.s>=path.end||(!unit.pass&&world.brake(unit,b.x,b.z,b.yaw))
+   const stop=!!turn?.hold||unit.s>=path.end||(!unit.pass&&world.brake(unit,b.x,b.z,b.yaw))
    const speed=Math.min(unit.pass?2.15:unit.pace,Math.sqrt(Math.max(0,9*(path.end-unit.s))))
    unit.velocity=T.MathUtils.clamp(unit.velocity+dt*(stop?-7.5:2.1),0,speed)
    const count=Math.ceil(unit.velocity*dt/.19)
@@ -205,9 +251,17 @@ export function villageTraffic(position,world,hit){
     q.x+=unit.shiftX*ease;q.z+=unit.shiftZ*ease
     const turn=q.yaw-b.yaw
     q.yaw=b.yaw+T.MathUtils.clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-dt*2,dt*2)
-    if(hit(q.x,q.z)||unit.pass&&!world.clearLane(unit,q)||world.brake(unit,q.x,q.z,q.yaw,true)){unit.velocity=0;break}
-    unit.shiftX*=ease;unit.shiftZ*=ease
-    Object.assign(unit,q,{s:d})
+    const free=p=>!hit(p.x,p.z)&&!(unit.pass&&!world.clearLane(unit,p))&&!world.brake(unit,p.x,p.z,p.yaw,true)
+    if(free(q)){
+     unit.shiftX*=ease;unit.shiftZ*=ease
+     Object.assign(unit,q,{s:d})
+     continue
+    }
+    // Somebody is beside us. Go straight on until there is room to steer.
+    const step=d-unit.s,p={x:unit.x+Math.sin(b.yaw)*step,z:unit.z+Math.cos(b.yaw)*step,yaw:b.yaw}
+    const lane=poseAt(unit,d),x=p.x-lane.x,z=p.z-lane.z,left=x*Math.cos(b.yaw)-z*Math.sin(b.yaw)
+    if(!queue&&left<.8&&left>-2.6&&free(p)){Object.assign(unit,p,{s:d,shiftX:x,shiftZ:z});continue}
+    unit.velocity=0;if(unit.turn)unit.turn.wish=q;break
    }
    unit.stopped=unit.velocity<.1?unit.stopped+dt:0
    b.steer=T.MathUtils.damp(b.steer,T.MathUtils.clamp((unit.yaw-b.yaw)*3,-.38,.38),9,dt)

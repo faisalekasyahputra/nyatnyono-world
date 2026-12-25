@@ -1,6 +1,7 @@
 import {resident} from './npc-memory.js'
-import {driver,coordinator,passingPose} from './giliran.mjs'
+import {driver,coordinator,passingPose,turns,mainRoad} from './giliran.mjs'
 import {T,scene,group,animate} from './kit.js'
+import {overlaps} from './contact.mjs'
 import {approachRoute,trace} from './lintasan.js'
 import {trafficModels} from './bussid.js'
 import {widthAt} from './lebar.js'
@@ -41,14 +42,22 @@ function lanePose(road,s,dir,o=aside){
  const x=(a.x+2*p.x+b.x)*.25+o*v,z=(a.z+2*p.z+b.z)*.25-o*u
  return {x,z,u,v,o,yaw:Math.atan2(u,v)}
 }
+// The vehicles of the village plan their own way, see lalu-lintas.js.
+function villagePose(road,s,dir,width,halfAt){
+ const car=width>1,span=car?1.71:.93,o=dir*Math.max(halfAt(s)/2,car?width/2+.2:0)
+ const p=road.at(s,-o),a=road.at(s-dir*span,-o),b=road.at(s+dir*span,-o)
+ const yaw=Math.atan2(b.x-a.x,b.z-a.z)
+ return {x:(a.x+2*p.x+b.x)/4,z:(a.z+2*p.z+b.z)/4,u:Math.sin(yaw),v:Math.cos(yaw),yaw}
+}
 // The road is 3.5 to 5 m wide and a truck 2.5 m. A driver keeps to the asphalt
 // alone, and moves over until the outer wheels run on the shoulder as soon as
 // somebody comes the other way. Two trucks then pass with 0.6 m between them.
 const aside=1.56
-function meets(car,fleet,world,avatar,here){
- for(const v of fleet)if(v.dir!==car.dir&&!v.taken){
-  const d=(v.s-car.s)*car.dir
-  if(d>-14&&d<62)return true
+function meets(car,fleet,world,avatar,here,length){
+ if(!world)for(const v of fleet)if(v.dir!==car.dir&&!v.taken){
+  // Also across the seam, where the drive starts over.
+  const d=T.MathUtils.euclideanModulo((v.s-car.s)*car.dir+14,length)-14
+  if(d<62)return true
  }
  // Anybody else on the other half: the player, a parked car, a motorcycle.
  const other=q=>{
@@ -85,8 +94,9 @@ function place(car,road,H,camera,avatar,world,dt,t,negotiate,fleet,halfAt){
   }
   car.recoverYaw=null
  }
- const meeting=meets(car,fleet,world,avatar,lanePose(road,car.s,dir,car.o))
- const hold=world&&negotiate(car,lane,dt)
+ const turn=world&&mainRoad.turns.follow(car,{s:car.s,dir},car.size,t)
+ const meeting=meets(car,fleet,world,avatar,lanePose(road,car.s,dir,car.o),road.length)||!!turn&&(mainRoad.turns.oncoming(car,t)||!!turn.hold||!!turn.back)
+ const hold=world&&!turn.back&&negotiate(car,lane,dt)||!!turn?.hold
  // Recover gradually from a physical shove. Never snap back onto the route.
  const shifted=s=>{
   const q=passingPose(car,s,lane)
@@ -104,7 +114,19 @@ function place(car,road,H,camera,avatar,world,dt,t,negotiate,fleet,halfAt){
   }
  }
  const far=(pose.x-camera.x)**2+(pose.z-camera.z)**2>320**2
- if(world){
+ if(world&&turn.back){
+  // Back up at walking pace until the other driver has room.
+  car.velocity=car.velocity>0?Math.max(0,car.velocity-7.5*dt):Math.max(-1.3,car.velocity-1.2*dt)
+  const travel=Math.min(turn.back.left,Math.max(0,-car.velocity)*dt)
+  const s=T.MathUtils.euclideanModulo(car.s-dir*travel,road.length),{o,drift}=car
+  if(!car.pass)steerAside(car,0,dt,true,halfAt);car.drift*=Math.exp(-3*dt)
+  const q=shifted(s),by=travel>0&&mainRoad.turns.behind(car,q)
+  if(by){Object.assign(car,{o,drift,velocity:0});mainRoad.turns.backed(car,0,by,t)}
+  else{car.s=s;pose=q;mainRoad.turns.backed(car,travel,null,t)}
+  if(!turn.back)car.velocity=0
+  world.move(car,pose.x,pose.z,pose.yaw,dt,t)
+  if(car.body)return
+ }else if(world){
   // Brake early, then check every small advance. A dropped frame or a
   // sharp turn must not let the rear corner sweep through another vehicle.
   const stop=hold||world.brake(car,pose.x,pose.z,pose.yaw)
@@ -114,7 +136,9 @@ function place(car,road,H,camera,avatar,world,dt,t,negotiate,fleet,halfAt){
    const s=T.MathUtils.euclideanModulo(car.s+dir*travel/n,road.length),{o,drift}=car
    steerAside(car,travel/n,0,meeting,halfAt)
    const q=shifted(s)
-   if(car.pass&&!world.clearLane(car,q)||world.brake(car,q.x,q.z,q.yaw,true)){Object.assign(car,{o,drift,velocity:0});break}
+   // Start over at the other end only where there is room to arrive.
+   const taken=Math.abs(s-car.s)>99&&[q,shifted(s+dir*length)].some(p=>world.some(car.body||car,v=>overlaps({x:p.x,z:p.z,yaw:p.yaw,width,length:length+3},v,.5)))
+   if(taken||car.pass&&!world.clearLane(car,q)||world.brake(car,q.x,q.z,q.yaw,true)){Object.assign(car,{o,drift,velocity:0});car.turn.wish=q;break}
    car.s=s;pose=q
   }
   if(!n&&meeting&&car.o<aside-.01){
@@ -168,6 +192,16 @@ export function mainTraffic(H,avatar,world){
  fleet.push({...car,mind,dir,s,o:aside,drift:0,kind:'truck'+(7+(i+(dir>0?0:3))%models.length),velocity:6.8})
  }
  }
+ if(world){
+  const largest={truck:true,width:Math.max(...fleet.map(c=>c.width)),length:Math.max(...fleet.map(c=>c.length))}
+  const pose=(s,dir,size)=>size.truck?lanePose(road,s,dir):villagePose(road,s,dir,size.width,halfAt)
+  mainRoad.turns=turns({length:road.length,samples:road.samples,pose,largest,world,avatar})
+  for(const car of fleet){
+   car.size={truck:true,width:car.width,length:car.length}
+   // Nobody starts inside a narrow stretch, nor on top of somebody else.
+   while(mainRoad.turns.within(car.s)||fleet.some(v=>v!==car&&v.dir===car.dir&&Math.abs(v.s-car.s)<14))car.s=T.MathUtils.euclideanModulo(car.s-car.dir,road.length)
+  }
+ }
  const negotiate=coordinator(fleet,road,world)
  let last=0
  animate.push((t,camera)=>{
@@ -175,7 +209,7 @@ export function mainTraffic(H,avatar,world){
  for(const car of fleet){
  if(car.taken)continue
  if(!world){
-  steerAside(car,car.velocity*dt,dt,meets(car,fleet),halfAt)
+  steerAside(car,car.velocity*dt,dt,meets(car,fleet,null,null,null,road.length),halfAt)
   car.s=T.MathUtils.euclideanModulo(car.s+car.dir*car.velocity*dt,road.length)
  }
  place(car,road,H,camera.position,avatar,world,dt,t,negotiate,fleet,halfAt)
