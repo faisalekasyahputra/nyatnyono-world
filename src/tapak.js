@@ -305,11 +305,16 @@ function settle(list){
   }
  }
 }
+// Half the carriageway at distance s along the main road, and how far from its
+// middle the face of a thing stands that is `mundur` metres from the edge. Two
+// buses that pass each other need 3.6 m on either side of the middle.
+export const halfAt=s=>roadWidth/2
+export const fromMiddle=(s,mundur)=>max(3.6,halfAt(s)+mundur)
 let mainSamples
 function mainRoad(x,z){
  let best=null
  for(const q of mainSamples??=approachRoute(()=>0).samples){
-  const t=max(0,min(q.end-q.start,(x-q.x)*q.dx+(z-q.z)*q.dz)),X=q.x+q.dx*t,Z=q.z+q.dz*t,gap=hypot(x-X,z-Z)-roadWidth/2
+  const t=max(0,min(q.end-q.start,(x-q.x)*q.dx+(z-q.z)*q.dz)),X=q.x+q.dx*t,Z=q.z+q.dz*t,gap=hypot(x-X,z-Z)-halfAt(q.start+t)
   if(!best||gap<best.gap)best={x:X,z:Z,gap}
  }
  return best
@@ -420,7 +425,7 @@ function plan(){
  const road=approachRoute(()=>0)
  for(const {id,s,sisi,mundur,x,z,w,d,nx,nz} of petak){
   if(nz!==undefined){list.push({id,part:0,x,z,w,d,nx,nz});continue}
-  const p=road.at(s,sisi*(roadWidth/2+mundur+d/2)),q=road.at(s),l=hypot(q.x-p.x,q.z-p.z)
+  const p=road.at(s,sisi*(fromMiddle(s,mundur)+d/2)),q=road.at(s),l=hypot(q.x-p.x,q.z-p.z)
   list.push({id,part:0,x:p.x,z:p.z,w,d,nx:(q.x-p.x)/l,nz:(q.z-p.z)/l})
  }
  const fixed=index(built)
@@ -460,7 +465,7 @@ export const lotIndex=index(lots)
 export const pieces=pernak.filter(o=>o.s).flatMap(o=>{
  const [a,b]=o.s.length?o.s:[o.s,o.s],n=ceil((b-a)/2)||1,road=approachRoute(()=>0),d=o.d??.5
  return Array.from({length:n},(_,i)=>{
-  const s=a+(i+.5)*(b-a)/n,p=road.at(s,o.sisi*(roadWidth/2+o.mundur+(o.d??0)/2)),q=road.at(s),l=hypot(q.x-p.x,q.z-p.z)
+  const s=a+(i+.5)*(b-a)/n,p=road.at(s,o.sisi*(fromMiddle(s,o.mundur)+(o.d??0)/2)),q=road.at(s),l=hypot(q.x-p.x,q.z-p.z)
   return {id:0,part:0,x:p.x,z:p.z,w:o.w??2,d,nx:(q.x-p.x)/l,nz:(q.z-p.z)/l}
  })
 }).concat(lots.filter(r=>r.landmark).map(r=>{

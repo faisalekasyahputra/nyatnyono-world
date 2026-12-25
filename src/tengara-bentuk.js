@@ -1,7 +1,6 @@
 import {T,V,C,group,box,pole,rod,blob,mesh,texture,Patch,PI} from './kit.js'
-import {roadWidth} from './roadside.js'
 import {approachRoute} from './lintasan.js'
-import {segments,project,lots} from './tapak.js'
+import {segments,project,lots,halfAt,fromMiddle} from './tapak.js'
 import {pernak} from './tengara.js'
 
 // Walls, fences, signs and small stalls of tengara.js. Everything is made of
@@ -41,7 +40,7 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
  const road=approachRoute(H)
  // Local z points to the carriageway, x runs along it.
  function place(s,sisi,mundur){
-  const p=road.at(s,sisi*(roadWidth/2+mundur)),a=road.at(s-1),b=road.at(s+1)
+  const p=road.at(s,sisi*fromMiddle(s,mundur)),a=road.at(s-1),b=road.at(s+1)
   return group(root,p.x,H(p.x,p.z),p.z,Math.atan2(b.x-a.x,b.z-a.z)+sisi*PI/2)
  }
  const clear=(g,w,d,least=.1)=>{
@@ -103,7 +102,7 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
    for(let i=0;i<n;i++){
     const s=a+(i+.5)*w,g=place(s,o.sisi,o.mundur)
     // The outer edge of a bend is longer than the centre line.
-    const p=road.at(s-w/2,o.sisi*(roadWidth/2+o.mundur)),q=road.at(s+w/2,o.sisi*(roadWidth/2+o.mundur))
+    const p=road.at(s-w/2,o.sisi*fromMiddle(s,o.mundur)),q=road.at(s+w/2,o.sisi*fromMiddle(s,o.mundur))
     if(clear(g,w,.4))bay[o.gaya](g,Math.max(.4,Math.hypot(q.x-p.x,q.z-p.z)),o)
    }
   },
@@ -270,13 +269,13 @@ export function landmarks(root,H,{rock,stonewall,slate,wood,board:plank,kerb}){
   box(g,metal,0,2.99,-1.35,.62,.14,.62)
  }
  function mouth(s,sisi,deep){
-  const p=road.at(s),out=road.at(s,sisi*(roadWidth/2+deep))
+  const p=road.at(s),out=road.at(s,sisi*fromMiddle(s,deep))
   let best=null
   for(const q of segments){
-   if(q.wet||q.half>=roadWidth/2)continue
+   if(q.wet||q.half>=halfAt(s))continue
    const f=project(q,out.x,out.z)
    // Runs away from the main road rather than along it.
-   if(f.d<9&&Math.abs(q.dx*(out.x-p.x)+q.dz*(out.z-p.z))/(roadWidth/2+deep)>.5&&(!best||f.d<best.d))best={...f,half:q.half,turn:Math.atan2(q.dx,q.dz)}
+   if(f.d<9&&Math.abs(q.dx*(out.x-p.x)+q.dz*(out.z-p.z))/fromMiddle(s,deep)>.5&&(!best||f.d<best.d))best={...f,half:q.half,turn:Math.atan2(q.dx,q.dz)}
   }
   if(best&&Math.cos(best.turn)*(p.z-best.z)+Math.sin(best.turn)*(p.x-best.x)<0)best.turn+=PI
   return best
