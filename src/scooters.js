@@ -98,9 +98,10 @@ export function scooters({camera:worldCamera,actor,position,hit,sight,eaves,clea
  if(hit(pt.x,pt.z))return false
  const rise=floor(pt.x,pt.z)-y
  if(Math.abs(rise)>.41){
- // Subtract road grade, retaining raised steps and off-road ledges.
+ // Subtract the grade, retaining raised steps. Off the road, ground steeper than
+ // 45 degrees is a bank too. Anything gentler would be a wall nobody can see.
  const terrain=elevation(pt.x,pt.z)-elevation(p.x,p.z)
- if(Math.abs(rise-terrain)>.41||!coversRoad(p.x,p.z,0))return false
+ if(Math.abs(rise-terrain)>.41||Math.abs(rise)>Math.abs(z)&&!coversRoad(p.x,p.z,0))return false
  }
  }
  }
@@ -420,7 +421,16 @@ export function scooters({camera:worldCamera,actor,position,hit,sight,eaves,clea
  // The bicycle model advances its rear axle. Return to the mesh centre for collisions.
  const p={x:b.x+ds*sin(mid)+.5*b.wheelbase*(sin(b.yaw+da)-sin(b.yaw)),
  z:b.z+ds*cos(mid)+.5*b.wheelbase*(cos(b.yaw+da)-cos(b.yaw)),yaw:b.yaw+da}
- if(!valid(p,b,false,rolling)){b.speed=0;struck(p,v);return Math.abs(v)}
+ if(!valid(p,b,false,rolling)){
+  b.speed=0;struck(p,v)
+  // Wedged and nearly at rest, the rider still walks the bike round on its feet.
+  if(steer&&Math.abs(v)<.8&&!contact?.pushed)for(const z of [0,.6,-.6]){
+   const yaw=b.yaw+Math.sign(steer*v)*.8*step
+   const q={x:b.x+z*(sin(b.yaw)-sin(yaw)),z:b.z+z*(cos(b.yaw)-cos(yaw)),yaw}
+   if(valid(q,b,false,rolling)){Object.assign(b,q);break}
+  }
+  return Math.abs(v)
+ }
  Object.assign(b,p);b.roll+=ds/b.radius
  }
 
@@ -545,7 +555,7 @@ export function scooters({camera:worldCamera,actor,position,hit,sight,eaves,clea
    notice('Terjatuh · Bangun sebentar lagi')
    break
   }
-  if(phase==='drive')notice(event.pushed?'Kendaraan terdorong':b.speed?'Terserempet · Jaga jarak':accel<0?'Terhalang di belakang · Maju perlahan':'Terhalang · Lepas gas dan mundur')
+  if(phase==='drive')notice(event.pushed?'Kendaraan terdorong':b.speed?'Terserempet · Jaga jarak':accel<0?'Terhalang di belakang · Maju perlahan':'Terhalang · Mundur sambil belok')
  }
  pool-=step
  }
@@ -616,6 +626,14 @@ export function scooters({camera:worldCamera,actor,position,hit,sight,eaves,clea
  get vehicle(){return active?.kind},
  get vehicleBody(){return active},
  choosePassenger,
+ // Lift a stuck motorcycle to p with everyone still on it.
+ relocate(p){
+  if(phase!=='drive'||active.car||!valid(p,active))return false
+  Object.assign(active,p,{speed:0,steer:0,lean:0})
+  Object.assign(position,{x:p.x,z:p.z})
+  follow=p.yaw;freeYaw=tilt=0;camBlend=1
+  return true
+ },
  dropPassenger(){
   if(!active?.pillion)return
   active.pillion=false

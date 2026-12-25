@@ -284,7 +284,11 @@ function unstick(){
  for(let r=0;r<140;r+=2)for(let i=0;i<(r?14:1);i++){
   const a=i*PI/7,road=nearestRoad(p.x+sin(a)*r,p.z+cos(a)*r,30)
   if(!road||road.s.half<1.4||hit(road.x,road.z)||rides.occupied(road)||![0,1,2,3,4,5].every(k=>!hit(road.x+sin(k*PI/3),road.z+cos(k*PI/3))))continue
-  warp({x:road.x,z:road.z},Math.atan2(-road.s.dx,-road.s.dz));rides.notice('Kembali ke jalan');return
+  // A rider keeps the motorcycle, the passenger and the paid trip.
+  if(rides.bike&&rides.phase==='drive'){
+   if(!rides.relocate({x:road.x,z:road.z,yaw:Math.atan2(road.s.dx,road.s.dz)}))continue
+  }else warp({x:road.x,z:road.z},Math.atan2(-road.s.dx,-road.s.dz))
+  rides.notice('Kembali ke jalan');return
  }
 }
 story=perjalanan({camera,rides,position,mapUI,show,close,choice,warp,unstick,clear,buy,hit:(x,z)=>hit(x,z,false),getYaw:()=>yaw,shirt:actor.shirt})
