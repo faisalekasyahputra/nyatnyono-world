@@ -68,16 +68,23 @@ export function geometri(look,q){
  let row=lemari.get(look.kunci);if(!row)lemari.set(look.kunci,row=[])
  return row[q]??=rakit(look,q)
 }
-// Sending bones to the graphics card is most of what a person costs there. Someone standing still sends nothing.
-const satu=new T.Matrix4()
+// Sending bones to the graphics card is most of what a person costs there. They are kept
+// relative to the body, so a driver sitting still sends nothing while the car moves, and
+// they are sent again only once a change would show, about half a pixel. Whoever hides the
+// pelvis freezes the pose, and nothing below it is computed any more.
+const satu=new T.Matrix4(),kembali=new T.Matrix4(),TAMPAK=[1e-4,1e-3,5e-3,.012]
 class Rangka extends T.Skeleton{
+ baru=new Float32Array(this.boneMatrices.length);tampak=TAMPAK[0];kirim=-1
  update(){
-  const m=this.boneMatrices;let berubah=false
-  for(let i=0;i<this.bones.length;i++){
-   const e=satu.multiplyMatrices(this.bones[i].matrixWorld,this.boneInverses[i]).elements
-   for(let k=0;k<16;k++){const v=Math.fround(e[k]);if(v!==m[i*16+k]){m[i*16+k]=v;berubah=true}}
-  }
-  if(berubah&&this.boneTexture)this.boneTexture.needsUpdate=true
+  const {baru,boneMatrices:lama,tampak}=this,kini=performance.now();let berubah=false
+  if(this.kirim>=0&&(!this.bones[0].visible||tampak===TAMPAK[3]&&kini-this.kirim<30))return
+  if(!this.bones[0].visible)this.bones[0].updateWorldMatrix(true,true)
+  kembali.copy(this.badan.matrixWorld).invert()
+  for(let i=0;i<this.bones.length;i++)satu.multiplyMatrices(kembali,this.bones[i].matrixWorld).multiply(this.boneInverses[i]).toArray(baru,i*16)
+  for(let k=0;k<baru.length&&!berubah;k++)berubah=Math.abs(baru[k]-lama[k])>tampak
+  if(!berubah)return
+  lama.set(baru);this.kirim=kini
+  if(this.boneTexture)this.boneTexture.needsUpdate=true
  }
 }
 const pusat=new T.Vector3(),mata=new T.Vector3(),BOLA=new T.Sphere(new T.Vector3(0,.88,0),1.25)
@@ -89,7 +96,7 @@ export function badan(root,rig,look,{material=bahan,dekat=1}={}){
  const kain=KAIN.map(()=>new T.Bone())
  kain.forEach((b,i)=>{b.name=['KainDepan','KainDepan2','KainBelakang','KainBelakang2'][i]})
  // A cloth bone hangs from the pelvis; the lower one hangs from the upper.
- hips.add(kain[0],kain[2]);kain[0].add(kain[1]);kain[2].add(kain[3])
+ kain[0].add(kain[1]);kain[2].add(kain[3])
  const paha=legs[0][0],betis=legs[0][1],telapak=legs[0][2]
  const L1=-betis.position.y,L2=-telapak.position.y,H=paha.position.y
  kain[0].position.set(0,H,0);kain[2].position.set(0,H,0);kain[1].position.set(0,-L1,0);kain[3].position.set(0,-L1,0)
@@ -107,10 +114,12 @@ export function badan(root,rig,look,{material=bahan,dekat=1}={}){
  const mesh=new T.SkinnedMesh(geometri(look,dekat),material)
  mesh.name='Busana';mesh.castShadow=mesh.receiveShadow=true
  mesh.boundingSphere=BOLA;root.add(mesh)
+ mesh.bindMode=T.DetachedBindMode;rangka.badan=rangkaRok.badan=mesh
  const satuan=new T.Matrix4()
  let busana,tingkat=dekat
  function ganti(baru){
   busana=baru;mesh.geometry=geometri(baru,tingkat);mesh.bind(baru.rok?rangkaRok:rangka,satuan)
+  if(baru.rok)hips.add(kain[0],kain[2]);else hips.remove(kain[0],kain[2])
  }
  ganti(look)
  // Detail follows apparent size, with some slack so nobody flickers between two levels.
@@ -119,8 +128,10 @@ export function badan(root,rig,look,{material=bahan,dekat=1}={}){
   const d=pusat.setFromMatrixPosition(mesh.matrixWorld).distanceTo(mata.setFromMatrixPosition(camera.matrixWorld))*Math.tan(camera.fov*Math.PI/360)/.5317
   const q=d<(tingkat>1?9.4:10.4)?dekat:d<(tingkat>2?23.8:25.8)?2:3
   if(q===tingkat)return
-  tingkat=q;mesh.geometry=geometri(busana,q)
+  tingkat=q;mesh.geometry=geometri(busana,q);rangka.tampak=rangkaRok.tampak=TAMPAK[q]
   if(api.muka){api.muka.visible=q<3;api.muka.jarak(q)}
+  // The soft patch under the feet is a draw of its own, two pixels high from here on.
+  for(const m of root.children)if(m.geometry?.type==='PlaneGeometry')m.visible=q<3
  }
  const TUMIT=new T.Vector3(),lutut=new T.Vector3(),mataKaki=new T.Vector3(),q=new T.Quaternion()
  // The skirt is pushed by whichever leg is furthest forward or back and otherwise hangs.

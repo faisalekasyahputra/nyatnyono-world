@@ -17,7 +17,7 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
  const pool=[],actors=new Map()
  // Whoever was placed at the bus terminal spends the working hours right there.
  const menunggu=walkers.filter(w=>/^(lot|terminal)-/.test(w.life.id))
- for(const w of menunggu){w.life.station=w.actor;w.cincin=w.life.id.split('-').map(Number);w.hadap=w.actor.rotation.y;w.isyarat=0}
+ for(const w of menunggu){w.life.station=w.actor;w.cincin=w.life.id.split('-').map(Number);w.hadap=w.actor.rotation.y;w.isyarat=0;w.panggul=w.actor.getObjectByName('Pelvis')}
  let lensa
  animate.push((t,camera)=>lensa=camera)
  const titik=new T.Vector3(),arah=new T.Vector3()
@@ -25,11 +25,14 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
  // Waiting in a ring: everyone breathes and blinks, one at a time does the talking.
  let giliran=0
  function mengobrol(t){
-  // Half of them each frame: breathing needs no more, and still bones cost the graphics card nothing.
-  giliran^=1
+  // Every other frame up close, every fourth further off: breathing needs no more.
+  giliran++
   for(const [i,w] of menunggu.entries()){
    const {actor,origin,life,cincin}=w
-   if((i&1)!==giliran||!origin||!life.now||!actor.visible||!actor.parent.visible||near(life.now,position)>26)continue
+   if(!origin||!life.now||!actor.visible||!actor.parent.visible)continue
+   const jarak=near(life.now,position)
+   w.panggul.visible=jarak<31
+   if(jarak>26||(i+giliran)%(jarak<10?2:4))continue
    const dt=Math.min(.1,t-(w.lalu??t)),disapa=conversation?.r===life;w.lalu=t
    w.isyarat=T.MathUtils.damp(w.isyarat,disapa||Math.floor(t/4.3+cincin.at(-2))%5===cincin.at(-1)?.8:0,4,dt)
    const putar=(disapa?Math.atan2(position.x-life.now.x,position.z-life.now.z)-actor.parent.rotation.y:w.hadap)-actor.rotation.y
@@ -147,8 +150,9 @@ export function dailyWorld({position,hit,rides,travel,clerk,player,timeOfDay=wib
    if(pos){
     const hadir=p.key==='work'&&!r.onBoard
     // Nobody pops up or vanishes in front of the player.
-    if(pos.visible!==hadir&&(seek||!terlihat(pos)))pos.visible=hadir
     if(hadir){pos.getWorldPosition(titik);p={...p,x:titik.x,z:titik.z}}
+    const tampak=hadir&&near(position,p)<80
+    if(pos.visible!==tampak&&(seek||!terlihat(pos)))pos.visible=tampak
     r.day.job=r.data.location
    }
    r.now=p
