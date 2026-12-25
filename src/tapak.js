@@ -1,5 +1,5 @@
 import data from './map.json'
-import {buildings,widths,roadWidth} from './roadside.js'
+import {buildings,ruas,mainHalf} from './roadside.js'
 import {gaya,petak,pernak} from './tengara.js'
 import {tambahan,duaLantai} from './bukti.js'
 import {approachRoute,eastStreet,journey,itinerary} from './lintasan.js'
@@ -24,8 +24,8 @@ const size=24,cellOf=n=>floor(n/size),keyOf=(i,j)=>i*100003+j
 const water={stream:2.3,river:3.4}
 const lines=new Map()
 export const segments=[]
-for(const [id,type,points] of data.ways){
- const half=(widths[type]||0)/2||water[type]
+for(const [id,type,points,width] of ruas){
+ const half=width/2||water[type]
  if(!half)continue
  for(let i=1;i<points.length;i++){
   const [x,z]=points[i-1],[u,v]=points[i],length=hypot(u-x,v-z)
@@ -234,7 +234,7 @@ function index(list){
   }
  }
 }
-const verge=s=>s.wet?.7:s.half>=3.3?1.5:s.half>=1.5?1.15:.75
+const verge=s=>s.wet?.7:s.type==='tertiary'?1.5:s.half>=1.5?1.15:.75
 function clearRoads(r){
  const h=hypot(r.w,r.d)/2+5
  around(r.x,r.z,h,s=>{
@@ -311,13 +311,12 @@ function settle(list){
 // pass each other need 3.6 m on either side of the middle, so the part that
 // sticks out `reach` metres towards the road stays behind that line. By default
 // that is half a wall and the .3 m by which every obstacle is widened.
-export const halfAt=s=>roadWidth/2
-export const fromMiddle=(s,mundur,reach=.55)=>max(3.6+reach,halfAt(s)+mundur)
+export const fromMiddle=(s,mundur,reach=.55)=>max(3.6+reach,mainHalf(s)+mundur)
 let mainSamples
 function mainRoad(x,z){
  let best=null
  for(const q of mainSamples??=approachRoute(()=>0).samples){
-  const t=max(0,min(q.end-q.start,(x-q.x)*q.dx+(z-q.z)*q.dz)),X=q.x+q.dx*t,Z=q.z+q.dz*t,gap=hypot(x-X,z-Z)-halfAt(q.start+t)
+  const t=max(0,min(q.end-q.start,(x-q.x)*q.dx+(z-q.z)*q.dz)),X=q.x+q.dx*t,Z=q.z+q.dz*t,gap=hypot(x-X,z-Z)-mainHalf(q.start+t)
   if(!best||gap<best.gap)best={x:X,z:Z,gap}
  }
  return best

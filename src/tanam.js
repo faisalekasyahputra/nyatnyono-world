@@ -1,6 +1,8 @@
 import data from './map.json'
 import {lots,built,pieces,lotIndex,index,distanceTo,nearestRoad,segments,hash} from './tapak.js'
 import {approaches} from './geo.js'
+import {strips,nearestStreet,crowds} from './roadside.js'
+import {clearanceAt} from './lebar.js'
 import {edgeDistance,forestWidth} from './coast.js'
 import {approachRoute,eastStreet,gatePoint,gateYaw} from './lintasan.js'
 import {guardAt,left,top,right,bottom} from './medan.js'
@@ -65,8 +67,8 @@ export function plant({coast,occupied}){
   const ci=floor(x/size),cj=floor(z/size),reach=ceil((r+4.6)*space/size)
   for(let i=ci-reach;i<=ci+reach;i++)for(let j=cj-reach;j<=cj+reach;j++)for(const q of cells.get(at(i,j))||[])
    if((q.x-x)**2+(q.z-z)**2<((q.r+r)*space)**2)return no('rapat')
-  const street=nearestRoad(x,z,road+.1)
-  if(street&&street.gap<road)return no('jalan')
+  const street=nearestStreet(x,z,road+.1)
+  if(street&&street.gap<road||crowds(x,z,s.trunk*scale+1.2))return no('jalan')
   const water=nearestRoad(x,z,1.6,true)
   if(water&&water.gap<.75)return no('air')
   const margin=r*house+.45
@@ -115,13 +117,13 @@ export function plant({coast,occupied}){
  // 2. Street trees at an even pitch. One species pair per street.
  const quiet=new Set(['path','footway','service'])
  const done=new Map()
- for(const s of segments){
-  if(s.wet||quiet.has(s.type))continue
+ for(const s of strips){
+  if(quiet.has(s.type))continue
   if(!done.has(s.id))done.set(s.id,[])
   done.get(s.id).push(s)
  }
  for(const [id,parts] of done){
-  const h=hash(id),main=parts[0].half>3
+  const h=hash(id),main=parts[0].type==='tertiary'
   if(!main&&h%10<3)continue
   state=h
   const wide=main?(h>>>4)%3?'mangga':'rambutan':['rambutan','mangga','rambutan','jati'][(h>>>5)%4],slim=(h>>>7)%2?'glodokan':'pucuk',scale=main?.95:.82
@@ -134,9 +136,9 @@ export function plant({coast,occupied}){
      // Keep corners open so drivers can see into the junction.
      const code=landAt(x0,z0),town=code===1||main||lotIndex.at(x0,z0,16).length>0
      if(!town){next+=11;continue}
-     if(put(wide,...spot(main?2.8:2.5),scale,{road:main?2.5:2.2,house:.62,space:.72})){next+=main?13:12;continue}
+     if(put(wide,...spot(main?clearanceAt(s.half*2)-s.half+1.7:2.5),scale,{road:main?2.5:2.2,house:.62,space:.72})){next+=main?13:12;continue}
      // Coaches swing out over the kerb of the main road, so keep further back.
-     put(slim,...spot(main?1.5:1.05),slim==='pucuk'?.9:.86,{road:main?1.4:.95,house:.5,space:.8})
+     put(slim,...spot(main?clearanceAt(s.half*2)-s.half+1.4:1.05),slim==='pucuk'?.9:.86,{road:main?1.4:.95,house:.5,space:.8})
      next+=main?9:8
     }
     next-=s.length
@@ -239,7 +241,7 @@ export function hedges(occupied){
   const v=r.d/2+1.95,open=1.05
   const to=(u,w)=>[r.x+r.nz*u+r.nx*w,r.z-r.nx*u+r.nz*w]
   const free=(x,z,m)=>{
-   const road=nearestRoad(x,z,1.4)
+   const road=nearestStreet(x,z,1.4)
    if(road&&road.gap<m)return false
    const water=nearestRoad(x,z,1,true)
    if(water&&water.gap<.4||guardAt(x,z)>.02||occupied(x,z,.35))return false

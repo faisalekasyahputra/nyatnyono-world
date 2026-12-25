@@ -2,6 +2,7 @@ import {chromium} from 'playwright-core'
 import {readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const read=p=>JSON.parse(readFileSync(p))
+const mapped=read('src/map.json').ways.filter(w=>!['river','stream'].includes(w[1])).length
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 try{
  const page=await browser.newPage({viewport:{width:1050,height:735}})
@@ -11,7 +12,7 @@ try{
  await page.waitForSelector('#loading',{state:'detached'})
  await page.waitForSelector('.surveyInfo')
  const count=await page.locator('#content select option').count()
- assert.equal(count,587)
+ assert.equal(count,mapped)
  const result=await page.evaluate(()=>{
   const select=document.querySelector('#content select'),jump=document.querySelector('.surveyInfo .primary')
   let outside=0,total=0,ids=[]
@@ -55,12 +56,12 @@ try{
  await page.screenshot({path:'qa/survey-phone.jpg',quality:90})
  assert(await page.evaluate(()=>document.querySelector('#panel').scrollWidth<=document.querySelector('#panel').clientWidth+1))
  await page.click('[data-mode="2"]')
- const gaps=587-Object.keys(read('src/survey-data.json').near).length
+ const gaps=mapped-Object.keys(read('src/survey-data.json').near).length
  assert.equal(await page.locator('#content select option').count(),gaps)
  assert.equal(await page.locator('[data-mode="2"]').getAttribute('aria-pressed'),'true')
  await page.click('[data-mode="0"]')
  const n=await page.locator('#content select option').count()
- assert.equal(n,587)
+ assert.equal(n,mapped)
  await page.selectOption('#content select','1')
  if(!await page.isDisabled('.surveyInfo .primary'))await page.click('.surveyInfo .primary')
  else await page.click('#close')

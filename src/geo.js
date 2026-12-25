@@ -6,11 +6,12 @@ import {fieldDetails,observedPaving} from './field.js'
 import {martGrade,martHold,createMart} from './mart.js'
 import {T,scene,land,mesh,stone,blob,pole,texture,rand,pick,cos,sin,min,max,abs,animate} from './kit.js'
 import {tar,soil,rock,ziarah,pilgrim,scooter,label} from './ziarah.js'
-import {approach,gatePoint,stairBase,stairRise,stepsAt} from './lintasan.js'
+import {approach,approachRoute,gatePoint,stairBase,stairRise,stepsAt} from './lintasan.js'
 import {buildCoast,coastShader,edgeDistance,forestWidth} from './coast.js'
 import raw from './map.json'
-import {buildings,widths as streets,coversRoad} from './roadside.js'
-import {nearestRoad} from './tapak.js'
+import {buildings,strips,nearestStreet} from './roadside.js'
+import {roadEdges} from './tepi.js'
+import {ruas,widths,marking,centreLine,inner,centre,shoulder,widthAt,outset,branch,bank} from './lebar.js'
 import {streams} from './air.js'
 export const data={...raw,buildings}
 const {heights,size,dx,offsetX,offsetZ,ways,areas}=data
@@ -86,10 +87,23 @@ function grade(x,z,y){
 }
 // One height for everything: feet, wheels, houses, trees and the drawn mesh.
 let shaped=false
+// The main road up to the mosque, its continuation to the west and the access
+// to the coach park have a smooth profile.
+function smoothRoads(){
+ const way=id=>ways.find(w=>w[0]===id)[2],route=approachRoute(()=>0)
+ const west=way(1166531011),[a,b]=route.points.at(-4),fork=west.findIndex(([x,z])=>x===a&&z===b)
+ const end=route.nodes.at(-4),main=centreLine(outset,end),half=d=>widthAt(outset+d)/2
+ return [
+  {points:centreLine(outset,route.length),only:west[fork]},
+  {points:[...main,...west.slice(fork+1)],half:d=>half(Math.min(d,2850-outset)),ways:[1166531011],rank:4000},
+  {points:centreLine(end,route.length),half:()=>widthAt(2900)/2},
+  ...branch.map(([id])=>({points:way(id),half:()=>ruas.find(r=>r[0]===id)[3]/2,ways:[id]}))
+ ]
+}
 function prepare(){
  shaped=true
  shape({post:ht,spacing:dx,originX:X0,originZ:Z0,size,plain:sample,
-  grade:(x,z,y)=>({y:grade(x,z,y),hold}),
+  grade:(x,z,y)=>({y:grade(x,z,y),hold}),lines:smoothRoads(),banks:[{at:centre,...bank}],
   zones:[[90,-346,240,-198],[148,-176,212,-98],[-306,-200,-8,-14],[985,-1123,1050,-1060]]})
 }
 export function elevation(x,z){
@@ -108,18 +122,42 @@ function sample(x,z){
  return a+b<1?ht(i,j)*(1-a-b)+B*a+D*b:ht(i+1,j+1)*(a+b-1)+B*(1-b)+D*(1-a)
 }
 const zone={residential:'#93a861',meadow:'#94b150',orchard:'#6f9340',farmland:'#a3bd4c',wood:'#4c7640',forest:'#406a3b',scrub:'#6c8c43',water:'#4f97a0',parking:'#c2bca4',industrial:'#b3aa93',recreation_ground:'#84ad54',aquaculture:'#62a096',cemetery:'#86a874',farmyard:'#a49a68',village_green:'#86ad55'}
-const widths={...streets,stream:4.6,river:6.8}
-const paths=ways.map(([id,type,pts])=>({id,type,pts,path:line(pts),w:widths[type]||3}))
+const water={stream:4.6,river:6.8}
+const paths=ruas.map(([,type,pts,w])=>({type,path:line(pts),w:water[type]||w||3,
+ verge:type==='tertiary'?2*shoulder:1.9,color:!(widths[type]>=3)?'#dcc79a':type==='tertiary'||widths[type]>=5?'#777676':'#817f78'}))
+for(const [s,p] of inner)paths.push({type:'tertiary',path:line(p),w:widthAt(s),verge:2*shoulder,color:'#777676'})
 // Paved forecourts and the pedestrian approach are visual additions.
-paths.push({type:'plaza',w:5.52,path:line([[177,-130.23],[182.62,-130.44],[181.81,-124.14]])},{type:'plaza',w:10.84,path:line([[180,-143.6],[184,-145.1],[191,-147.61]])},{type:'plaza',w:4.25,path:line(approach)},{type:'plaza',w:10.4,path:line([[-249,-144],[-218,-156],[-211.5,-159.5]])},
+paths.push(...[{type:'plaza',w:5.52,path:line([[177,-130.23],[182.62,-130.44],[181.81,-124.14]])},{type:'plaza',w:10.84,path:line([[180,-143.6],[184,-145.1],[191,-147.61]])},{type:'plaza',w:4.25,path:line(approach)},{type:'plaza',w:10.4,path:line([[-249,-144],[-218,-156],[-211.5,-159.5]])},
  {type:'plaza',w:14.8,path:line([[-26,-93],[-44,-92],[-52,-87]])},
  {type:'plaza',w:8,path:line([[-55,-85],[-72,-75],[-86,-68]])},
- {type:'plaza',w:4.4,path:line([[-135,-76],[-131,-76],[-131,-33]])})
+ {type:'plaza',w:4.4,path:line([[-135,-76],[-131,-76],[-131,-33]])}].map(p=>({...p,verge:1.9,color:p.w<5?'#817f78':'#777676'})))
+// Rounded corners where a side street meets the main road.
+const corners=()=>{
+ const list=[],seen=new Set(),at=new Map()
+ for(const q of strips)if(q.main)for(const [x,z] of [[q.x,q.z],[q.u,q.v]])at.set(x+','+z,q)
+ for(const q of strips)if(!q.main&&widths[q.type]>=3)for(const sign of [1,-1]){
+  const [x,z]=sign>0?[q.x,q.z]:[q.u,q.v],m=at.get(x+','+z),dx=q.dx*sign,dz=q.dz*sign
+  if(!m||seen.has(x+','+z+q.id+sign))continue
+  seen.add(x+','+z+q.id+sign)
+  const lean=abs(dx*m.dz-dz*m.dx)
+  if(lean<.35)continue
+  const r=2.3,wide=q.half/lean,out=(m.half-.15)/lean,far=(m.half+r)/lean,turn=(m.dx*-dz+m.dz*dx)<0?-1:1
+  const edge=(k,more)=>[x+dx*out+m.dx*k*turn*(wide+more),z+dz*out+m.dz*k*turn*(wide+more)]
+  const tip=k=>[x+dx*far-dz*k*q.half,z+dz*far+dx*k*q.half]
+  const path=new Path2D()
+  path.moveTo(...edge(-1,r));path.quadraticCurveTo(...edge(-1,0),...tip(-1))
+  path.lineTo(...tip(1));path.quadraticCurveTo(...edge(1,0),...edge(1,r));path.closePath()
+  list.push(path)
+ }
+ return list
+}
 function line(p){
  const path=new Path2D()
  p.forEach(([x,y],i)=>i?path.lineTo(x,y):path.moveTo(x,y));return path
 }
-const streetPaths=new Map(paths.map(p=>[p.id,p.path]))
+const bends=corners()
+const streetPaths=new Map(ways.map(([id,,pts])=>[id,line(pts)]))
+const lines=marking.map(([from,to,kind])=>({kind,path:line(centreLine(from,to))}))
 const span=3648
 // Redraw the local vector layer at 16cm per pixel for close views.
 const focus=new T.Vector2(-5,-5)
@@ -133,10 +171,11 @@ export function updateStreets(x,z,d){
  c.lineCap=c.lineJoin='round'
  c.fillStyle='#797774';c.fill(busLot);c.fill(apron);c.fill(forecourt)
  for(const border of [true,false]){
- for(const {type,path,w} of paths){
- if(type==='stream'||type==='river')continue
- c.lineWidth=w+(border?1.9:0)
- c.strokeStyle=border?'#a39a87':w<3?'#ecd5a8':w<5?'#817f78':'#777676';c.stroke(path)
+ for(const path of bends)if(border){c.strokeStyle='#a39a87';c.lineWidth=1.6;c.stroke(path)}else{c.fillStyle='#777676';c.fill(path)}
+ for(const {type,path,w,verge,color} of paths){
+ if(water[type])continue
+ c.lineWidth=w+(border?verge:0)
+ c.strokeStyle=border?'#a39a87':color==='#dcc79a'?'#ecd5a8':color;c.stroke(path)
  }
  }
  c.fillStyle='#8b8982';c.fill(forecourt)
@@ -145,8 +184,8 @@ export function updateStreets(x,z,d){
  c.beginPath();c.rect(x-128,z-128,256,256)
  c.moveTo(152,-138);c.lineTo(200,-145);c.lineTo(185,-98);c.lineTo(164,-98);c.lineTo(152,-128);c.closePath()
  c.clip('evenodd')
- c.lineWidth=.135;c.lineCap='butt';c.strokeStyle='#dedbd0';c.setLineDash([2.65,4.1])
- for(const {type,path} of paths)if(type==='tertiary')c.stroke(path)
+ c.lineWidth=.12;c.lineCap='butt';c.strokeStyle='#dedbd0'
+ for(const {kind,path} of lines){c.setLineDash(kind==='putus'?[3,5]:[]);c.stroke(path)}
  c.restore()
  observedPaving(c,x,z,streetPaths)
  // Blend the irregular, darker margins at the foot of the walls into the road.
@@ -162,7 +201,7 @@ export function updateStreets(x,z,d){
 export const warm={value:0}
 // Way from each front step to its street. Trees and props keep off all of them.
 export const approaches=lots.map(r=>{
- const p=nearestRoad(r.step.x,r.step.z,30)
+ const p=nearestStreet(r.step.x,r.step.z,30)
  if(!p||p.d<.2)return null
  const k=(p.s.half-.1)/p.d,end=[p.x+(r.step.x-p.x)*k,p.z+(r.step.z-p.z)*k]
  return {r,gap:p.gap,line:[[r.x+r.nx*r.d/2,r.z+r.nz*r.d/2],[r.step.x,r.step.z],end]}
@@ -222,12 +261,12 @@ function paint(){
  for(const r of [...lots,...built]){const path=line(r.q);path.closePath();c.stroke(path)}
  }
  c.lineWidth=1.5;c.strokeStyle='#a8a391';c.stroke(walkPath(walks))
- for(const water of [true,false])for(const pass of [0,1]){
- for(const {type,path,w} of paths){
- if(water!==(type==='stream'||type==='river'))continue
- c.lineWidth=pass?w:w+(water?3:1.9)
+ for(const wet of [true,false])for(const pass of [0,1]){
+ for(const {type,path,w,verge,color} of paths){
+ if(wet!==!!water[type])continue
+ c.lineWidth=pass?w:w+(wet?3:verge)
  // Beds are damp earth. The water itself is a mesh of its own, see air.js.
- c.strokeStyle=water?(pass?'#6a7152':'#6f7c4c'):pass?(w<3?'#dcc79a':w<5?'#817f78':'#777676'):'#a39a87';c.stroke(path)
+ c.strokeStyle=wet?(pass?'#6a7152':'#6f7c4c'):pass?color:'#a39a87';c.stroke(path)
  }
  }
  c.fillStyle='#7f7d78';c.fill(busLot);c.fill(apron);c.fill(forecourt)
@@ -321,7 +360,7 @@ function blocks({polygon,coast}){
  for(const part of site.plan.solid)polygon(outline(part))
  for(const part of site.plan.open)polygon(outline(part),true)
  const drop=(u,v)=>{const [a,b]=at(u,v);return r.floor-elevation(a,b)}
- const [sx,sz]=at(site.plan.door[0],0),street=nearestRoad(sx,sz,5)
+ const [sx,sz]=at(site.plan.door[0],0),street=nearestStreet(sx,sz,5)
  site.rise=max(0,drop(site.plan.door[0],-.55))
  site.stairs=stairs(site.plan,r.floor,w,street?street.gap-.08:5,drop)
  const levels=[...site.plan.open.map(([l,e,a,b])=>({l,r:e,a,b,y:r.floor})),...site.stairs.map(k=>({...k}))]
@@ -348,6 +387,7 @@ export function buildGeo({polygon,collect,coast=false}){
  buildHouses(scene,sites,warm,animate,{stream:coast})
  if(typeof QA!=='undefined'&&QA)window.housing={sites,terrain}
  if(coast)buildCoast({T,scene,animate,elevation})
+ roadEdges({height:elevation,walks,polygon,collect})
  const flowing=streams({polygon,keep:(x,z)=>!coast||edgeDistance(x,z)<forestWidth-4})
  if(typeof QA!=='undefined'&&QA)window.housing.streams=flowing
  ziarah(elevation,{collect,world:coast});return terrain

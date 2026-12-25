@@ -2,6 +2,7 @@ import {T,scene,animate} from './kit.js'
 import {leafSheet,cutoutData,species,plantGeometry,tuftGeometry} from './daun.js'
 import {plant,hedges,names,landAt} from './tanam.js'
 import {lotIndex,distanceTo,nearestRoad} from './tapak.js'
+import {nearestStreet} from './roadside.js'
 import {guardAt} from './medan.js'
 import {ground2d} from './geo.js'
 import {settings} from './setelan.js'
@@ -178,7 +179,7 @@ export function forest({renderer,coast,occupied,trunk,elevation,mode=()=>'Otomat
   for(let n=0;n<17;n++){
    const x=(i+rnd())*patch,z=(j+rnd())*patch,s=.62+rnd()*.85,yaw=rnd()*6.3,t=rnd(),code=landAt(x,z)
    if(code===9)continue
-   const road=nearestRoad(x,z,1.1)
+   const road=nearestStreet(x,z,1.1)
    if(road&&road.gap<.95)continue
    const water=nearestRoad(x,z,.6,true)
    if(water&&water.gap<.3||guardAt(x,z)>.55)continue

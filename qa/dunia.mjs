@@ -11,17 +11,18 @@ const imports=`
  import * as plan from './tapak.js'
  import * as solid from './halang.js'
  import {approaches} from './geo.js'
+ import {strips,nearestStreet} from './roadside.js'
  import {bays} from './parking.js'
  import {fits,spots} from './cars.js'
  import {overlaps,touches,bikeSize} from './contact.mjs'
 `
 const hook=`
  window.audit={
-  // 1. Every carriageway, half a metre apart and nine points wide.
+  // 1. Every carriageway as wide as it is drawn, half a metre apart and nine
+  // points wide.
   streets(){
    const by={};let points=0,blocked=0
-   for(const s of plan.segments){
-    if(s.wet)continue
+   for(const s of strips){
     const half=Math.max(0,s.half-.33)
     for(let t=.25;t<s.length;t+=.5)for(let k=-4;k<=4;k++){
      const o=k/4*half,x=s.x+s.dx*t-s.dz*o,z=s.z+s.dz*t+s.dx*o
@@ -39,7 +40,7 @@ const hook=`
   trees(){
    const cells=new Map(),key=(x,z)=>Math.floor(x/8)*100003+Math.floor(z/8),bad={jalan:0,sungai:0,rumah:0,bertumpuk:0}
    for(const t of woods.trees){
-    const road=plan.nearestRoad(t.x,t.z,1.2),water=plan.nearestRoad(t.x,t.z,1,true)
+    const road=nearestStreet(t.x,t.z,1.2),water=plan.nearestRoad(t.x,t.z,1,true)
     if(road&&road.gap<.9)bad.jalan++
     if(water&&water.gap<.5)bad.sungai++
     if([...plan.lotIndex.at(t.x,t.z,1.5)].some(r=>plan.distanceTo(r,t.x,t.z)<.6))bad.rumah++
@@ -52,7 +53,7 @@ const hook=`
     const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.5)
     for(let i=0;i<=n;i++)if(solid.trunkAt(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,.3)){walks++;break}
    }
-   const hedges=woods.hedges.filter(h=>{const g=plan.nearestRoad(h.x,h.z,2);return g&&g.gap<.5}).length
+   const hedges=woods.hedges.filter(h=>{const g=nearestStreet(h.x,h.z,2);return g&&g.gap<.5}).length
    return {trees:woods.trees.length,bad,walks,hedges}
   },
   // 3. A van, a wide coupe and a bike on both lanes of every drivable street.
@@ -100,7 +101,7 @@ const hook=`
    for(const b of all){
     const [width,length]=bikeSize[b.kind]||size[b.kind.replace(/\\d+$/,'')]||[2,4.6],v={...b,width,length}
     plan.around(b.x,b.z,14,s=>{
-     if(s.wet||s.half<2.2||s.type==='service')return
+     if(!['tertiary','unclassified','residential'].includes(s.type))return
      for(const dir of [1,-1]){
       const o=Math.min(1.54,s.half*.5),yaw=Math.atan2(s.dx*dir,s.dz*dir)
       for(let t=0;t<s.length;t+=1.5)if(overlaps({x:s.x+s.dx*t+dir*s.dz*o,z:s.z+s.dz*t-dir*s.dx*o,yaw,width:1.8,length:4.4},v,.05)){bad.push(b.kind+' '+Math.round(b.x)+','+Math.round(b.z));return}
