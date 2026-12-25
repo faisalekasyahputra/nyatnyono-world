@@ -45,7 +45,7 @@ Jarak dalam meter dari titik nol tur. Letak bertanda OSM berasal dari tapak peta
 | 1.110 | SM Mart (OSM): lis dan tiang merah, dua spanduk di kiri pintu | |
 | 1.236–1.300 | Bengkel las, gerobak merah muda, rumah berjajar | Bangsal kayu |
 | 1.390–1.521 | Teras seng berpintu lipat hijau, pagar merah muda | Jajanan Pagi, Cendana, rumah kuning berpagar krem, kios hijau putih |
-| 1.762–2.077 | Teras putih, fasad kuning, tembok krem hitam, truk hijau | Tembok motif batu, bangunan dua lantai abu-abu (OSM), papan Berkah |
+| 1.762–2.066 | Teras putih, fasad kuning, tembok krem hitam, truk hijau | Tembok motif batu, bangunan dua lantai abu-abu (OSM), papan Berkah |
 | 2.243–2.414 | Pintu biru (OSM), rangka papan, deret pintu lipat biru, rumah putih | Rumah abu-abu lis oranye, rumah putih, jemuran |
 | 2.498–2.641 | Pagar baluster, gerbang cokelat, gedung abu-abu (OSM), tembok blok | Pagar baluster, Melati Cell, rumah bata bertalud batu (OSM) |
 | 2.666–2.720 | Tembok batu di percabangan | Kantor Desa (OSM), bangunan seng merah (OSM), rumah dan pagar merah muda |
