@@ -64,7 +64,8 @@ const result=await build({entryPoints:['src/world.js'],bundle:true,loader:{'.bin
      if(coversRoad(p.x,p.z,0))continue
      p.yaw=Math.atan2(elevation(p.x+.4,p.z)-elevation(p.x-.4,p.z),elevation(p.x,p.z+.4)-elevation(p.x,p.z-.4))
      const ends=[-reach,0,reach].map(t=>offset(p,0,t)),y=ends.map(q=>floor(q.x,q.z))
-     if(ends.some((q,k)=>Math.abs(y[k]-elevation(q.x,q.z))>.01))continue
+     // Steps and terraces are built, not grass. Look across the tyres as well.
+     if([-.2,0,.2].some(w=>[-reach,0,reach].some(t=>{const q=offset(p,w,t);return Math.abs(floor(q.x,q.z)-elevation(q.x,q.z))>.01})))continue
      const rise=Math.max(y[1]-y[0],y[2]-y[1])/reach
      if(rise<.52||rise>.75&&rise<1.1)continue
      obstacle=false
