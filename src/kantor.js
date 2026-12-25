@@ -1,5 +1,6 @@
 import {T,PI,rod,box,pole,group,mesh,blob,Patch,texture,lantern} from './kit.js'
 import {label,scooter,clay,wood} from './ziarah.js'
+import {collect} from './halang.js'
 const wall=0xefd28e,light=0xffedc5,rose=0xbb6860,trim=0x974c3c,metal=0x645752,frame=0x6e3621
 const glass=0x352f29
 const roof=new T.MeshLambertMaterial({map:clay,side:T.DoubleSide,color:0xffcfaa})
@@ -77,7 +78,8 @@ function facade(g){
  label(g,['SEKRETARIAT','PEMERINTAH DESA'],-6.46,2.913,3.365,2.31,.562,'#562d24','#ffe7ad')
 }
 function boards(g){
- const stand=group(g,-10.37,0,8.75,1.04)
+ // Along the plinth of the neighbour on the left.
+ const stand=group(g,-12.2,0,7.5,1.125)
  for(const x of [-2.77,2.77])pole(stand,metal,x,1.48,0,.056,3.28)
  for(const y of [1.297,2.089,2.93])box(stand,metal,0,y,0,6.71,.062,.101)
  const sign=(lines,x,y,w,h)=>label(stand,lines,x,y,.095,w,h,'#fff9ea','#2f3032')
@@ -87,10 +89,56 @@ function boards(g){
  const wallSide=group(g,7.41,0,9.05,.372)
  box(wallSide,wall,0,-.824,0,7.91,3.02,.203)
  box(wallSide,light,0,.71,0,7.945,.088,.256)
+ // Low enough to stay below the parking canopy.
  const rack=group(wallSide,.549,0,-.215)
- for(let s of [-1,1])pole(rack,0x227256,s*2.193,1.69,0,.052,3.796)
- for(const y of [.91,2.23,3.614])box(rack,0x237861,0,y,0,4.52,.067,.083)
- for(let j=0;j<6;j++)label(rack,[['FATAYAT NU','IPNU • IPPNU','BANSER','NAHDLATUL ULAMA','MUSLIMAT','GP ANSOR'][j],'NYATNYONO'],(j%3-1)*1.412,1.575+Math.floor(j/3)*1.34,.022,1.298,.926,'#92c2ab','#193e34')
+ for(let s of [-1,1])pole(rack,0x227256,s*2.193,1.17,0,.052,2.76)
+ for(const y of [.8,1.66,2.52])box(rack,0x237861,0,y,0,4.52,.067,.083)
+ for(let j=0;j<6;j++)label(rack,[['FATAYAT NU','IPNU • IPPNU','BANSER','NAHDLATUL ULAMA','MUSLIMAT','GP ANSOR'][j],'NYATNYONO'],(j%3-1)*1.412,1.23+Math.floor(j/3)*.86,.022,1.298,.74,'#92c2ab','#193e34')
+}
+// OSM 1396579655 is 28.2 m deep: the public hall, a wing of 12.3 x 10 m behind
+// it and the parking canopy in front. Roof line and openings are estimated.
+function wing(g){
+ const solid=group(g),L=-4.63,R=7.7,back=-15.7,start=-5.5,mid=(L+R)/2,W=R-L,D=start-back
+ box(solid,wall,mid,1.93,back+D/2,W,3.86,D)
+ box(solid,0x9e8771,mid,-1.6,back+D/2,W+.1,3.2,D)
+ for(const [a,b,w,turn] of [[mid,back,W,PI],[L,back+D/2,D,-PI/2],[R,back+D/2,D,PI/2]]){
+  const f=group(g,a,0,b,turn)
+  box(f,rose,0,.4,.01,w+.03,.8,.04)
+  box(f,light,0,3.7,.08,w+.2,.32,.16)
+  const n=turn===PI?4:3
+  for(let i=0;i<n;i++){
+   const x=(i-(n-1)/2)*w/n,door=turn===PI&&i===2
+   box(f,frame,x,door?1.2:1.68,.06,door?1.1:1.56,door?2.4:1.5,.12)
+   if(door)box(f,wood,x,1.17,.13,.94,2.3,.04)
+   else{
+    box(f,glass,x,1.68,.125,1.4,1.34,.03)
+    for(const k of [-1,0,1])box(f,frame,x+k*.35,1.68,.15,.055,1.4,.04)
+   }
+  }
+ }
+ // The ridge runs into the hall roof. The eaves stop where both slopes meet.
+ const p=new Patch(),y=3.86,rise=.3677,e=W/2+.5,top=y+W/2*rise,low=top-e*rise,far=back-.45
+ const meet=h=>-(6.01-h)/rise-.04
+ for(const s of [-1,1]){
+  const a=[mid,top,meet(top)],b=[mid,top,far],c=[mid+s*e,low,far],d=[mid+s*e,low,meet(low)]
+  p.quad(c,d,a,b,0xffffff,D/3.2,e/2.4)
+ }
+ p.build(g,roof)
+ const end=new Patch()
+ end.tri([L,y,back],[R,y,back],[mid,top,back],wall)
+ end.build(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
+ box(g,trim,mid,top+.02,(far+meet(top))/2,.19,.14,meet(top)-far)
+ for(const s of [-1,1])box(g,trim,mid+s*e/2,(top+low)/2,far,Math.hypot(e,top-low),.14,.1).rotation.z=-s*Math.atan(rise)
+ collect(solid)
+}
+function parking(g){
+ const c=group(g,8.15,0,8.45),w=5.6,d=7.9
+ for(const x of [-w/2+.12,w/2-.12])for(const z of [-d/2+.12,0,d/2-.12])pole(c,metal,x,1.3,z,.055,3.6)
+ for(const z of [-d/2+.12,0,d/2-.12])box(c,metal,0,3.06-z*.03,z,w,.1,.08)
+ for(let i=0;i<3;i++)box(c,metal,(i-1)*w*.46,3.14,0,.06,.08,d).rotation.x=.03
+ const deck=box(c,0x8d8780,0,3.2,0,w+.3,.03,d+.3);deck.rotation.x=.03
+ for(let i=0;i<30;i++)box(c,0x77716a,-w/2+i*w/29,3.225,0,.045,.045,d+.32).rotation.x=.03
+ collect(c)
 }
 export function office(g){
  facade(g);boards(g)
@@ -98,10 +146,7 @@ export function office(g){
  box(g,0xe0bb8d,0,-.042,0,16.72,.084,11.5)
  for(let i=-16;i<=16;i++)box(g,0xb89877,i*.5,.002,0,.009,.004,11.5)
  for(let k=-11;k<=11;k++)box(g,0xb89877,0,.002,k*.5,16.68,.004,.009)
- const carport=group(g,8.629,0,6.354)
- for(let s of [-1,1])for(let k of [-1,1])pole(carport,metal,s*2.064,1.365,k*1.568,.065,3.56)
- box(carport,metal,0,3.087,0,4.68,.109,3.84).rotation.x=.077
- for(let i=0;i<26;i++)box(carport,0x81796d,-2.266+.181*i,3.167,0,.046,.047,3.866).rotation.x=.077
+ wing(g);parking(g)
  for(let i=0;i<3;i++)scooter(g,7+i*1.15,-.134,6.844,.51,[0x293541,0xa3372a,0x403432][i])
  pole(g,0x77756c,4.16,2.82,9.619,.043,6.38)
  rod(g,metal,[4.16,5.995,9.619],[4.16,6.23,9.023],.043)
