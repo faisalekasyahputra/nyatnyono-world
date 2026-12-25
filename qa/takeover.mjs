@@ -46,9 +46,11 @@ try{
   await page.waitForFunction(()=>worldRide.phase==='take')
   await page.waitForTimeout(930);await snap(test+'-driver')
   await page.waitForFunction(()=>worldRide.phase==='drive')
+  // On a narrow road he may first wait for a truck that passes the other way.
+  await page.waitForFunction(()=>escapeDistance()>3,null,{timeout:4000}).catch(()=>{})
   const distance=await page.evaluate(()=>escapeDistance())
   console.log(test,'escape (m)',distance)
-  assert(distance>.65,'Driver stuck near door: '+test)
+  assert(distance>3,'Driver stuck near door: '+test)
   await page.keyboard.press('v')
   await page.waitForFunction(()=>worldRide.pov)
   await snap(test+'-cabin')
