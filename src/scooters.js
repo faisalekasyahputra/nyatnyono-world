@@ -57,7 +57,8 @@ export function scooters({camera:worldCamera,actor,position,hit,sight,eaves,clea
  let active=null,side=1,progress=0,phase='',pool=0,freeYaw=0,tilt=0,zoom=4.35,pov=false,follow=0
  let walkingBlend=1,timeout,serial=0,camBlend=1,camFrom=V(),rotFrom=new T.Quaternion(),fovFrom=56
  const sound=crashSound(worldCamera,el('crashSound'))
- const fall=spill({actor,rig,hit,occupied,sound,reduce})
+ const fall=spill({actor,rig,hit,occupied,sound:sound.hit,reduce})
+ let steering=0,braking=false,scrape=0
  const pillion=el('pillion')
  function choosePassenger(enabled){
   pillion.setAttribute('aria-pressed',String(enabled))
@@ -78,6 +79,7 @@ export function scooters({camera:worldCamera,actor,position,hit,sight,eaves,clea
  capture(gas);capture(brake)
  function stopInput(){
  stopPedals()
+ sound.clear()
  if(active)active.speed=0
  }
  function occupied(p,except,margin=.56){
@@ -126,12 +128,13 @@ export function scooters({camera:worldCamera,actor,position,hit,sight,eaves,clea
  }
  const fleet=streetFleet({cars,bikes,align,position,notice,driving:()=>active,hit,fall,
   coast:dt=>{
-   if(phase==='drive'||phase==='stop')return
-   while(dt>0){pushes.tick(Math.min(step,dt),active);dt-=step}
+   const driving=phase==='drive'||phase==='stop'
+   if(!driving)for(let left=dt;left>0;left-=step)pushes.tick(Math.min(step,left),active)
+   sound.motion(dt,driving?active:null,steering,braking,scrape,pushes.sliding)
   },
   stepping:()=>phase==='exit'?(active.car?active.entry.ground:offset(active,.84*side,0)):null})
  const terrainOnly={vehicle:()=>false}
- const pushes=pushPhysics(fleet,(v,q)=>v.car?fits(v,q,hit,terrainOnly):valid(q,v,true),align,(type,v,power)=>sound(type,v.node.position,power))
+ const pushes=pushPhysics(fleet,(v,q)=>v.car?fits(v,q,hit,terrainOnly):valid(q,v,true),align,(type,v,power)=>sound.hit(type,v.node.position,power))
  let handoff=0,elapsed=0,passengerView=false,impact=0,lastBump=-2
  const garage=Object.fromEntries(['beat','vespa'].map(kind=>[kind,(async()=>{
  const bike=await rideBike(kind)
@@ -518,17 +521,21 @@ export function scooters({camera:worldCamera,actor,position,hit,sight,eaves,clea
  }
  if(phase==='drive'||phase==='stop'){
  const accel=clamp(Number(keys.has('KeyW')||held.has('gas'))-Number(keys.has('KeyS'))-joyY,-1,1)
- const steering=clamp(keys.has('KeyA')-keys.has('KeyD')-joyX,-1,1)
+ steering=clamp(keys.has('KeyA')-keys.has('KeyD')-joyX,-1,1)
+ const brake=phase==='stop'||keys.has('Space')||held.has('brake')
+ braking=brake||accel*b.speed<0&&Math.abs(accel)>=.75
+ scrape=0
  pool+=dt
  while(pool>=step){
- const bump=simulate(b,Math.abs(accel)<.11?0:accel,Math.abs(steering)<.08?0:steering,phase==='stop'||keys.has('Space')||held.has('brake'))
+ const bump=simulate(b,Math.abs(accel)<.11?0:accel,Math.abs(steering)<.08?0:steering,brake)
+ // Keep tangential contact audible between the debounced chassis hits.
+ if(bump>.8&&contact)scrape=Math.max(scrape,contact.scrape)
  if(bump>.8&&contact&&elapsed-lastBump>.45){
   const event=contact
   lastBump=elapsed;event.force*=.8
   impact=Math.min(.65,event.force/10)
   event.y=floor(event.x,event.z)+(b.car?.78:.52)
-  sound(b.car?'metal':'bike',event,event.force)
-  if(event.scrape>2)sound('slide',event,event.scrape*.7)
+  sound.hit(b.car?'car':'bike',event,event.force)
   if(event.force>=2){
    react(actor.pivot.life,3,1.3)
    if(b.car||b.pillion)for(const r of b.riders)remember(r,'crash',!b.car&&event.force>=7?'Terjatuh dari motor':'Mengalami benturan saat berkendara')

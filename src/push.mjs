@@ -107,5 +107,5 @@ export function pushPhysics(fleet,clear,align,sound=()=>{}){
   }
   tumble.tick(dt,sliding)
  }
- return {strike,tick}
+ return {strike,tick,sliding}
 }

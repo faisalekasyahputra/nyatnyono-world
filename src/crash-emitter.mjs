@@ -7,14 +7,10 @@ export function emitter(T,listener,anchor,buffer,{near=1,far=30,rolloff=1,volume
  node.setMaxDistance(far)
  node.setRolloffFactor(rolloff)
  node.setLoop(loop)
- node.setVolume(volume)
+ node.gain.gain.value=volume
  anchor.add(node)
  let disposed=false
- return {node,async start(){
-  if(disposed)return
-  await listener.context.resume()
-  if(!disposed&&!node.isPlaying)node.play()
- },dispose(){
+ return {node,dispose(){
   if(disposed)return
   disposed=true
   if(node.isPlaying)node.stop()

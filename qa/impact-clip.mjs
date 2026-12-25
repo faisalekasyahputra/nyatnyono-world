@@ -18,9 +18,13 @@ const result=await build({entryPoints:['src/world.js'],bundle:true,loader:{'.bin
  }
  return {fleet,drawMirror`)}))
  api.onLoad({filter:/world\.js$/},({path})=>({contents:readFileSync(path,'utf8')
- .replace('function frame(now){','window.stepWorld=()=>frame(last+1000/24,true);function frame(now,manual){if(window.fixed&&!manual)return;')
- .replaceAll('requestAnimationFrame(frame)','if(!window.fixed)requestAnimationFrame(frame)')}))
- api.onLoad({filter:/crash-sound\.js$/},({path})=>({contents:readFileSync(path,'utf8').replace('voice.start().catch(close)',"window.samples.push({frame:window.tick,rate:buffer.sampleRate*voice.node.getPlaybackRate(),gain:voice.node.getVolume(),samples:Array.from(buffer.getChannelData(0))});voice.start().catch(close)")} ))
+ .replace('function frame(now){','window.stepWorld=()=>frame(last+1000/24,true);function frame(now,manual){if(window.fixed&&!manual)return;')}))
+ api.onLoad({filter:/crash-sound\.js$/},({path})=>({contents:readFileSync(path,'utf8').replace('node.play(delay)',`
+  const hz=node.buffer.sampleRate,from=Math.round(node.offset*hz)
+  const length=Math.round((node.duration??node.loopEnd-node.loopStart)*hz)
+  window.samples.push({frame:window.tick+delay*24,rate:hz*node.getPlaybackRate(),gain:gain*listener.getMasterVolume(),
+   samples:Array.from(node.buffer.getChannelData(0).subarray(from,from+length))})
+  node.play(delay)`)}))
  }
 }]})
 const html=readFileSync('World.html','utf8').replace(/<script>[\s\S]*<\/script>/,()=>'<script>'+result.outputFiles[0].text.replaceAll('</script','<\\/script')+'</script>')
@@ -49,7 +53,7 @@ try{
  assert(states.has('fall')&&states.has(''))
  const audio=new Float32Array(n*2000)
  for(const {frame,rate,gain,samples} of await page.evaluate(()=>window.samples)){
-  const start=frame*2000
+  const start=Math.round(frame*2000)
   for(let i=0;i*rate/48000<samples.length&&start+i<audio.length;i++)audio[start+i]+=samples[Math.floor(i*rate/48000)]*gain
  }
  assert(audio.some(v=>Math.abs(v)>.1))

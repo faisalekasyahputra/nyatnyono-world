@@ -29,6 +29,43 @@ dengan ImageGen. Tekstur src/materials/panel.jpg memuat bagian dari
 lima lembar referensi yang diberikan pengguna. Nama, logo, dan merek
 kendaraan tetap milik pemilik masing-masing. Lihat docs/armada.md.
 
+Suara benturan kendaraan
+------------------------
+Rekaman efek dan Foley dari Freesound (CC0 1.0 Universal).
+https://creativecommons.org/publicdomain/zero/1.0/
+Cuplikan dipotong, dilapis, diselaraskan dan dikemas dalam src/audio/benturan.bin
+(MP3 mono 32 kHz). Gesekan dan decit ban disambung dengan crossfade.
+
+Bodi plastik, helm dan rangka rebah
+https://freesound.org/people/jomse/sounds/525099/
+https://freesound.org/people/jomse/sounds/525105/
+https://freesound.org/people/kyles/sounds/452622/
+https://freesound.org/people/P%C3%B3l/sounds/385940/
+https://freesound.org/people/adr1911/sounds/550295/
+https://freesound.org/people/ninjaotter/sounds/423289/
+https://freesound.org/people/bouncyballblue/sounds/534161/
+
+Bodi mobil, benturan dan gesekan logam
+https://freesound.org/people/harrisonlace/sounds/798843/
+https://freesound.org/people/LPA134/sounds/329516/
+https://freesound.org/people/mickyman5000/sounds/340539/
+https://freesound.org/people/craigsmith/sounds/675475/
+https://freesound.org/people/squareal/sounds/237375/
+https://freesound.org/people/magnuswaker/sounds/592388/
+https://freesound.org/people/kyles/sounds/452587/
+https://freesound.org/people/rsellick/sounds/545544/
+https://freesound.org/people/rsellick/sounds/545562/
+
+Tubuh jatuh, suspensi dan decit ban
+https://freesound.org/people/jmdh/sounds/181177/
+https://freesound.org/people/leonelmail/sounds/504626/
+https://freesound.org/people/deleted_user_2104797/sounds/346694/
+https://freesound.org/people/kbnevel/sounds/119825/
+https://freesound.org/people/nmscher/sounds/86234/
+https://freesound.org/people/audible-edge/sounds/71736/
+https://freesound.org/people/audible-edge/sounds/71737/
+https://freesound.org/people/audible-edge/sounds/71738/
+
 Suara perjalanan
 ----------------
 Empat efek suara dibuat di Venice AI Studio dengan Sonilo V1.1 Sound Effects.
