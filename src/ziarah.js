@@ -6,6 +6,7 @@ import {villager} from './villager.js'
 import {terminal} from './terminal.js'
 import {motorMerah} from './motor.js'
 import {userGate} from './gapura.js'
+import {landmarks} from './tengara-bentuk.js'
 import {T,V,C,scene,group,mesh,box,blob,pole,rod,texture,Patch,rand,pick,PI,tau,cos,sin,max,min,animate,batch,lantern} from './kit.js'
 import {gatePoint,gateYaw,approachRoute,eastStreet,journey,flights,stairRise,stairBase} from './lintasan.js'
 import asphalt from './materials/asphalt_02.jpg'
@@ -748,6 +749,7 @@ function mainStreet(H){
 }
 function procession(H){
  mainStreet(H)
+ landmarks(root,H,{rock,stonewall,slate,wood,board,kerb})
  villagePortal(H)
  // The open staircase faces Jl. Buntu. The three flights have level landings.
  const stairs=group(root,-131,stairBase,-36)

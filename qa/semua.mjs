@@ -12,7 +12,7 @@ const args=process.argv.slice(2)
 const flag=args.indexOf('--jobs')
 const jobs=flag<0?Math.max(2,Math.min(6,Math.floor(availableParallelism()/3))):Number(args.splice(flag,2)[1])
 // Longest first, so a slow check never starts last.
-const all=['contact','world','routine','rumah','perjalanan','armada','bangun','impact','takeover','check','mainroute','umi','pintu','fit',
+const all=['contact','world','routine','rumah','tengara','perjalanan','armada','bangun','impact','takeover','check','mainroute','umi','pintu','fit',
  'evacuation','garage-cars','cars','ride','ride-bike','life','atlas','pages','pintasan','crowd','foot','psx','expressions','relax','destinasi',
  'akhir','slopes','tangga','streets','distances','terminal-metrics','bugangan','mart','garage','rooms','panel','motor','push',
  'branding','navigator','locomotion','giliran','tumble','dunia']

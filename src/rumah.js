@@ -26,6 +26,7 @@ export function houseMaterial(warm={value:0},painted=false){
  return mat
 }
 
+const seen=c=>{const t=new T.Color(c);t.r/=.86;t.g/=.73;t.b/=.56;return t}
 // One indexed mesh per neighbourhood, shared atlas, per-vertex painted shading.
 export class HouseBatch {
  pos=[];uv=[];col=[];idx=[]
@@ -61,11 +62,11 @@ const palette=[
 const folding=[0x4f8cc4,0x4c9468,0xb0603f,0xa9b0b4]
 // Rectangle from the site plan, front edge first. tapak.js picks the model, so
 // a house keeps its look between visits and in both game modes.
-export function layout({id,part,q,w,d,seed,model,main}){
+export function layout({id,part,q,w,d,seed,model,main,warna,aksen,atap,warnaAtap,dinding,tingkat,kanopi,pintu,tiang}){
  const n=+model[1],style=model[0]==='S'?n:0
- return {id,part,q,w,d,seed,main,regular:true,kind:style?0:n,paint:(seed>>>8)%4,style}
+ return {id,part,q,w,d,seed,main,regular:true,kind:style?0:n,paint:(seed>>>8)%4,style,warna,aksen,atap,warnaAtap,dinding,tingkat,kanopi,pintu,tiang}
 }
-const bayCount=(style,X)=>style===4?max(2,round(X/3)):style===3&&X<7?2:max(3,2*round((X/2.62-1)/2)+1)
+const bayCount=(style,X)=>style===5?max(3,round(X/4.6)):style===4?max(2,round(X/3)):style===3&&X<7?2:max(3,2*round((X/2.62-1)/2)+1)
 // Floor plan in house coordinates: x along the front, z into the plot.
 // solid parts stop everyone, open verandas can be entered, door is the sill.
 export function rooms({w,d,kind:k,style}){
@@ -136,9 +137,9 @@ export function stairs({door:[at]},floor,width,room,drop){
 
 export function drawHouse(batch,site,detail=false){
  const {q,w,d,kind:k,paint,regular,bottom,floor}=site
- const tint=palette[k][paint],wall=[4,4,batako,4,brick,batako,7][k],roof=[0,0,1,2,0,0,0][k],dado=k===3||k===5
+ const tint=site.warna??palette[k][paint],wall=[4,4,batako,4,brick,batako,7][k],roof=site.atap==='seng'?2:[0,0,1,2,0,0,0][k],dado=k===3||k===5
  const timber=[0xf0d7c2,0xffdfaf,0xcca78b,0xe2cfb8,0xf7c5a0,0xcfac87,0xc1977e][k]
- const roofTint=[white,0xd9d7ce,0xf4d5bb,0xe1e4ec][paint]
+ const roofTint=site.warnaAtap??[white,0xd9d7ce,0xf4d5bb,0xe1e4ec][paint]
  // Local +Z goes into the house. Bilinear coordinates keep all four corners.
  function point(x,y,z){
   if(!regular)return [x,y,z]
@@ -179,7 +180,9 @@ export function drawHouse(batch,site,detail=false){
  if(!detail){
   edges(base,(a,b)=>{
    const n=max(1,round(length(a,b)/3.4))
-   side(k===4||k===5?brick:stone,0xefe6da,a,b,bottom,floor-.09,n,max(1,round((floor-bottom)/2)),.98)
+   // Cement skirting under block and render. Stone keeps its proportions when low.
+   const foot=k===4?brick:k===2||k===3||k===5?4:stone,low=floor-bottom
+   side(foot,foot===4?concrete:0xefe6da,a,b,bottom,floor-.09,foot===4?n:max(n,round(length(a,b)/max(1.1,1.7*low))),max(1,round(low/2)),.98)
    side(4,0xbca999,a,b,floor-.09,floor,n)
   })
   if(regular)slab(k%2||k===4?10:4,k%2||k===4?white:concrete,0,w,0,d,floor,max(1,round(w/3)),max(1,round(d/3)),.86)
@@ -215,7 +218,7 @@ export function drawHouse(batch,site,detail=false){
    const middle=(i+.5)*slot,half=min(slot*.38,entry?(k===0&&tile!==brick?1.22:.76):k===1?1.16:.84)
    const l=middle-half,r=middle+half,y=floor+(entry?.015:k===1?.46:.91),Y=floor+(entry?2.37:2.26)
    const shutter=entry&&k===0&&tile!==brick,cell=entry?shutter?8:k===1?14:13:12
-   side(cell,shutter?folding[paint]:white,at(l,.045),at(r,.045),y,Y,1,1,shade*.92)
+   side(cell,shutter?site.pintu??folding[paint]:white,at(l,.045),at(r,.045),y,Y,1,1,shade*.92)
    if(!detail)continue
    for(const [x,X] of [[l-.078,l],[r,r+.078]]){
     trim(x,X,y,Y,.09)
@@ -428,31 +431,34 @@ export function buildHouses(scene,sites,warm,animate,{stream=false}={}){
 
 // Four maintained plastered homes under clay tile: a porch, two storeys, a car
 // port and a shop with roller doors. The canopy is tiled or corrugated zinc.
+// Style 5 is a long shed under zinc with tall roller doors.
 function paintedHouse(site,detail,{panel,side,slab,tri,block,edges,rect}){
- const {w,d,style,paint,bottom,floor:F}=site
- const shade=(site.seed>>>10)%7,skin=10,shop=style===4,zinc=shop||style!==2&&paint>1
- const color=[0xfff0cf,0xc9e6c8,0xffd3ac,0xcfe2f1,0xf8df9c,0xf3c6ba,0xf6f4ea][shade]
- const accent=[0x9c4a32,0x3d7a5c,0x8a5a3a,0x3f6486,0x6d7f45,0x8d4642,0x4f7a78][shade]
+ const {w,d,style,paint,bottom,floor:F,dinding}=site
+ const hall=style===5,shop=style===4||hall,zinc=site.kanopi??(shop||style!==2&&paint>1)
+ const shade=(site.seed>>>10)%7,skin=dinding==='batako'?8:dinding==='seng'?9:10
+ // Plaster is cream in the atlas; a chosen colour is meant as seen.
+ const color=site.warna!==undefined?seen(site.warna):(dinding?white:[0xfff0cf,0xc9e6c8,0xffd3ac,0xcfe2f1,0xf8df9c,0xf3c6ba,0xf6f4ea][shade])
+ const accent=site.aksen??[0x9c4a32,0x3d7a5c,0x8a5a3a,0x3f6486,0x6d7f45,0x8d4642,0x4f7a78][shade]
  const frame=[0xffffff,0xb98a5e,0x8f6142,0xa9c9b6][(site.seed>>>15)%4],leaf=[0xc08a58,0x9a6238,0xf4ecdc,0x86ad94][(site.seed>>>15)%4]
- const cover=shop&&paint>1?9:3,tiles=[0xefe0d6,0xcdb1a4,0xdfc6b6,0xb89d92][paint]
+ const cover=site.atap?site.atap==='seng'?9:3:hall||shop&&paint>1?9:3,tiles=site.warnaAtap??[0xefe0d6,0xcdb1a4,0xdfc6b6,0xb89d92][paint]
  const porch=Math.min(d*.28,1.95),garage=style===3
- const height=3.09,levels=style===2||shop&&paint===1?2:1,X=garage?w-Math.min(4.25,w*.4):w
+ const height=hall?4.3:3.09,levels=site.tingkat??(style===2||style===4&&paint===1?2:1),X=garage?w-Math.min(4.25,w*.4):w
  const H=F+height*levels,cap=0xfffaf1
  const bays=bayCount(style,X)
  function beam(x,X,z,Z,y,Y,col=cap){block(x,X,z,Z,y,Y,10,col)}
  function trim(x,X,z,y,Y,col=cap){side(10,col,[x,z],[X,z],y,Y)}
  function windows(a,b,y,front=false){
-  const L=length(a,b),n=front?bays:max(2,round(L/2.62)),space=L/n
+  const L=length(a,b),n=front?bays:max(2,round(L/(hall?5.2:2.62))),space=L/n
   const dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L
   const p=(x,r)=>[a[0]+dx*x+dz*r,a[1]+dz*x-dx*r]
   const strip=(l,r,h,t,s,c=cap)=>side(10,c,p(l,s),p(r,s),h,t)
   for(let i=0;i<n;i++){
    const entry=front&&y===F&&i===Math.floor((n-1)/2)
    const roller=shop&&front&&y===F&&!entry
-   const x=space*(i+.5),half=roller?min(space*.43,1.5):min(space*.285,entry?.61:.795)
-   const A=x-half,B=x+half,Y=y+(entry||roller?.015:.84),top=y+2.43
+   const x=space*(i+.5),half=roller?min(space*.43,hall?1.9:1.5):min(space*.285,entry?.61:.795)
+   const A=x-half,B=x+half,Y=y+(entry||roller?.015:.84),top=y+(roller&&hall?3.3:2.43)
    if(!detail){
-    side(entry?13:roller?14:12,entry?leaf:roller?white:frame,p(A,.045),p(B,.045),Y,top)
+    side(entry?13:roller?14:12,entry?leaf:roller?site.pintu??white:frame,p(A,.045),p(B,.045),Y,top)
     continue
    }
    for(const s of [A-.085,B]){
@@ -491,7 +497,7 @@ function paintedHouse(site,detail,{panel,side,slab,tri,block,edges,rect}){
    if(!detail){
     side(skin,color,a,b,y,y+height-.14,max(1,round(length(a,b)/3.2)),1,1,.71)
     // Painted dado along the foot of the wall, usual on village plaster.
-    if(!level){
+    if(!level&&!dinding){
      const L=length(a,b),dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L,o=.018
      side(10,accent,[a[0]+dz*o,a[1]-dx*o],[b[0]+dz*o,b[1]-dx*o],y,y+.78,max(1,round(L/3)),1,.95)
     }
@@ -505,10 +511,10 @@ function paintedHouse(site,detail,{panel,side,slab,tri,block,edges,rect}){
   if(levels===2)trim(0,X,porch-.034,F+height-.06,F+height+.09)
   return
  }
- roof(0,X,porch,d,H,style===2)
+ roof(0,X,porch,d,H,style===2||hall&&X>d)
  const Y=F+2.81
  if(zinc){
-  panel(9,white,[-.15,Y,-.22],[X+.15,Y,-.22],[X+.15,Y+.3,porch+.02],[-.15,Y+.3,porch+.02],max(1,round(X/2.4)))
+  panel(9,site.kanopi>1?site.kanopi:white,[-.15,Y,-.22],[X+.15,Y,-.22],[X+.15,Y+.3,porch+.02],[-.15,Y+.3,porch+.02],max(1,round(X/2.4)))
   side(10,accent,[-.15,-.22],[X+.15,-.22],Y-.11,Y+.02)
  }else if(style===2){
   panel(cover,tiles,[-.13,Y,0],[X+.13,Y,0],[X+.13,Y+.35,porch+.02],[-.13,Y+.35,porch+.02],max(1,round(X/3)))
@@ -521,10 +527,11 @@ function paintedHouse(site,detail,{panel,side,slab,tri,block,edges,rect}){
  }
  beam(0,X,.015,.22,Y-.162,Y)
  const posts=[.18,X-.18]
- if(X>7)posts.push(X/2-X/(2*bays),X/2+X/(2*bays))
+ if(hall)for(let i=1;i<bays;i++)posts.push(X*i/bays)
+ else if(X>7)posts.push(X/2-X/(2*bays),X/2+X/(2*bays))
  posts.sort((a,b)=>a-b)
  for(const x of posts){
-  if(zinc){beam(x-.04,x+.04,.09,.17,F,Y-.15,0x8d979b);continue}
+  if(zinc){const r=site.tiang?.13:.04;beam(x-r,x+r,.13-r,.13+r,F,Y-.15,site.tiang??0x8d979b);continue}
   beam(x-.091,x+.091,.078,.267,F,Y-.15)
   block(x-.155,x+.155,.018,.33,F,F+.56,15,0xcdbda9)
   beam(x-.168,x+.168,.012,.34,F+.56,F+.66)

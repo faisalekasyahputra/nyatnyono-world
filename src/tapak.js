@@ -1,5 +1,6 @@
 import data from './map.json'
-import {buildings,widths} from './roadside.js'
+import {buildings,widths,roadWidth} from './roadside.js'
+import {gaya,petak,pernak} from './tengara.js'
 import {approachRoute,eastStreet,journey,itinerary} from './lintasan.js'
 
 // Site plan of the village. Every mapped footprint becomes one or more clean
@@ -11,7 +12,6 @@ const {hypot,min,max,abs,floor,ceil,round,sin,cos,atan2,PI}=Math
 // Hand-built sites which replace the generic house on the same footprint.
 export const reserved=new Set([
  1396579682,1396579655,1396589281,1396589280,
- 535722211,1085741481,1411612518,1411612521,1411612524,1396579653,
  1411615081,1396579624,1396579637,
  1396579728,1396579666,1396579665,1396579722,1396579660,1396579661,1396579662
 ])
@@ -305,11 +305,22 @@ function settle(list){
   }
  }
 }
+let mainSamples
+function mainRoad(x,z){
+ let best=null
+ for(const q of mainSamples??=approachRoute(()=>0).samples){
+  const t=max(0,min(q.end-q.start,(x-q.x)*q.dx+(z-q.z)*q.dz)),X=q.x+q.dx*t,Z=q.z+q.dz*t,gap=hypot(x-X,z-Z)-roadWidth/2
+  if(!best||gap<best.gap)best={x:X,z:Z,gap}
+ }
+ return best
+}
 function frontage(r,neighbours,plots){
+ const wanted=gaya[r.id],street=wanted&&mainRoad(r.x,r.z)
  let best=0,score=Infinity
  for(let k=0;k<4;k++){
   const q=side(r,k),x=r.x+q.nx*q.reach,z=r.z+q.nz*q.reach
-  const road=nearestRoad(x+q.nx*.6,z+q.nz*.6,46)
+  // Landmarks look at the main road, also when a side lane passes closer.
+  const road=wanted?.arah?{x:x+9*wanted.arah[0],z:z+9*wanted.arah[1],gap:9}:street?.gap<26?mainRoad(x,z):nearestRoad(x+q.nx*.6,z+q.nz*.6,46)
   let value=60
   if(road){
    const dx=road.x-x,dz=road.z-z,l=hypot(dx,dz)||1
@@ -337,19 +348,19 @@ function frontage(r,neighbours,plots){
 // generated houses, trees and terraces respect them.
 const compounds=new Map([[1396579614,1],[1396579615,0],[1396579616,0],[1396579723,1],[1396579727,0]])
 function handmade(){
- const flat=()=>0,road=approachRoute(flat),alley=eastStreet(flat),trail=journey(flat),list=[]
+ const flat=()=>0,alley=eastStreet(flat),trail=journey(flat),list=[]
  const add=(kind,x,z,turn,w,d,extra={})=>list.push({kind,x,z,turn,w,d,nx:sin(turn),nz:cos(turn),...extra})
  function beside(street,s,offset){
   const p=street.at(s,offset),a=street.at(s-1),b=street.at(s+1)
   return [p.x,p.z,atan2(b.x-a.x,b.z-a.z)+Math.sign(offset)*PI/2]
  }
- for(const [s,face,w,d,color,lane] of [[730,-1,7,7,0xe2d4bf],[739,-1,9,8,0xcce1ca],[781,-1,6,7,0xfff6df],[1404,-1,13,10,0xeac090,0,true],[2688,1,9,8,0x713b23],
-  [101.68,1,8,7,0xfff6df,1],[112.68,1,7,8,0xb9d7cd,1,true],[126.68,-1,8,7,0xe6cdac,1],[155.68,1,7,6,0xdedac7,1]])
-  add('rumah',...beside(lane?alley:road,s,face*(d/2+(lane?3.75:5.1))),w,d,{color,balcony:s===1404||s===112.68})
+ for(const [s,face,w,d,color] of [[101.68,1,8,7,0xfff6df],[112.68,1,7,8,0xb9d7cd],[126.68,-1,8,7,0xe6cdac],[155.68,1,7,6,0xdedac7]])
+  add('rumah',...beside(alley,s,face*(d/2+3.75)),w,d,{color,balcony:s===112.68})
  // Two-storey houses. The model is centred on the living room, the veranda
  // reaches 5 m to the front.
  const storey=(x,z,turn)=>add('susun',x+.9*sin(turn),z+.9*cos(turn),turn,7.4,8.4)
- for(const [d,s] of [[78,-1],[87,-1],[99,1],[355,-1],[609,-1],[618,-1]]){
+ // None at 99 m: that would stand inside the toilet building, OSM 1396579728.
+ for(const [d,s] of [[78,-1],[87,-1],[355,-1],[609,-1],[618,-1]]){
   const [x,z,turn]=beside(trail,d,s*8.46)
   storey(x,z,turn)
  }
@@ -380,7 +391,15 @@ const roadside=20
 function dress(list,near){
  const {approach,back,trail}=itinerary(()=>0)
  for(const route of [approach,back,trail])if(route)for(const {x,z} of route.samples)for(const r of near.at(x,z,roadside))if(!r.main&&distanceTo(r,x,z)<roadside)r.main=true
+ // Landmarks keep the look the notes give them.
+ const looks=['model','warna','aksen','atap','warnaAtap','dinding','tingkat','kanopi','pintu','tiang']
  for(const r of list){
+  const g=gaya[r.id]||petak.find(p=>p.id===r.id)
+  if(g?.nama)r.landmark=g.nama
+  if(g)for(const k of looks)if(g[k]!==undefined)r[k]=Array.isArray(g[k])?g[k][r.part]:g[k]
+ }
+ for(const r of list){
+  if(r.model)continue
   const small=min(r.w,r.d)<=5.2,weights=Object.entries(mix[r.main?'utama':'kampung']).filter(([m])=>small?m[0]==='K'||m==='S4':m!=='S3'||r.w>=8.3)
   const taken=new Set(near.near(r,r.main?12:5).map(o=>o.model)),free=weights.filter(([m])=>!taken.has(m)),pool=free.length?free:weights
   let u=(r.seed>>>5)%1009/1009*pool.reduce((a,[,n])=>a+n,0)
@@ -392,10 +411,17 @@ function plan(){
  for(const [id,p] of buildings){
   if(reserved.has(id)||compounds.has(id)||p.length<3)continue
   let part=0
-  for(const block of fit(p))for(const r of divide(block)){
-   if(min(r.w,r.d)<2.6)continue
+  const whole=gaya[id]?.utuh
+  for(const block of fit(p))for(const r of whole?[block]:divide(block)){
+   if(min(r.w,r.d)<(whole?7:2.6))continue
    list.push({...r,id,part:part++})
   }
+ }
+ const road=approachRoute(()=>0)
+ for(const {id,s,sisi,mundur,x,z,w,d,nx,nz} of petak){
+  if(nz!==undefined){list.push({id,part:0,x,z,w,d,nx,nz});continue}
+  const p=road.at(s,sisi*(roadWidth/2+mundur+d/2)),q=road.at(s),l=hypot(q.x-p.x,q.z-p.z)
+  list.push({id,part:0,x:p.x,z:p.z,w,d,nx:(q.x-p.x)/l,nz:(q.z-p.z)/l})
  }
  const fixed=index(built)
  for(let pass=0;pass<3;pass++){
@@ -429,6 +455,19 @@ function plan(){
 export const built=handmade()
 export const lots=plan()
 export const lotIndex=index(lots)
+// Ground taken by the walls, signs and stalls of tengara.js, so that no tree
+// grows through them. A long fence counts in pieces, because the road bends.
+export const pieces=pernak.filter(o=>o.s).flatMap(o=>{
+ const [a,b]=o.s.length?o.s:[o.s,o.s],n=ceil((b-a)/2)||1,road=approachRoute(()=>0),d=o.d??.5
+ return Array.from({length:n},(_,i)=>{
+  const s=a+(i+.5)*(b-a)/n,p=road.at(s,o.sisi*(roadWidth/2+o.mundur+(o.d??0)/2)),q=road.at(s),l=hypot(q.x-p.x,q.z-p.z)
+  return {id:0,part:0,x:p.x,z:p.z,w:o.w??2,d,nx:(q.x-p.x)/l,nz:(q.z-p.z)/l}
+ })
+}).concat(lots.filter(r=>r.landmark).map(r=>{
+ // The front of a landmark stays in view from the road.
+ const gap=max(1,min(14,mainRoad(r.x+r.nx*r.d/2,r.z+r.nz*r.d/2).gap))
+ return {id:0,part:0,x:r.x+r.nx*(r.d+gap)/2,z:r.z+r.nz*(r.d+gap)/2,w:r.w+8,d:gap,nx:r.nx,nz:r.nz}
+}))
 export {index}
 // Outlines for the minimap and the address picker: what really stands there.
 export const roofs=[...lots.map(r=>[r.id,r.q]),...built.map(r=>[r.id||0,corners(r)]),...buildings.filter(([id])=>reserved.has(id))]
