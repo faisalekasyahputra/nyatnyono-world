@@ -85,7 +85,7 @@ Motor, mobil, bus dan truk saling menghalangi sesuai arah dan ukuran bodi. Saat 
 
 ### Bergantian di jalan utama
 
-Sopir truk memiliki kecepatan dan kesabaran masing-masing. Saat ada kendaraan diam, mereka memeriksa ruang di kanan dan meminta giliran. Sopir dari arah berlawanan bisa menunggu sampai jalur bebas. Pesan singkat muncul di dekat pemain. Pengalaman menyalip dan kewaspadaan pejalan kaki dimuat lagi saat bermain berikutnya.
+Sopir truk memiliki kecepatan dan kesabaran masing-masing. Saat ada kendaraan diam di bahu atau di lajur, mereka merapat ke tengah dan lewat bergantian dengan arah lawan. Sopir dari arah berlawanan bisa menunggu sampai jalur bebas. Pesan singkat muncul di dekat pemain. Pengalaman menyalip dan kewaspadaan pejalan kaki dimuat lagi saat bermain berikutnya.
 
 Banyak ruas jalan utama terlalu sempit untuk dua truk. Yang datang belakangan menunggu di luar ruas itu sampai lawannya lewat. Jika dua kendaraan tetap berhadapan, salah satunya mundur sampai ada ruang. Mobil dan motor warga mengikuti aturan yang sama.
 

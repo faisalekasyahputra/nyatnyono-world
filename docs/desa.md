@@ -39,7 +39,7 @@ Jarak dihitung dari gapura menuju masjid. Angka negatif berada di luar gapura. L
 - Di 909–1.503 m OSM mencatat 5 meter, sedangkan foto lebih condong ke 3,4–4,9 meter. Angka OSM yang dipakai. Jika hasil ukur di lapangan berbeda, perbaiki tag `width` di OSM lalu jalankan `node qa/prepare.mjs`.
 - Perubahan lebar disebar sepanjang 12 meter. Di tikungan, sisi dalam aspal sedikit lebih lebar.
 - Bus dan truk selebar 2,5 meter berjalan di aspal. Saat berpapasan, roda luarnya naik ke bahu. Karena itu 3,6 meter di kedua sisi sumbu jalan selalu bebas dari tembok, tiang, dan pohon.
-- Dua truk terbesar (11,4 meter) tidak muat berpapasan di sekitar 40% panjang jalan. Untuk dua truk 6 meter angkanya 3%. `src/giliran.mjs` menghitung ruas itu dari lebar, tikungan, dan ukuran kendaraan, lalu mengatur gilirannya.
+- Dua truk terbesar (11,4 meter) tidak muat berpapasan di sekitar 40% panjang jalan. Untuk dua truk 6 meter angkanya 3%. `src/giliran.mjs` menghitung ruas itu dari lebar, tikungan, dan ukuran kendaraan, lalu mengatur gilirannya. Kendaraan yang diam di bahu atau di lajur membuat ruas sempit sementara. Antrean hanya bertahan kalau jalan benar-benar tertutup.
 - Garis tengah, kerb hitam-putih, selokan, dan dinding batu hanya dibuat di tempat yang terlihat di foto. Panjang selokan di luar jangkauan foto adalah perkiraan.
 - Tebing di kanan jalan sekitar 2.799 m mengikuti foto 838234882. Puncaknya tidak terlihat, jadi tinggi 2,7 meter adalah perkiraan.
 - Jalur terakhir ke masjid tetap curam. Pelataran masjid dan data elevasi berselisih sekitar 13 meter dalam jarak 34 meter.
@@ -145,7 +145,7 @@ node qa/dunia.mjs
 node qa/macet.mjs
 ```
 
-`qa/macet.mjs` menjalankan lalu lintas selama 15 menit simulasi di tujuh tempat. Tidak boleh ada truk yang berhenti lebih dari 60 detik atau kendaraan yang saling menembus.
+`qa/macet.mjs` menjalankan lalu lintas selama 15 menit simulasi di tujuh tempat, ditambah L300 yang ditinggal di bahu, yang menempel pada truk, dan yang menutup separuh mulut simpang. Tidak boleh ada truk yang berhenti lebih dari 60 detik atau kendaraan yang saling menembus.
 
 ```powershell
 node qa/semua.mjs
