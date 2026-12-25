@@ -1,7 +1,10 @@
 import {capture,joint,limb} from './mocap.js'
 import {walkingLeg} from './footwork.js'
 import {bone,face} from './psx.js'
-import {T,V,group,box,blob,pole,rod,mesh,texture,sin,cos,PI,scene,batch} from './kit.js'
+import {badan} from './tokoh.js'
+import {bahanKain} from './kain.js'
+import {orang} from './busana.js'
+import {T,V,group,box,blob,pole,sin,cos,PI,scene,batch} from './kit.js'
 import {hip,label} from './ziarah.js'
 import {elevation,foundation,deckFloor} from './geo.js'
 import {crossroads,shopFloor} from './umi.js'
@@ -28,69 +31,32 @@ export function floor(x,z){
 
 export function person(parent,staff=false,backpack=true,sleepwear=false){
  const pivot=group(parent),body=bone(pivot,'Pelvis'),spine=bone(body,'Spine'),neck=bone(spine,'Neck',0,1.402),head=bone(neck,'Head',0,.138)
- const skin=0xb8754e,hair=0x231d1b,pants=staff?0x705336:0x233444
- const shirt=new T.MeshLambertMaterial({color:staff?0xcdad74:0x187968})
+ const shirt=new T.MeshLambertMaterial({color:staff?0xa8987a:0x187968})
  shirt.name='Kemeja'
- const round=(g,c,x,y,z,r,h,s=1)=>{
- const a=mesh(g,new T.CapsuleGeometry(r,h,2,8),c,x,y,z)
- a.scale.z=s;return a
- }
- round(body,shirt,0,1.155,0,.234,.225,.64)
- box(body,shirt,0,1.04,0,.446,.3,.273)
- pole(body,skin,0,1.39,0,.087,.17)
- for(const side of [-1,1]){
- box(body,staff?0xb89869:0xffe2aa,.065*side,1.338,.128,.139,.066,.048).rotation.z=side*.5
- blob(head,skin,side*.146,.008,.012,.036,.049,.033)
- }
- face(head,staff?3:0,1.12)
- blob(head,hair,0,.067,-.043,.156,.157,.13)
- if(sleepwear){
-  blob(head,hair,0,.131,-.002,.157,.087,.159)
- }else{
-  pole(head,0x1d232c,0,.172,0,.174,.147).scale.z=.186
-  pole(head,staff?brass:0x393d43,0,.127,0,.176,.02).scale.z=.188
- }
- for(let i=0;i<4;i++)blob(body,brass,0,1.23-i*.086,.157,.012,.012,.01)
- for(const m of [...body.children])if(m.isMesh)spine.add(m)
  const legs=[],arms=[]
  for(const i of [-1,1]){
  const side=i>0?'.L':'.R'
  const leg=bone(body,'Thigh'+side,i*.112,.892,0),knee=bone(leg,'Shin'+side,0,-.415,0)
- round(leg,pants,0,-.188,0,.109,.251)
- round(knee,pants,0,-.19,0,.091,.256)
- blob(knee,pants,0,0,.005,.099,.107,.105)
- const shoe=bone(knee,'Foot'+side,0,-.403,0)
- if(sleepwear){
-  blob(shoe,skin,0,-.014,.05,.083,.058,.136)
-  blob(shoe,skin,0,-.033,.137,.082,.035,.075)
- }else{
-  blob(shoe,dark,0,.008,.044,.101,.075,.177)
-  box(shoe,staff?dark:ivory,0,-.049,.05,.18,.037,.296)
- }
- legs.push([leg,knee,shoe])
- const upper=bone(body,'UpperArm'+side,.256*i,1.293,0),lower=bone(upper,'Forearm'+side,0,-.279,0)
+ legs.push([leg,knee,bone(knee,'Foot'+side,0,-.403,0)])
+ const upper=bone(body,'UpperArm'+side,.224*i,1.293,0),lower=bone(upper,'Forearm'+side,0,-.279,0)
  upper.rotation.z=i*.107
- round(upper,shirt,0,-.102,0,.093,.192)
- round(lower,skin,0,-.126,0,.064,.196)
- blob(lower,skin,0,0,0,.068,.071,.07)
- pole(upper,staff?0xaf8650:0xe7bc72,0,-.213,0,.098,.043)
- const hand=bone(lower,'Hand'+side,0,-.291,.019)
- blob(hand,skin,0,0,0,.068,.093,.067)
- arms.push([upper,lower,hand])
+ arms.push([upper,lower,bone(lower,'Hand'+side,0,-.291,0)])
  }
- if(staff){
- box(body,dark,-.117,1.22,.153,.107,.045,.018)
- box(body,ivory,.116,1.15,.155,.089,.11,.016)
- }else if(backpack){
- for(let i of [-1,1])box(body,0x593828,i*.161,1.25,0,.054,.29,.32)
- box(body,0x7f4023,0,1.136,-.211,.409,.458,.197)
- box(body,0xb76432,0,1.105,-.257,.391,.359,.155)
- box(body,0xd18442,0,1.271,-.306,.415,.156,.105).rotation.x=.1
- box(body,0x693727,0,1.195,-.365,.05,.133,.019)
- box(body,brass,0,1.157,-.379,.057,.035,.018)
- for(let i=-2;i<=2;i++)box(body,0xf6c383,i*.068,1.011,-.343,.036,.036,.012).rotation.z=PI/4
+ // The shirt material is only a colour here: the outfit reads it live, so repainting it still works.
+ const jenis=staff?'petugas':sleepwear?'tidur':backpack?'pemain':'pengendara'
+ let siapa=pivot.life,ragam='',look=orang(jenis,siapa),wajah=face(head,look.muka)
+ const tubuh=badan(pivot,{hips:body,torso:spine,neck,head,arms:arms.map(a=>a[0]),forearms:arms.map(a=>a[1]),hands:arms.map(a=>a[2]),legs},look,{material:bahanKain(shirt.color),dekat:staff?1:0})
+ tubuh.muka=wajah
+ // Helmet, closed fists and the first-person view are other cuts of the same outfit.
+ function rupa({helm=false,genggam=false,pov=false}={}){
+  const baru=(helm?'h':'')+(genggam?'g':'')+(pov?'p':'')
+  wajah.visible=!pov&&tubuh.tingkat<3
+  if(baru===ragam&&siapa===pivot.life)return
+  ragam=baru;siapa=pivot.life
+  const lain=orang(jenis,siapa,ragam)
+  if(lain.muka!==look.muka){head.remove(wajah);tubuh.muka=wajah=face(head,lain.muka)}
+  if(lain!==look)tubuh.ganti(look=lain)
  }
- for(const m of [...body.children])if(m.isMesh)spine.add(m)
  const cycle=strideCycle()
  const feet=legs.map((leg,i)=>walkingLeg(leg,i?1:-1))
  const hip=V(0,.892,0),offset=V()
@@ -105,7 +71,7 @@ export function person(parent,staff=false,backpack=true,sleepwear=false){
  }
  const jumpQ=new T.Quaternion(),jumpRot=new T.Euler()
  const update=(dt,t,speed=0,air=0,landing=0)=>{
- 
+ rupa()
  // Riding takes ownership of the exact same rig until dismount.
  if(t-lastTime>dt+.2)cycle.reset()
  lastTime=t
@@ -118,8 +84,8 @@ export function person(parent,staff=false,backpack=true,sleepwear=false){
  const relax=idle*Math.sin(t*.87+(staff?1.2:0))
  const lean=.022+mix*(.045+.18*run)+.006*breath
  const sway=-weight*mix*(.032-.013*run)+relax*.032
- const bob=T.MathUtils.lerp(.839-.034*cos(2*a-.32),.818-.045*cos(2*a-2*PI*stance),run)
- const height=(.868+.002*breath-.003*relax*relax)*idle+bob*mix-.088*landing
+ const bob=T.MathUtils.lerp(.861-.020*cos(2*a-.32),.822-.045*cos(2*a-2*PI*stance),run)
+ const height=(.884+.002*breath-.003*relax*relax)*idle+bob*mix-.088*landing
  // Pitch around the hips instead of tipping the entire character from y=0.
  body.rotation.set(lean,-twist+.055*relax,-.58*sway,'YXZ')
  const p=capture(gait,t+(staff?1:0))
@@ -159,8 +125,9 @@ export function person(parent,staff=false,backpack=true,sleepwear=false){
    pose(lower,-.82,0,0)
   }
  }
+ tubuh.rok()
  }
- return {pivot,update,shirt,rig:{body,head,legs,arms}}
+ return {pivot,update,shirt,rig:{body,head,legs,arms,rupa,rok:tubuh.rok}}
 }
 export function balai(collect){
  const tree=new T.Group(),g=group(tree,hall.x,hall.y,hall.z,yaw)

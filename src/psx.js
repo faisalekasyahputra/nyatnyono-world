@@ -1,143 +1,129 @@
 import {expression} from './expression.js'
 import * as T from 'three'
+import {potong} from './tokoh.js'
 
-// Rigid bone attachments suit segmented PSX meshes and the game's IK solvers.
 export function bone(parent,name,x=0,y=0,z=0){
  const b=new T.Bone()
  b.name=name;b.position.set(x,y,z);parent.add(b)
  return b
 }
-const cache=new Map()
-export function portrait(style=0){
- style=Math.abs(style)%8
- if(cache.has(style))return cache.get(style)
- const canvas=document.createElement('canvas')
- canvas.width=canvas.height=32
- const c=canvas.getContext('2d')
- const paint=(color,x,y,w=1,h=1)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
- const [base,light,shadow,shade]=[
- ['#c88456','#e8a876','#ac6044','#844432'],
- ['#ac6748','#d28a60','#944d36','#71352a'],
- ['#d58e67','#efb486','#ba6e4d','#9a503c'],
- ['#b87250','#dd946c','#9b5139','#793a2d']
- ][style%4]
- const ink='#281b21',lip=style%2?'#813931':'#873f37'
- paint(base,0,0,32,32)
- paint(shadow,0,0,32,6);paint(shadow,0,26,32,6)
- paint(shade,0,30,32,2);paint(light,9,6,13,2)
- for(const s of [-1,1]){
-  const rect=(col,x,y,w=1,h=1)=>paint(col,s<0?x:32-x-w,y,w,h)
-  rect(shadow,0,0,4,32);rect(shade,0,0,2,32)
-  rect(shadow,4,20,2,7);rect(shadow,6,23,2,5)
-  rect(light,6,17,6);rect('#be704e',7,18,4,1)
-  const brow=style%3===0?10:9
-  rect(ink,7,brow,6,2);rect(shade,6,brow+1);rect(ink,12,brow+1,2)
-  rect(shadow,6,12,8);rect(ink,7,13,6)
-  rect('#ffe8cc',7,14,6,2);rect('#52342c',9,14,3,2)
-  rect(ink,10,13,2,3);rect('#fff8dc',10,14)
-  rect(shade,8,16,4);rect(shadow,6,15)
-  rect(shade,13,20,2);rect(light,14,18)
-  rect(lip,11,22+(style%2),2)
-  if(style===3||style===6){
-   rect('#40333a',5,12,10);rect('#40333a',5,13,1,4);rect('#40333a',14,13,1,4)
-   rect('#40333a',6,17,8);rect('#eac49b',7,13,2)
-  }
-  if(style===1||style===5){rect('#51302a',11,21,5);rect('#51302a',10,22,3)}
+// Everyone's face: skin, sex, age (0 young, 1 adult, 2 old) and one or two personal marks.
+export const kulit=['#c9976f','#b9845f','#d6a983','#a4714f','#c08c68']
+export const rupa=[
+ {k:0,u:1},{k:1,u:1,kumis:1},{k:2,u:0},{k:3,u:1,janggut:1},{k:4,u:2,kumis:2},{k:1,u:2,kaca:1,janggut:2},{k:0,u:0},{k:3,u:2},{k:4,u:1,kaca:1},
+ {k:0,p:1,u:1},{k:2,p:1,u:0},{k:1,p:1,u:1},{k:4,p:1,u:2},{k:3,p:1,u:1,kaca:1},{k:2,p:1,u:2,kaca:1},{k:4,p:1,u:0},{k:0,p:1,u:1,kaca:1}
+]
+const cache=new Map(),W=96,H=45,PX=100,PY=50,KOLOM=7,BARIS=6,tau=2*Math.PI
+const mix=(a,b,t)=>'#'+new T.Color(a).lerp(new T.Color(b),t).getHexString()
+// Tiles are painted in head metres: x right, y up. The lower half holds 24 mouths, the upper 18 pairs of eyes.
+function lukis(style){
+ const r=rupa[style],dasar=kulit[r.k],p=r.p,tua=r.u===2
+ const gelap=mix(dasar,'#5a2a1c',.34),bayang=mix(dasar,'#6d3524',.17),terang=mix(dasar,'#ffd9b0',.30),pipi=mix(dasar,p?'#c4573f':'#a8452f',p?.30:.18)
+ const rambut=tua?'#7d7671':'#241a18',bibir=mix(dasar,p?'#a83a35':'#8a3a2c',p?.62:.42)
+ const atlas=document.createElement('canvas');atlas.width=KOLOM*PX;atlas.height=BARIS*PY
+ const c=atlas.getContext('2d');c.fillStyle=dasar;c.fillRect(0,0,atlas.width,atlas.height)
+ c.lineCap='round';c.lineJoin='round'
+ const petak=(i,y0,draw)=>{
+  c.save();c.beginPath();c.rect(i%KOLOM*PX,Math.floor(i/KOLOM)*PY,PX,PY);c.clip()
+  c.translate(i%KOLOM*PX+2+W/2,Math.floor(i/KOLOM)*PY+2+H);c.scale(W/.30,-H/.14);c.translate(0,-y0);draw();c.restore()
  }
- paint(light,15,14,2,6);paint(shadow,17,16,1,3)
- paint(shadow,15,21,2);paint(lip,12,23,8);paint(light,14,24,4)
- paint(base,11,26,10,2);paint(light,14,26,4)
- if(style===3||style===6)paint(ink,15,13,2)
- // 6 moods by 3 eyelid positions and 4 mouth shapes. The 2 px gutter
- // prevents texture bleed while the camera moves between mip levels.
- const atlas=document.createElement('canvas')
- atlas.width=12*36;atlas.height=6*36
- const brush=atlas.getContext('2d'),original=c.getImageData(0,0,32,32)
- for(let mood=0;mood<6;mood++)for(let lid=0;lid<3;lid++)for(let mouth=0;mouth<4;mouth++){
-  c.putImageData(original,0,0)
-  for(const side of [-1,1]){
-   const r=(color,x,y,w=1,h=1)=>paint(color,side<0?x:32-x-w,y,w,h)
-   r(base,6,8,8,4)
-   const y=[9,9,9,8,10,10][mood]
-   r(ink,7,y,5,2);r(ink,12,y+(mood===2?1:mood===4?-2:0),2,2)
-   r(shade,6,y+1)
-   if(mood===1)r('#d47960',7,18,4,1)
-   const close=lid||Number(mood===5)
-   r(base,6,12,8,5)
-   if(close===2){
-    r(ink,7,15,6);r(shade,8,16,4)
+ const kabur=(x,y,a,b,color,alpha)=>{
+  c.save();c.translate(x,y);c.scale(a,b);const g=c.createRadialGradient(0,0,0,0,0,1)
+  const [R,G,B]=new T.Color(color).getStyle().match(/\d+/g);g.addColorStop(0,`rgba(${R},${G},${B},${alpha})`);g.addColorStop(1,`rgba(${R},${G},${B},0)`)
+  c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
+ }
+ const garis=(color,w,...q)=>{c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(q[0],q[1]);q.length===4?c.lineTo(q[2],q[3]):c.quadraticCurveTo(q[2],q[3],q[4],q[5]);c.stroke()}
+ for(let mood=0;mood<6;mood++)for(let lid=0;lid<3;lid++)petak(24+mood*3+lid,-.045,()=>{
+  kabur(0,.062,.075,.045,terang,.38)
+  for(const s of [-1,1]){
+   const X=x=>s*x
+   kabur(X(.047),.010,.040,.026,bayang,.85);kabur(X(.070),-.047,.040,.030,pipi,.75);kabur(X(.016),-.012,.012,.034,bayang,.6)
+   // Brows carry most of the mood.
+   const [dalam,luar]=[[.0365,.0355],[.040,.040],[.030,.038],[.049,.048],[.047,.034],[.034,.030]][mood]
+   garis(rambut,p?.0052:.0088,X(.020),dalam,X(.047),Math.max(dalam,luar)+.008,X(.073),luar)
+   if(!p)garis(rambut,.0062,X(.024),dalam-.001,X(.044),dalam+.007,X(.060),luar+.003)
+   const buka=lid===2?0:(lid===1?.45:1)*[1,.80,.86,1.28,1,.62][mood],y=.005,h=.0175*buka
+   if(buka){
+    c.save();c.beginPath();c.moveTo(X(.0245),y-.002);c.quadraticCurveTo(X(.045),y+h*1.55,X(.071),y+.002);c.quadraticCurveTo(X(.049),y-h*.95-.002,X(.0245),y-.002);c.clip()
+    c.fillStyle='#efe3d6';c.fillRect(X(.047)-.03,y-.03,.06,.06)
+    c.fillStyle='#3b2118';c.beginPath();c.ellipse(X(.0465),y+.0015,.0108,.0124,0,0,tau);c.fill()
+    c.fillStyle='#120b0a';c.beginPath();c.ellipse(X(.0465),y+.0015,.0050,.0060,0,0,tau);c.fill()
+    c.fillStyle='rgba(60,30,24,.35)';c.fillRect(X(.047)-.03,y+h*.55,.06,.03)
+    c.fillStyle='#fff';c.beginPath();c.ellipse(X(.0465)+.0035,y+.0055,.0024,.0026,0,0,tau);c.fill();c.restore()
+    garis('#1d1212',p?.0050:.0040,X(.025),y-.002,X(.046),y+h*1.62,X(.071),y+(p?.005:.0025))
+    garis(gelap,.0017,X(.030),y-.006,X(.049),y-h*.98-.004,X(.067),y-.001)
+    garis(gelap,.0018,X(.029),y+.006,X(.047),y+h*1.55+.0085,X(.070),y+.007)
    }else{
-    const top=close?14:mood===3?12:13
-    r(ink,7,top,6)
-    r('#fff1d7',7,top+1,6,15-top)
-    r(ink,9,top+1,3,15-top);r(shade,8,16,4)
-    if(!close)r('#fffaf0',10,top+1)
+    garis('#1d1212',p?.0052:.0042,X(.026),y-.001,X(.048),y-.010,X(.070),y+.001)
+    garis(gelap,.0018,X(.030),y+.009,X(.047),y+.0135,X(.068),y+.008)
    }
-   if(style===3||style===6){
-    r('#40333a',5,12,10);r('#40333a',5,13,1,4);r('#40333a',14,13,1,4)
-    r('#40333a',6,17,8);r('#eac49b',7,13,2)
+   if(tua){for(const k of [-1,0,1])garis(gelap,.0015,X(.077),y+k*.004,X(.089),y+k*.008);garis(gelap,.0018,X(.032),y-.017,X(.047),y-.024,X(.062),y-.017)}
+   if(r.kaca){
+    c.strokeStyle='#2b2624';c.lineWidth=.0034;c.beginPath();c.ellipse(X(.047),.003,.0285,.0215,0,0,tau);c.stroke()
+    c.fillStyle='rgba(235,245,250,.13)';c.fill();garis('#2b2624',.0034,X(.075),.007,X(.125),.010);garis('#2b2624',.0034,X(.0185),.006,0,.010)
    }
   }
-  paint(base,10,22,12,5)
-  if(style===1||style===5){paint('#51302a',10,22,2);paint('#51302a',20,22,2)}
-  if(mouth===3||(!mouth&&mood===3)){
-   paint(lip,14,22,4,4);paint(ink,15,23,2,2)
-  }else if(mouth){
-   paint(lip,12,22,8,mouth===2?5:3)
-   paint(ink,12,23,8,mouth===2?3:1);paint('#ffead0',13,22,6)
-   if(mouth===2)paint('#e78b78',14,25,4)
-  }else{
-   const smile=mood===1,down=mood===4||mood===5
-   paint(lip,12,smile?24:23,8)
-   for(const x of [11,20])if(smile||down)paint(lip,x,smile?22:24,1,2)
-   paint(light,14,smile?25:24,4)
-  }
-  const x=(lid*4+mouth)*36,y=mood*36
-  brush.fillStyle=shade;brush.fillRect(x,y,36,36)
-  brush.drawImage(canvas,x+2,y+2)
- }
- const map=new T.CanvasTexture(atlas)
- map.colorSpace=T.SRGBColorSpace;map.magFilter=T.NearestFilter;map.minFilter=T.NearestMipmapNearestFilter
- const mat=new T.MeshLambertMaterial({map})
- const geo=new T.BufferGeometry(),pos=[],uv=[],idx=[]
- // Front half of an octagonal skull. UVs stay frontal around eyes and lips.
- const rows=[[-.151,.54,.75],[-.104,.83,.93],[-.034,1,1],[.064,.98,.99],[.134,.86,.85],[.163,.46,.46]]
- for(const [y,r,f] of rows){
-  for(const [x,z] of [[-1,-.12],[-.87,.59],[-.58,.89],[0,1],[.58,.89],[.87,.59],[1,-.12]]){
-   pos.push(x*.127*r,y,z*.136*f)
-   uv.push(.5+x*.5,(y+.151)/.314)
-  }
- }
- for(let j=0;j<rows.length-1;j++)for(let i=0;i<6;i++){
-  const a=j*7+i
-  idx.push(a,a+1,a+7,a+1,a+8,a+7)
- }
- for(let j=0;j<rows.length;j++){
-  const [y,r,f]=rows[j]
-  for(const [x,z] of [[1,-.12],[.66,-.78],[0,-1],[-.66,-.78],[-1,-.12]]){
-   pos.push(x*.127*r,y,z*.136*f);uv.push(.06,.42)
-  }
-  if(j)for(let i=0;i<4;i++){
-   const a=42+(j-1)*5+i
-   idx.push(a,a+1,a+5,a+1,a+6,a+5)
-  }
- }
- for(const rim of [[0,1,2,3,4,5,6,43,44,45],[35,36,37,38,39,40,41,68,69,70].reverse()]){
-  for(let i=2;i<rim.length;i++)idx.push(rim[0],rim[i-1],rim[i])
- }
- geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
- geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
- geo.setIndex(idx);geo.computeVertexNormals()
- const tiles=Array.from({length:72},(_,i)=>{
-  const frame=new T.BufferGeometry()
-  frame.setIndex(geo.index)
-  for(const key of ['position','normal'])frame.setAttribute(key,geo.attributes[key])
-  frame.setAttribute('uv',new T.Float32BufferAttribute(uv.map((v,j)=>j%2?
-   1-(Math.floor(i/12)*36+2+(1-v)*32)/atlas.height:
-   ((i%12)*36+2+v*32)/atlas.width),2))
-  return frame
+  if(tua)for(const y of [.064,.074,.084])garis(bayang,.0020,-.048,y,0,y+.005,.048,y)
+  if(mood===4||mood===2)for(const s of [-1,1])garis(gelap,.0020,s*.007,.028,s*.006,.042)
  })
- const result={geo:tiles[0],mat,tiles}
+ for(let mood=0;mood<6;mood++)for(let mulut=0;mulut<4;mulut++)petak(mood*4+mulut,-.185,()=>{
+  const m=-.100,senyum=mood===1,sedih=mood===4||mood===5
+  for(const s of [-1,1]){
+   kabur(s*.070,-.047,.040,.030,pipi,.75)
+   kabur(s*.0135,-.063,.012,.008,gelap,.75) // nostrils
+   garis(tua||senyum?gelap:bayang,tua?.0026:.0020,s*.026,-.058,s*.041,-.074,s*.040,-.094)
+  }
+  kabur(0,-.055,.018,.013,terang,.45);kabur(0,-.126,.034,.010,bayang,.75);kabur(0,-.148,.030,.018,terang,.28)
+  if(!p&&!r.janggut)kabur(0,-.140,.082,.046,'#4c3a35',.20)
+  if(r.janggut){
+   const j=r.janggut===2?'#8d8680':'#2a1f1c'
+   c.fillStyle=j;c.beginPath();c.moveTo(-.036,-.128);c.quadraticCurveTo(0,-.118,.036,-.128);c.quadraticCurveTo(.044,-.160,.020,-.184);c.lineTo(-.020,-.184);c.quadraticCurveTo(-.044,-.160,-.036,-.128);c.fill()
+  }
+  if(r.kumis||r.janggut){
+   c.fillStyle=r.kumis===2||r.janggut===2?'#8d8680':'#2a1f1c'
+   c.beginPath();c.moveTo(0,-.075);c.quadraticCurveTo(.024,-.071,.041,-.089);c.quadraticCurveTo(.022,-.089,0,-.090);c.quadraticCurveTo(-.022,-.089,-.041,-.089);c.quadraticCurveTo(-.024,-.071,0,-.075);c.fill()
+  }
+  const lebar=.031+(senyum?.006:0),sudut=m+(senyum?.0065:sedih?-.0055:.0005)
+  const buka=[0,.007,.018,.016][mulut||(mood===3?3:0)],bulat=mulut===3||(!mulut&&mood===3),w=bulat?.015:lebar
+  c.fillStyle=bibir
+  c.beginPath();c.moveTo(-w,sudut);c.quadraticCurveTo(-w*.4,m+.0095+buka*.4,0,m+.0065+buka*.4);c.quadraticCurveTo(w*.4,m+.0095+buka*.4,w,sudut)
+  c.quadraticCurveTo(0,m-.021-buka*1.3-(senyum?.004:0),-w,sudut);c.fill()
+  if(buka){
+   c.fillStyle='#3a1514';c.beginPath();c.moveTo(-w*.86,sudut);c.quadraticCurveTo(0,m+.004+buka*.5,w*.86,sudut);c.quadraticCurveTo(0,m-.008-buka*1.5,-w*.86,sudut);c.fill()
+   if(!bulat){c.save();c.clip();c.fillStyle='#f2e8dc';c.fillRect(-w*.62,m-.0005+buka*.05,w*1.24,.012);c.restore()}
+  }else garis(mix(bibir,'#2a0f0d',.6),.0024,-w,sudut,0,m-.002-(senyum?.008:sedih?-.006:0),w,sudut)
+  kabur(0,m-.010-buka,.013,.004,'#ffd8c0',.30)
+ })
+ return atlas
+}
+const rangkaTile=new Map()
+// 72 frames (6 moods, 3 eyelids, 4 mouths) share one head; only the coordinates differ.
+function kepala(p){
+ const nama=p?'muka_wanita':'muka_pria'
+ if(rangkaTile.has(nama))return rangkaTile.get(nama)
+ const g=potong(nama,1),pos=new Float32Array(g.n*3),nor=new Float32Array(g.n*3),color=new Float32Array(g.n*3)
+ for(let i=0;i<g.n;i++){
+  pos.set([g.pos[i*3]/16384,g.pos[i*3+1]/16384-1.566,g.pos[i*3+2]/16384],i*3)
+  nor.set([g.nor[i*3]/127,g.nor[i*3+1]/127,g.nor[i*3+2]/127],i*3);color.fill(g.shade[i]/255,i*3,i*3+3)
+ }
+ const position=new T.BufferAttribute(pos,3),normal=new T.BufferAttribute(nor,3),shade=new T.BufferAttribute(color,3),index=new T.BufferAttribute(g.index,1)
+ const tiles=Array.from({length:72},(_,i)=>{
+  const f=new T.BufferGeometry(),uv=new Float32Array(g.n*2),mood=Math.floor(i/12),lid=Math.floor(i%12/4),mouth=i%4
+  for(let k=0;k<g.n;k++){
+   const u=g.uv[k*2]/2048,v=g.uv[k*2+1]/2048,t=v>1.5?24+mood*3+lid:mood*4+mouth
+   uv[k*2]=(t%KOLOM*PX+2+u*W)/(KOLOM*PX);uv[k*2+1]=1-(Math.floor(t/KOLOM)*PY+2+(1-(v>1.5?v-2:v))*H)/(BARIS*PY)
+  }
+  f.setIndex(index);f.setAttribute('position',position);f.setAttribute('normal',normal);f.setAttribute('color',shade);f.setAttribute('uv',new T.BufferAttribute(uv,2))
+  return f
+ })
+ rangkaTile.set(nama,tiles);return tiles
+}
+export function portrait(style=0){
+ style=Math.abs(style)%rupa.length
+ if(cache.has(style))return cache.get(style)
+ const map=new T.CanvasTexture(lukis(style))
+ map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ const tiles=kepala(rupa[style].p),result={geo:tiles[0],mat:new T.MeshLambertMaterial({map,vertexColors:true}),tiles}
  cache.set(style,result)
  return result
 }
@@ -145,6 +131,6 @@ export function face(head,style,size=1){
  const {geo,mat,tiles}=portrait(style)
  const m=new T.Mesh(geo,mat)
  head.express=expression(m,tiles)
- m.name='Wajah · PSX';m.scale.setScalar(size);head.add(m)
+ m.name='Wajah · PSX';m.scale.setScalar(size);m.receiveShadow=true;head.add(m)
  return m
 }

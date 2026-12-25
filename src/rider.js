@@ -1,25 +1,14 @@
 import {T,V,sin,PI} from './kit.js'
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 const smooth=T.MathUtils.smoothstep
 const down=V(0,-1,0),hip=V(0,.892,0),soleHeight=.0675
 const identity=new T.Quaternion()
 
-function fingers(hand,sign){
- const parts=[]
- for(let i=0;i<4;i++){
-   const x=sign*(i-1.5)*.028
-   parts.push(new T.SphereGeometry(1,7,5).scale(.015,.056,.036)
-     .rotateX(-.4).translate(x,.036-i*.003,.031))
- }
- parts.push(new T.SphereGeometry(1,7,5).scale(.024,.032,.052)
-   .rotateY(-sign*.32).translate(-sign*.055,.012,.006))
- const grip=new T.Mesh(mergeGeometries(parts),hand.children[0].material)
- for(const part of parts)part.dispose()
- grip.visible=false
- hand.add(grip)
- return grip
-}
+// The modelled fist closes round a bar: fingers forward and down, palm on top, thumb inward.
+const basis=(x,y,z)=>new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(V(...x),V(...y),V(...z)))
+const onBar=[basis([0,-.937,-.35],[0,.35,-.937],[1,0,0]),basis([0,.937,.35],[0,.35,-.937],[-1,0,0])]
+const onWheel=new T.Quaternion().setFromAxisAngle(V(1,0,0),-PI/2)
+const fist=[-1,1].map(sign=>V(-.038*sign,-.064,0))
 
 // Solve in bike space. The palms and soles keep their own orientation, even
 // though the bones that carry them rotate to face the elbow or knee.
@@ -27,18 +16,12 @@ function chain([upper,lower,end]){
  const a= -lower.position.y,b= -end.position.y
  const origin=V(),direction=V(),bend=V(),joint=V(),segment=V()
  const absolute=new T.Quaternion(),inverse=new T.Quaternion()
- const shafts=[upper,lower].flatMap(bone=>bone.children.filter(m=>m.isMesh)
-   .map(mesh=>({mesh,y:mesh.position.y,h:mesh.scale.y})))
  const rest=[upper,lower,end].map(bone=>({
    bone,p:bone.position.clone(),q:bone.quaternion.clone(),scale:bone.scale.clone()
  }))
  function length(scale){
    lower.position.y=-a*scale
    end.position.set(0,-b*scale,0)
-   for(const {mesh,y,h} of shafts){
-     mesh.position.y=y*scale
-     mesh.scale.y=h*scale
-   }
  }
  function solve(body,target,pole,orientation){
    origin.copy(upper.position).applyQuaternion(body.quaternion).add(body.position)
@@ -70,12 +53,13 @@ function chain([upper,lower,end]){
 
 export function rider(actor){
  const {body,head,legs,arms}=actor.rig
- const torso=body.children.filter(part=>part!==arms[0][0]&&part!==arms[1][0]&&part!==legs[0][0]&&part!==legs[1][0])
  const limbs=[-1,1].map((sign,i)=>({
-   sign,arm:chain(arms[i]),leg:chain(legs[i]),digits:fingers(arms[i][2],sign)
+   sign,i,arm:chain(arms[i]),leg:chain(legs[i])
  }))
  const target=V(),pole=V(),grip=V(),offset=V()
- const bar=new T.Quaternion(),palm=new T.Quaternion()
+ const bar=new T.Quaternion(),palm=new T.Quaternion(),held=new T.Quaternion()
+ // Bring the bone to where its closed fist sits on the grip.
+ const clasp=(target,i,hold,q)=>target.addScaledVector(offset.copy(fist[i]).applyQuaternion(q),-hold)
  const neutral=V(0,1,0)
  function pose(bike,progress,side=1,steer=0,lean=0,pov=false,speed=0){
    const {seat,grips,feet}=bike
@@ -92,11 +76,11 @@ export function rider(actor){
    body.position.set(x,y,z).sub(offset.copy(hip).applyQuaternion(body.quaternion))
    head.rotation.set(-pitch*.89,steer*.28*ride-turn*.42,-lean*.32*ride)
    head.express(head,actor.pivot.life,Math.abs(speed)>4?2:undefined)
-   for(const part of torso)part.visible=!pov
+   actor.rig.rupa({helm:t>.02,genggam:t>.3,pov})
 
    bar.setFromAxisAngle(bike.axis??neutral,steer)
    const pivot=bike.pivot??offset.set(0,grips[1],grips[2])
-   for(const {sign,arm,leg,digits} of limbs){
+   for(const {sign,i,arm,leg} of limbs){
      const near=sign===s
      // Take two short steps beside the scooter, cross through its open
      // footwell with the inside foot first, then lift the supporting foot.
@@ -117,7 +101,6 @@ export function rider(actor){
        target.z+=(-.11-target.z)*rest
      }
      leg.solve(body,target,pole.set(sign*(.14+.25*across),0,1),identity)
-     leg.end.children[0].scale.y=.078-.012*lift
 
      const hold=near?smooth(t,.025,.32):smooth(t,.37,.78)
      grip.set(sign*grips[0],grips[1],grips[2]).sub(pivot).applyQuaternion(bar).add(pivot)
@@ -125,10 +108,8 @@ export function rider(actor){
      target.lerp(grip,hold)
      target.y+=.126*sin(PI*hold)
      target.z+=.134*sin(PI*hold)
-     palm.identity().slerp(bar,hold)
-     arm.end.scale.set(1,1-.38*hold,1-.14*hold)
-     digits.visible=hold>.65
-     digits.scale.setScalar(smooth(hold,.65,1))
+     palm.identity().slerp(held.copy(bar).multiply(onBar[i]),hold)
+     clasp(target,i,hold,palm)
      arm.solve(body,target,pole.set(sign*.44,-.97,-.69),palm)
    }
  }
@@ -149,8 +130,8 @@ export function rider(actor){
    body.position.set(tx+(pull?.x||0),ty,tz+(pull?.z||0)).sub(offset.copy(hip).applyQuaternion(body.quaternion))
    head.rotation.set(-pitch*.85,-turn*.27+(pull?.look||0),0)
    head.express(head,actor.pivot.life,2)
-   for(const part of torso)part.visible=!pov
-   for(const {sign,arm,leg,digits} of limbs){
+   actor.rig.rupa({genggam:t>.8,pov})
+   for(const {sign,i,arm,leg} of limbs){
     const inside=sign>0
     const first=inside?smooth(t,.285,.49):smooth(t,.495,.67)
     const second=inside?smooth(t,.51,.72):smooth(t,.67,.83)
@@ -190,23 +171,18 @@ export function rider(actor){
     }else if(pull){
      target.lerp(offset.set(tx+sign*.27+pull.x,ty+.43,tz+.24+pull.z),pull.grip)
     }
+    palm.identity().slerp(held.copy(b.dash.palm).multiply(onWheel),hold)
+    clasp(target,i,hold,palm)
     // Limit reach as the door swings away, then grab the steering wheel.
     offset.copy(arms[inside?1:0][0].position).applyQuaternion(body.quaternion).add(body.position)
     target.sub(offset).clampLength(0,.571).add(offset)
-    palm.identity().slerp(b.dash.palm,hold)
-    arm.end.scale.set(1,1-.38*hold,1-.14*hold)
-    digits.visible=hold>.65;digits.scale.setScalar(smooth(hold,.65,1))
     arm.solve(body,target,pole.set(sign*.46,-1,-.63),palm)
    }
  }
  const footAngle=new T.Euler()
  function reset(){
-   for(const {arm,leg,digits} of limbs){
-     arm.reset();leg.reset()
-     leg.end.children[0].scale.y=.078
-     digits.visible=false
-   }
-   for(const part of torso)part.visible=true
+   for(const {arm,leg} of limbs){arm.reset();leg.reset()}
+   actor.rig.rupa()
    body.position.set(0,0,0);body.rotation.set(0,0,0);head.rotation.set(0,0,0)
  }
  return {pose,drive,reset}
