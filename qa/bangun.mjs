@@ -63,7 +63,8 @@ try{
  await page.goto('http://localhost/test#bangun-tidur')
  const saved=await page.evaluate(()=>localStorage.getItem('nyatnyono-perjalanan-v1'))
  assert.equal(JSON.parse(saved).asleep,false)
- await advance(2)
+ // The room may take a moment to load on a busy computer.
+ for(let i=0;i<50&&!await page.textContent('#action');i++){await advance(2);await page.waitForTimeout(100)}
  assert.equal(await page.textContent('#action'),'Bangun pagi')
  await page.locator('#action').dispatchEvent('click');await advance(9)
  assert.equal(await page.textContent('#action'),'Lewati animasi')

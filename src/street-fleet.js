@@ -162,10 +162,14 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
  })
  // Whether somebody stands where the vehicle b, driven by the player, needs the road to
  // stop when it goes in direction dir. At rest that is .4 m: less than the .5 m which
- // villagers keep to a bumper, or both would wait for each other.
+ // villagers keep to a bumper, or both would wait for each other. Somebody beside the
+ // doors is not in the way, ranInto() keeps the vehicle from swinging into them.
  const inWay=(b,dir)=>{
   const yaw=dir<0?b.yaw+Math.PI:b.yaw,zone=brakingZone({x:b.x,z:b.z,yaw,width:b.width,length:b.length},b.speed*b.speed/16+.2)
-  return crowd.some(p=>touches(p,zone,.2)&&(p.x-b.x)*sin(yaw)+(p.z-b.z)*cos(yaw)>0)
+  const met=crowd.some(p=>touches(p,zone,.2)&&(p.x-b.x)*sin(yaw)+(p.z-b.z)*cos(yaw)>b.length*.5)
+  // The driver wants to go on: whoever stands there steps aside, see avoid().
+  if(met&&dir)b.asks={time,dir}
+  return met
  }
  // Whether b, which stood at from, has moved into somebody. Moving away from them is free.
  const ranInto=(b,from)=>{
@@ -346,9 +350,10 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
     const side=c*u-s*v,along=s*u+c*v
     // They keep to the side they are on now, or they would run across in front of it.
     const edge=b.width*.5+w.space,own=Math.sign(side+c*w.x-s*w.z)||1,gap=edge-side*own
-    const ahead=along*Math.sign(b.speed||b.velocity||0)>0
+    const asks=b.asks&&time-b.asks.time<1?b.asks.dir:0
+    const ahead=along*Math.sign(b.speed||b.velocity||asks)>0
     const depth=b.length*.5+.5-Math.abs(along)
-    const pace=Math.abs(b.speed??b.velocity??0),look=ahead?Math.max(pace>.2?1.5:0,pace*w.look):0
+    const pace=Math.abs(b.speed??b.velocity??0),look=ahead?Math.max(pace>.2||asks?1.5:0,pace*w.look):0
     if(gap<=0||depth+look<=0)continue
     let shift=own*gap
     const end=along<0?-depth:depth
@@ -386,9 +391,19 @@ export function streetFleet({cars,bikes,align,position,notice,driving,hit,steppi
    const ease=1-Math.exp(-(danger?w.reaction:4)*dt)
    const f=w.daily?Math.min(ease,dt*(fast?5:danger?2:1.1)/Math.max(.001,Math.hypot(dx-w.x,dz-w.z))):ease
    w.x+=(dx-w.x)*f;w.z+=(dz-w.z)*f
-   // Nobody walks into a vehicle: they wait where they stood.
+   // Nobody walks into a vehicle. They follow its side or bumper to get around it,
+   // or they would stand there for good when their route goes on behind it.
    const last=w.stood,x=point.x+w.x,z=point.z+w.z
-   if(last&&Math.hypot(last.x-x,last.z-z)<1&&nearby.some(b=>touches({x,z},b,.1)&&!touches(last,b,.1))){w.x=last.x-point.x;w.z=last.z-point.z}
+   if(last&&Math.hypot(last.x-x,last.z-z)<1){
+    const into=(x,z)=>nearby.find(b=>touches({x,z},b,.1)&&!touches(last,b,.1)),b=into(x,z)
+    if(b){
+     const s=sin(b.yaw),c=cos(b.yaw),u=last.x-b.x,v=last.z-b.z,ex=x-last.x,ez=z-last.z
+     const along=u*s+v*c,step=Math.min(Math.hypot(ex,ez),dt*2)
+     const go=Math.abs(along)<b.length*.5?[s,c,ex*s+ez*c||along]:[c,-s,u*c-v*s||1]
+     const d=step*Math.sign(go[2]),X=last.x+go[0]*d,Z=last.z+go[1]*d,free=!into(X,Z)&&!hit(X,Z)
+     w.x=(free?X:last.x)-point.x;w.z=(free?Z:last.z)-point.z
+    }
+   }
    w.stood={x:point.x+w.x,z:point.z+w.z}
    if(Math.abs(w.x)+Math.abs(w.z)<.005){crowd.push({x:point.x,z:point.z,w});continue}
    const y=floor(point.x,point.z)

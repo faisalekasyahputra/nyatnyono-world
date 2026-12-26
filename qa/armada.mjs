@@ -59,8 +59,12 @@ try{
    await rides.mount(kind,-1.35,camera,false,true)
    advance(50)
    const start={...position}
-   advance(13,['KeyW','KeyA'])
-   const moved=Math.hypot(position.x-start.x,position.z-start.z)
+   // Someone may stand in front. They have 12 seconds to step aside.
+   let moved=0
+   for(let i=0;i<240&&(i<13||moved<=.05);i++){
+    advance(1,['KeyW','KeyA'])
+    moved=Math.hypot(position.x-start.x,position.z-start.z)
+   }
    return [rides.vehicle,rides.phase,moved.toFixed(2),document.getElementById('rideNote').textContent]
   },kind)
   console.log(kind,result)
