@@ -5,7 +5,7 @@ import {T,PI,cos,sin,group,mesh} from './kit.js'
 // distance travelled, so walking against a wall doesn't animate a running loop.
 export function strideCycle(){
  const {damp,lerp,smoothstep}=T.MathUtils
- const gait={phase:0,mix:0,run:0,stride:0,stance:.526}
+ const gait={phase:0,mix:0,run:0,stride:0,stance:.526,contact:false}
  let span=0
  function update(dt,speed){
   const v=Math.abs(speed),moving=v>.025
@@ -23,7 +23,10 @@ export function strideCycle(){
   // Never exceed a leg's reach as the sprint stride lengthens.
   gait.stance=Math.min(lerp(.526,.38,gait.run),.86/Math.max(1,span))
   // Accelerated guided tours cap at a plausible sprint cadence.
-  if(moving)gait.phase=(gait.phase+dt*Math.min(1.85,v/Math.max(.54,span)))%1
+  const before=gait.phase
+  if(moving)gait.phase=(before+dt*Math.min(1.85,v/Math.max(.54,span)))%1
+  // The two heels plant at phase 0 and .5, even if a frame skips the exact instant.
+  gait.contact=gait.phase<before||before<.5&&gait.phase>=.5
   return gait
  }
  return {update,reset(){span=gait.phase=gait.mix=gait.run=gait.stride=0}}

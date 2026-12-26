@@ -17,11 +17,14 @@ import {consoleUI,sites,coastalSites,shops as shopPoints,gateway,placeName} from
 import {scooters} from './scooters.js'
 import {footsteps} from './pov.js'
 import {T,scene,group,V,PI,cos,sin,batch,animate,mesh,texture} from './kit.js'
-import {buildGeo,elevation,data,updateStreets} from './geo.js'
+import {buildGeo,elevation,data,updateStreets,pavingAt} from './geo.js'
+import {landAt} from './tanam.js'
+import {guardAt} from './medan.js'
+import {stairFloor} from './tangga.js'
 import {polygon,trunk,collect,blocked,screens,obstacle} from './halang.js'
 import {forest} from './pohon.js'
 import {settings,setSetting,onSetting} from './setelan.js'
-import {nearestRoad} from './tapak.js'
+import {nearestRoad,lotIndex,distanceTo} from './tapak.js'
 import {streetLamps,headlamp} from './lampu.js'
 import {edgeDistance} from './coast.js'
 import {mainTraffic} from './traffic.js'
@@ -29,7 +32,7 @@ import {villageTraffic} from './lalu-lintas.js'
 import {linmas} from './linmas.js'
 import {tokoHit} from './umi.js'
 import {bayAt} from './cars.js'
-import {balai,person,hall,outside,inside,floor,model} from './warga.js'
+import {balai,person,hall,outside,inside,floor,model,tileAt} from './warga.js'
 import {registration,el,local,reachable} from './registry-ui.js'
 import {profiler} from '../qa/profile.mjs'
 const clamp=T.MathUtils.clamp,hypot=Math.hypot
@@ -358,6 +361,20 @@ stick.onpointermove=push
 stick.onlostpointercapture=stick.onpointerup=stick.onpointercancel=e=>{
  if(e.pointerId===pointer){pointer=null;joyX=joyY=0;stick.firstElementChild.style.transform=''}
 }
+function footSurface(x,z,localHall){
+ if(tileAt(x,z,localHall))return 'keramik'
+ if(stairFloor(x,z,-Infinity)>-Infinity)return 'paving'
+ const paved=pavingAt(x,z)
+ if(paved)return paved
+ // Roads and raised floors take priority over streams at crossings.
+ const stream=nearestRoad(x,z,.48,true)
+ if(stream&&guardAt(x,z)<.5)return stream.gap<-.15?'air':'lumpur'
+ if(woods.trodden(x,z))return edgeDistance(x,z)>0?'tanah':'paving'
+ const land=landAt(x,z)
+ if(land===3||edgeDistance(x,z)>0)return 'daun'
+ if(land===6||lotIndex.at(x,z,2).some(r=>distanceTo(r,x,z)<2))return 'tanah'
+ return 'rumput'
+}
 function leap(){
  if(!story.indoors&&!rides.active&&!lift&&!rise&&!settle&&!panorama)rise=3.45
 }
@@ -473,16 +490,19 @@ function frame(now){
  }else{
  actor.pivot.position.set(x,y,z);actor.pivot.rotation.y=facing
  shadow.position.set(x,y+.028,z)
- if(lift>0||rise>0){
+ const jumping=lift>0||rise>0
+ if(jumping){
   lift=Math.max(0,lift+rise*dt-4.905*dt*dt);rise-=9.81*dt
   if(!lift){rise=0;settle=.18}
  }else settle=Math.max(0,settle-dt)
  const air=T.MathUtils.smoothstep(lift,0,.47)
  const landing=sin(PI*settle/.18)
- actor.update(dt,clock,speed,air,landing)
+ const gait=actor.update(dt,clock,speed,air,landing)
  actor.pivot.position.y+=lift
  shadow.scale.setScalar(1-.25*lift)
  const cp=inside(x,z)
+ // On touchdown replace the normal stride, including its short recovery.
+ if(!lift&&(jumping||!settle&&gait.contact))story.step(footSurface(x,z,cp),gait,jumping)
  const under=Math.abs(cp.x)<9.6&&cp.z<6.8&&cp.z>-6
  const smooth=reduced.matches?1:1-Math.exp(-dt*15)
  groundY=groundY===undefined||Math.abs(y-groundY)>1?y:groundY+(y-groundY)*smooth

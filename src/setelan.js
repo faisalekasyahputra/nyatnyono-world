@@ -2,12 +2,12 @@
 const key='nyatnyono-setelan-v1'
 export const defaults={
  grafis:'Otomatis',bayangan:true,rumput:'Sedang',pandang:0,fps:false,
- suara:true,utama:80,alam:100,mesin:100,benturan:100,
+ suara:true,utama:80,alam:100,langkah:100,mesin:100,benturan:100,
  kamera:100,balik:false,ikut:true,goyang:true,
  lalin:'Ramai',warga:'Ramai',petunjuk:true
 }
 const allowed={grafis:['Hemat','Otomatis','Tinggi'],rumput:['Mati','Sedang','Lebat'],lalin:['Sepi','Sedang','Ramai'],warga:['Sepi','Sedang','Ramai']}
-const limits={pandang:[-10,20],utama:[0,100],alam:[0,100],mesin:[0,100],benturan:[0,100],kamera:[30,200]}
+const limits={pandang:[-10,20],utama:[0,100],alam:[0,100],langkah:[0,100],mesin:[0,100],benturan:[0,100],kamera:[30,200]}
 function valid(name,value){
  if(allowed[name])return allowed[name].includes(value)
  if(limits[name])return Number.isFinite(value)&&value>=limits[name][0]&&value<=limits[name][1]
@@ -52,6 +52,7 @@ const tabs=[
   ['saklar','suara','Suara permainan'],
   ['geser','utama','Volume utama'],
   ['geser','alam','Suara alam'],
+  ['geser','langkah','Langkah kaki'],
   ['geser','mesin','Mesin kendaraan'],
   ['geser','benturan','Benturan']]],
  ['Kontrol',[

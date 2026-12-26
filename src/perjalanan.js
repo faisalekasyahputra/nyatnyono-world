@@ -9,6 +9,7 @@ import {rumahUmi} from './rumah-umi.js'
 import {wakeDuration} from './bangun.js'
 import {warungView,lotAngle} from './warung.js'
 import {suasana} from './suasana.js'
+import {strideCycle} from './pov.js'
 import {settings,settingsScreen} from './setelan.js'
 import {sites,shops} from './pintasan.js'
 
@@ -56,7 +57,7 @@ export function perjalanan({camera,rides,position,mapUI,show,close,choice,warp,u
  const state={minutes:playing||preview?dawn:690,day:1,stage:'rumah',owed:0}
  if(saved)Object.assign(state,{minutes:saved.minutes,day:saved.day,stage:saved.stage,
   owed:saved.owed===price?price:0})
- const audio=suasana(),badge=el('journey')
+ const audio=suasana(),roomSteps=strideCycle(),badge=el('journey')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  let finished=false,home,indoors=false,asleep=false,shot=null,elapsed=0,meters=0,previous,loading=false
  function setShot(time){
@@ -82,6 +83,7 @@ export function perjalanan({camera,rides,position,mapUI,show,close,choice,warp,u
  function enter(sleep=false){
   warp({x:umi.x,z:umi.z},shops[1][2]);mapUI.navigate(null);el('rideNote').hidden=true
   home??=rumahUmi()
+  roomSteps.reset()
   indoors=true;asleep=sleep;setShot(sleep?-1:null)
   Object.assign(home.pos,sleep?{x:-5.57,z:-1.83,yaw:-2.51,pitch:.095}:{x:1.25,z:2.53,yaw:.335,pitch:.188})
   document.body.classList.remove('panorama')
@@ -101,7 +103,7 @@ export function perjalanan({camera,rides,position,mapUI,show,close,choice,warp,u
   }
  }
  function garage(){
-  setShot(null);clear()
+  setShot(null);clear();roomSteps.reset()
   Object.assign(home.pos,{x:3.91,z:2.19,yaw:-.53,pitch:.328});dirty=true
  }
  function outside(){
@@ -164,7 +166,12 @@ export function perjalanan({camera,rides,position,mapUI,show,close,choice,warp,u
    }
   }
   const cinematic=shot!=null&&shot<wakeDuration-.19
+  const {x,z}=home.pos
   home.step(dt,camera,shot==null?u:0,shot==null?v:0,light,cinematic?shot:null,shirt.color)
+  if(shot==null&&(u||v)){
+   const gait=roomSteps.update(dt,Math.hypot(home.pos.x-x,home.pos.z-z)/dt)
+   if(gait.contact)audio.step('keramik',gait)
+  }else roomSteps.reset()
   const label=area()
   const title=asleep?'Bangun pagi':shot!=null?'Lewati animasi':label==='Garasi'?'Ambil Honda BeAT':label==='Kamar'&&state.stage!=='selesai'?'Ke garasi':'Pilih kegiatan'
   if(title+label!==lastPrompt){
@@ -343,7 +350,7 @@ export function perjalanan({camera,rides,position,mapUI,show,close,choice,warp,u
  addEventListener('resize',()=>{dirty=true})
  addEventListener('pagehide',save)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
- return {tick,start,render,action,interact,menu,pause,options,leave,save,state,
+ return {tick,start,render,action,interact,menu,pause,options,leave,save,state,step:audio.step,
   look(dx,dy){if(shot==null){dirty=true;home.pos.yaw-=dx*.0055;home.pos.pitch=T.MathUtils.clamp(home.pos.pitch+dy*.004,-1,1.19)}},
   get indoors(){return indoors},get loading(){return loading}}
 }

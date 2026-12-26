@@ -23,9 +23,13 @@ export function inside(x,z){
  x-=hall.x;z-=hall.z
  return {x:x*cos(yaw)-z*sin(yaw),z:x*sin(yaw)+z*cos(yaw)}
 }
+const hallTile=p=>Math.abs(p.x)<=8.36&&p.z>=-5.75&&p.z<5.75
+export function tileAt(x,z,p){
+ return hallTile(p)||shopFloor(x,z,null)!==null||laneFloor(x,z,null)!==null
+}
 export function floor(x,z){
  const p=inside(x,z),base=elevation(x,z)
- if(Math.abs(p.x)<=8.36&&p.z>=-5.75&&p.z<5.75)return hall.y
+ if(hallTile(p))return hall.y
  return shopFloor(x,z,laneFloor(x,z,stairFloor(x,z,deckFloor(x,z,base))))
 }
 
@@ -126,6 +130,7 @@ export function person(parent,staff=false,backpack=true,sleepwear=false){
   }
  }
  tubuh.rok()
+ return gait
  }
  return {pivot,update,shirt,rig:{body,head,legs,arms,rupa,rok:tubuh.rok}}
 }

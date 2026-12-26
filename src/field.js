@@ -31,6 +31,17 @@ for(const q of checks){
  references.set(q.pano,p)
  if(p.aligned&&surface&&p.w>=2.5)pavement.push({...p,surface})
 }
+// Test the same local strip as the paint pass, last coat first.
+export function roadFinish(road,x,z){
+ for(let i=pavement.length-1;i>=0;i--){
+  const p=pavement[i]
+  if(p.id!==road.id)continue
+  const dx=x-p.x,dz=z-p.z,c=Math.cos(p.turn),s=Math.sin(p.turn)
+  const along=dx*s+dz*c
+  if(along>=-8&&along<=12&&Math.abs(dx*c-dz*s)<=p.w/2)return p.surface
+ }
+ return road.half<1.5?'tanah':'aspal'
+}
 export function observedPaving(c,x,z,paths){
  c.save()
  for(const p of pavement){
