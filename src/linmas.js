@@ -34,7 +34,7 @@ export function linmas({position,rides,hit}){
   say(g.life,text,.4)
   if(gap(g,position)<60)rides.notice(g.name+' (Linmas) · '+text)
  }
- const whistle=g=>rides.sound('whistle',g.actor.position,5)
+ const whistle=g=>rides.sound('whistle',g.actor.position,7)
  // Everything on the main road that calls for a guard.
  function trouble(t){
   const list=[]

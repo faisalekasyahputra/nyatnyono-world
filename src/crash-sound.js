@@ -1,75 +1,135 @@
 import {T,scene} from './kit.js'
 import {emitter} from './crash-emitter.mjs'
 import {settings,setSetting,onSetting,volume} from './setelan.js'
-const {sin,exp,PI}=Math
-function sample(context,type){
- const rate=context.sampleRate,length=Math.ceil(rate*(type==='slide'?1.1:.85))
- const buffer=context.createBuffer(1,length,rate),data=buffer.getChannelData(0)
- let bass=0,low=0,last=0,peak=.01
- if(type==='whistle'){
-  // A pea whistle: one long blow with a fast trill.
-  for(let i=0;i<length;i++){const t=i/rate;data[i]=.55*sin(2*PI*2750*t+3.2*sin(2*PI*31*t))*Math.min(1,t*45,Math.max(0,.6-t)*18)*(.72+.28*sin(2*PI*31*t))+.05*(Math.random()*2-1)*(t<.6?1:0)}
-  return buffer
+import benturan from './audio/benturan.bin'
+
+// One decoded MP3, 900 ms per take. Loop seams are crossfaded in the recording,
+// 90 ms inside each edge, so a moving vehicle never plays the neighbouring take.
+const slot=.9
+const groups={plastic:[0,6],metal:[6,6],drop:[12,5],light:[17,5],medium:[22,5],
+ heavy:[27,5],slide:[32,6],fall:[38,5],spring:[43,4],skid:[47,5],whistle:[0,1]}
+// A pea whistle for the Linmas guards: one long blow with a fast trill. Not in the recording.
+function blow(context){
+ const {sin,PI}=Math,rate=context.sampleRate,buffer=context.createBuffer(1,Math.ceil(rate*.86),rate),data=buffer.getChannelData(0)
+ for(let i=0;i<data.length;i++){
+  const t=i/rate
+  data[i]=.55*sin(2*PI*2750*t+3.2*sin(2*PI*31*t))*Math.min(1,t*45,Math.max(0,.6-t)*18)*(.72+.28*sin(2*PI*31*t))+.05*(Math.random()*2-1)*(t<.6?1:0)
  }
- const metal=type==='metal',slide=type==='slide',fall=type==='fall'
- for(let i=0;i<length;i++){
-  const t=i/rate,noise=Math.random()*2-1
-  low+=(noise-low)*.33;bass+=(low-bass)*.043
-  const crack=low-last;last=low
-  const thump=sin(2*PI*((metal?48:67)*t+1.86*(1-exp(-47*t))))*exp(-16*t)
-  const ring=(sin(1789*t)+.54*sin(4304*t)+.3*sin(7209*t))*exp(-8*t)
-  const rattle=exp(-95*Math.abs(t-.057))+.7*exp(-89*Math.abs(t-.107))+.35*exp(-64*Math.abs(t-.195))
-  const crunch=(2.8*bass+.64*low+.19*crack)*(exp(-15*t)+rattle)
-  const scrape=(low-bass+.38*crack)*(.68+.13*sin(64*t)+.15*sin(93*t))*(1-t/1.1)**2
-  const signal=slide?scrape:fall?.72*thump+4*bass*exp(-19*t):.61*thump+crunch+(metal?.148:.066)*ring+.4*scrape
-  data[i]=signal*Math.min(1,t*500,(length-i)/250);peak=Math.max(peak,Math.abs(data[i]))
- }
- for(let i=0;i<length;i++)data[i]*=.94/peak
  return buffer
 }
+
 export function crashSound(camera,button){
- let enabled=true,failed=false,listener
- const buffers=new Map(),voices=new Set()
- function unlock(){
-  if(!enabled||!window.AudioContext)return
-  try{
-   if(!listener){
-    listener=new T.AudioListener()
-    camera.add(listener)
-   }
-   if(listener.context.state==='suspended')listener.context.resume().catch(()=>{})
-  }catch{failed=true;enabled=false;label()}
- }
- const label=()=>{
+ const previous={},voices=new Set(),loops=new Map()
+ let listener,bank,pea,enabled=false,failed=false,hardTurn=0
+ function label(){
   button.textContent=enabled?'Suara benturan · Aktif':'Suara benturan · Mati'
   button.setAttribute('aria-pressed',String(enabled))
  }
  function clear(){
-  for(const close of [...voices])close()
+  hardTurn=0
+  loops.clear()
+  for(const voice of voices)voice.dispose()
+  voices.clear()
+ }
+ function fail(){
+  failed=true;enabled=false;label()
+  console.warn('Audio tidak terbaca','benturan')
+ }
+ function unlock(){
+  if(!enabled||document.hidden||!window.AudioContext)return
+  if(!listener){
+   try{listener=new T.AudioListener()}catch{return fail()}
+   camera.add(listener)
+   listener.setMasterVolume(volume('benturan'))
+   listener.context.decodeAudioData(benturan.slice().buffer).then(data=>{bank=data},fail)
+  }
+  if(listener.context.state==='suspended')listener.context.resume().catch(()=>{})
  }
  button.onclick=()=>setSetting('benturan',settings.benturan?0:100)
- onSetting(()=>{
-  const on=!failed&&settings.suara&&settings.benturan>0
-  if(on===enabled&&button.textContent)return
-  enabled=on;label()
-  if(enabled)unlock();else clear()
+ onSetting(name=>{
+  if(name&&name!=='suara'&&name!=='utama'&&name!=='benturan')return
+  enabled=!failed&&settings.suara&&settings.benturan>0
+  label()
+  listener?.setMasterVolume(volume('benturan'))
+  if(!volume('benturan'))clear()
+  else if(name)unlock()
  })
  for(const event of ['pointerdown','keydown'])window.addEventListener(event,unlock,{capture:true})
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()})
- window.addEventListener('pagehide',()=>{clear();buffers.clear()})
- return (type,p,strength)=>{
-  if(!enabled||!listener||listener.context.state!=='running'||document.hidden)return
-  if(!buffers.has(type))buffers.set(type,sample(listener.context,type))
-  const buffer=buffers.get(type),anchor=new T.Object3D()
-  anchor.position.set(p.x,p.y,p.z);scene.add(anchor)
-  const voice=emitter(T,listener,anchor,buffer,{near:4,far:40,rolloff:.8,volume:Math.min(.94,(.14+strength*.065)*volume('benturan')*1.25),loop:false})
-  voice.node.setPlaybackRate(.9+Math.random()*.15)
-  const close=()=>{
-   clearTimeout(timer);voices.delete(close)
-   voice.dispose();anchor.removeFromParent()
-  }
-  const timer=setTimeout(close,buffer.duration*1250+150)
-  voices.add(close)
-  voice.start().catch(close)
+ window.addEventListener('pagehide',clear)
+ const ready=()=>bank&&enabled&&volume('benturan')>0&&!document.hidden&&listener.context.state==='running'
+
+ function play(type,p,gain,rate,delay=0,loop=false){
+  const [first,count]=groups[type],last=previous[type]
+  const take=last===undefined?Math.floor(Math.random()*count):(last+1+Math.floor(Math.random()*(count-1)))%count
+  previous[type]=take
+  const voice=emitter(T,listener,scene,type==='whistle'?pea??=blow(listener.context):bank,{near:4,far:40,rolloff:.8,volume:loop?0:gain,loop})
+  const {node}=voice
+  node.position.copy(p)
+  node.offset=(first+take)*slot
+  if(loop){
+   node.offset+=.09
+   node.setLoopStart(node.offset).setLoopEnd(node.offset+.72)
+  }else node.duration=.86
+  node.setPlaybackRate(rate)
+  node.play(delay)
+  node.updateMatrixWorld()
+  voices.add(voice)
+  node.source.addEventListener('ended',()=>{voices.delete(voice);voice.dispose()},{once:true})
+  return node
  }
+ function hit(type,p,force){
+  if(!ready())return
+  const strength=Math.min(1,force/11),gain=.19+.62*strength
+  const pitch=1.04-.12*strength+(Math.random()-.5)*.09
+  if(type==='bike'){
+   // Soft contacts hit the fairing. Harder impacts bring the frame forward.
+   const frame=T.MathUtils.smoothstep(force,3,9)
+   play('plastic',p,gain*(1-.59*frame),pitch)
+   if(frame>0)play('metal',p,gain*frame,pitch,.022)
+  }else if(type==='car'){
+   play(force<3.2?'light':force<7?'medium':'heavy',p,gain,pitch)
+   // First rebound of the chassis after the panel gives way.
+   if(force>=3.2)play('spring',p,gain*.24,pitch,.08)
+  }else play(type,p,gain,pitch)
+ }
+ function release(node){
+  node.setVolume(0)
+  node.source.stop(node.context.currentTime+.075)
+ }
+ function rub(vehicle,type,speed){
+  const p=vehicle.node.position,energy=Math.min(1,speed/13)
+  const gain=(type==='slide'?.36:.23)*energy,rate=.78+.44*energy
+  let track=loops.get(vehicle)
+  if(track?.type!==type){
+   if(track)release(track.node)
+   track={type,node:play(type,p,gain,rate,0,true)}
+   loops.set(vehicle,track)
+  }
+  track.idle=0
+  track.node.position.copy(p)
+  track.node.setPlaybackRate(rate)
+  track.node.setVolume(gain)
+ }
+ function motion(dt,active,steering,braking,scrape,sliding){
+  if(!ready())return
+  // Steering lock shrinks with speed. Require sustained near-full input in
+  // one direction as well as lateral load, not a quick correction at speed.
+  if(!active||active.speed<10||Math.abs(steering)<.9)hardTurn=0
+  else if(steering>0)hardTurn=Math.max(0,hardTurn)+dt
+  else hardTurn=Math.min(0,hardTurn)-dt
+  if(active){
+   const speed=Math.abs(active.speed)
+   const drift=Math.abs(hardTurn)>=.3&&speed*speed*Math.abs(Math.tan(active.steer))/active.wheelbase>7.5
+   if(scrape>2)rub(active,'slide',scrape)
+   else if(drift||braking&&speed>5)rub(active,'skid',speed)
+  }
+  for(const [v,u] of sliding)if(v.tumble?.landed)rub(v,'slide',Math.hypot(u.x,u.z))
+  // Bridge short gaps in contact between physics steps, then fade out once.
+  for(const [v,track] of loops){
+   track.idle+=dt
+   if(track.idle>.12){release(track.node);loops.delete(v)}
+  }
+ }
+ return {hit,motion,clear}
 }

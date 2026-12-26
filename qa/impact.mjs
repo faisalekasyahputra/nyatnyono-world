@@ -12,6 +12,22 @@ assert(wall.force>7&&panel(testBody,wall).x>.35)
 assert(side.force<3&&panel(testBody,side).nx===1)
 assert(reverse.force>2&&panel(testBody,reverse).nz===-1)
 const hooks=`
+ window.blowWhistle=()=>sound.hit('whistle',active.node.position,7)
+ window.turnAudio=()=>{
+  // Hold the same L300 on a clear bend. Vary input duration independently
+  // of rendering speed and of the current wheel angle after steering damp.
+  const b=active,{speed,steer}=b
+  const turn=(v,input,angle,frames)=>{
+   b.speed=v;b.steer=angle
+   for(let i=0;i<frames;i++)sound.motion(1/60,b,input,false,0,pushes.sliding)
+   return window.voices.filter(v=>v.loop).length
+  }
+  const counts=[turn(16,.2,.028,30),turn(16,.6,.082,30),turn(8,1,.31,30),
+   turn(15,1,.14,9),turn(15,-1,-.14,9),turn(15,-1,-.14,24),turn(15,0,0,12),turn(15,1,.14,30)]
+  turn(15,0,0,12)
+  b.speed=speed;b.steer=steer
+  return counts
+ }
  window.impactSetup=async(speed,kind,side)=>{
   // Open tarmac for the staged crashes.
   const office={x:183.524,z:-132.13,yaw:-1.35515}
@@ -35,6 +51,7 @@ const hooks=`
   if(!found)throw Error('No clear crash site')
   align(a);align(b)
   const start={x:b.x,z:b.z,yaw:b.yaw}
+  window.targetDown=()=>!!b.tumble?.landed
   follow=a.yaw;freeYaw=tilt=0;camBlend=1;lastBump=-2
   window.outcome=()=>{
    const read=v=>{
@@ -78,10 +95,14 @@ try{
   window.voices=[]
   const play=AudioBufferSourceNode.prototype.start
   AudioBufferSourceNode.prototype.start=function(...a){
-   const samples=this.buffer.getChannelData(0)
-   // Birds, crickets and the engine are long recordings, not impacts.
-   if(this.buffer.duration>2)return play.apply(this,a)
-   window.voices.push({peak:samples.reduce((m,v)=>Math.max(m,Math.abs(v)),0),duration:this.buffer.duration,state:this.context.state})
+   // The engine and ambience play entire recordings, not bounded sprite regions.
+   if(a[2]!==undefined||this.loopEnd>0){
+    const offset=a[1],length=a[2]??this.loopEnd-offset,rate=this.buffer.sampleRate
+    const samples=this.buffer.getChannelData(0).subarray(Math.round(offset*rate),Math.round((offset+length)*rate))
+    const v={offset,peak:samples.reduce((m,x)=>Math.max(m,Math.abs(x)),0),loop:this.loop,state:this.context.state,landed:window.targetDown?.()}
+    window.voices.push(v)
+    this.addEventListener('ended',()=>{v.ended=true})
+   }
    return play.apply(this,a)
   }
  })
@@ -120,6 +141,23 @@ try{
    assert.equal(await page.evaluate(()=>outcome().voices.length),1)
    await page.keyboard.press('v')
   }
+  if(name==='l300'){
+   await page.keyboard.down('w')
+   await page.waitForFunction(()=>Number(document.getElementById('kmh').textContent)>23)
+   assert.equal(await page.evaluate(()=>voices.some(v=>v.loop)),false,'no squeal on straight acceleration')
+   await page.keyboard.down('Space');await page.keyboard.up('w')
+   await page.waitForFunction(()=>voices.some(v=>v.loop&&v.ended))
+   await page.keyboard.up('Space')
+   const skids=await page.evaluate(()=>voices.filter(v=>v.loop))
+   assert(skids.length===1&&skids[0].peak>.1,'a hard stop should produce a single audible skid')
+   assert.deepEqual(await page.evaluate(()=>turnAudio()),[1,1,1,1,1,2,2,3],
+    'only sustained extreme left and right turns should squeal after the brake test')
+   await page.waitForFunction(()=>voices.every(v=>!v.loop||v.ended))
+   // The guards' whistle is made on the spot, the rest comes from the recording.
+   const whistle=await page.evaluate(()=>{blowWhistle();return voices.at(-1)})
+   assert(whistle.offset===0&&!whistle.loop&&whistle.peak>.4,'the whistle should be audible')
+   console.log('Light turns, steering corrections, extreme turns and release OK')
+  }
   if(name==='drag'){
    await page.evaluate(()=>impactSetup(9,'motor',.24))
    await page.waitForFunction(()=>Math.abs(outcome().tilt)>1.23)
@@ -127,6 +165,12 @@ try{
    await page.evaluate(()=>window.followHit=true)
    await page.waitForTimeout(250);await snap('drag');assert.equal(await page.evaluate(()=>outcome().staffed),false)
    await page.waitForFunction(d=>outcome().shift>d+.1,first)
+   // The van can scrape the bike before it lands. The second sound must
+   // follow the fallen bike continuously, then stop once the slide ends.
+   await page.waitForFunction(()=>voices.some(v=>v.loop&&v.landed&&v.ended))
+   const drag=await page.evaluate(()=>voices.filter(v=>v.loop))
+   assert.equal(drag.filter(v=>v.landed).length,1,'one continuous scrape for the fallen bike')
+   assert(drag.every(v=>v.ended&&v.peak>.1),'scrapes should be audible and finish')
    console.log('Bike down and sliding',first)
    continue
   }
@@ -152,7 +196,11 @@ try{
    await page.waitForFunction(()=>Math.abs(outcome().roll)>1)
    await page.waitForTimeout(520);await snap(name)
    await page.waitForFunction(()=>!outcome().phase)
-   assert((await page.evaluate(()=>window.voices.length))>=(name==='beat'?5:6),'Missing secondary landing cues')
+   // By their place in the recording: takes 12-16 are the bike, 38-42 a body.
+   const takes=await page.evaluate(()=>voices.filter(v=>!v.loop).map(v=>Math.round(v.offset/.9)))
+   const landed=(first,count)=>takes.filter(n=>n>=first&&n<first+count).length
+   assert.equal(landed(12,5),1,'Missing bike landing')
+   assert.equal(landed(38,5),name==='beat'?1:2,'Missing rider landing')
    await snap(name+'-up')
    assert.equal(await page.evaluate(()=>outcome().roll),0)
    await page.keyboard.press('t')

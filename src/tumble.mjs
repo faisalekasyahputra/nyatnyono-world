@@ -26,11 +26,11 @@ export function tumbleSystem(fleet,clear,align,sound,blocks){
   const {spin,angle}=impulse(v,c,dv)
   if(!angle&&abs(spin)<.2)return
   if(v.tumble){
-   if(!v.tumble.angle&&angle)Object.assign(v.tumble,{angle,age:0})
+   if(!v.tumble.angle&&angle)Object.assign(v.tumble,{angle,age:0,power:dv})
    return
   }
   const duration=v.car?(abs(angle)>2?1.17:.81):.41
-  v.tumble={age:0,angle,spin,duration,roll:0,landed:0}
+  v.tumble={age:0,angle,spin,duration,roll:0,landed:0,power:dv}
   if(v.traffic) v.traffic.velocity=v.speed=0
   moving.add(v)
  }
@@ -56,8 +56,7 @@ export function tumbleSystem(fleet,clear,align,sound,blocks){
     const landings=Math.floor(abs(a.angle)*ease(f)/(PI/2)+.00001)
     if((!v.car&&f===1&&!a.landed)||landings>a.landed){
      a.landed++
-     sound(v.car?'metal':'bike',v,v.car?8:5)
-     if(sliding.has(v))sound('slide',v,5)
+     sound(v.car?'car':'drop',v,a.power)
     }
     if(recovery===1)a.angle=a.roll=0
    }

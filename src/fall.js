@@ -103,7 +103,7 @@ export function spill({actor,rig,hit,occupied,sound,reduce}){
     eye.y=max(floor(eye.x,eye.z)+2.2,focus.y+2.78)
    }
   }
-  state={riders,start,side,eye,focus,from:camera.position.clone(),time:0,tipped:false}
+  state={riders,start,side,eye,focus,from:camera.position.clone(),time:0,tipped:false,power:c.force}
   b.people.update(0,0)
  }
  function advance(p,dt,bike=state.bike){
@@ -127,7 +127,7 @@ export function spill({actor,rig,hit,occupied,sound,reduce}){
   v.y-=9.81*dt;pos.y+=v.y*dt
   if(pos.y<=ground||t>1.6){
    if(!p.touch){
-    sound('fall',pos,6)
+    sound('fall',pos,Math.hypot(v.x,v.y,v.z))
     p.touch=true
     v.y=max(0,-v.y*.135)
    }else v.y=0
@@ -151,7 +151,7 @@ export function spill({actor,rig,hit,occupied,sound,reduce}){
   b.node.position.y+=.13*swing
   b.spin(b.roll,-a.side*.49*swing,0)
   if(t>.56&&!a.tipped){
-   a.tipped=true;sound('bike',a.start,6);sound('slide',a.start,4)
+   a.tipped=true;sound('drop',a.start,a.power)
   }
   camera.position.lerpVectors(a.from,a.eye,reduce.matches?1:S(t,0,.35))
   camera.lookAt(a.focus)
